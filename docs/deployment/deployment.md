@@ -5,7 +5,7 @@
 FunLobby uses Socket.IO 4 with stateful WebSocket connections and in-memory `Map` rooms. Standard serverless functions (such as Vercel Functions) cannot maintain persistent in-memory Socket.IO rooms.
 
 - **Backend**: Persistent Node.js 22 hosting (`render.yaml`, `npm start`, health check `GET /health`).
-- **Frontend**: Either served directly by the Node.js backend (`public/`), or deployed as static assets on Vercel (`vercel.json` with `buildCommand: npm run build:static`, `outputDirectory: public`) pointing `PUBLIC_SOCKET_URL` to the persistent backend's HTTPS URL.
+- **Frontend**: Either served directly by the Node.js backend (`public/`), or deployed as static assets on Vercel (`vercel.json` sets `"framework": null` to disable Express serverless auto-detection, runs `npm run build:static`, and serves `public/` with `PUBLIC_SOCKET_URL` pointing to the persistent backend's HTTPS URL).
 
 ## Environment Variables
 
