@@ -11,6 +11,7 @@
 
 const express   = require('express');
 const http      = require('http');
+const crypto    = require('crypto');
 const { Server } = require('socket.io');
 const path      = require('path');
 
@@ -26,7 +27,48 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ─────────────────────────────────────────────
 // IN-MEMORY GAME ROOMS  (mirrors HttpSession)
 // ─────────────────────────────────────────────
-const rooms = {};
+const rooms = new Map();
+
+// ─────────────────────────────────────────────
+// VALIDATION / SANITIZATION
+// ─────────────────────────────────────────────
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PLAYER_ID_RE  = /^[A-Za-z0-9_-]{8,64}$/;
+const ROOM_CODE_RE  = /^[A-Z0-9]{6}$/;
+
+function cleanPlayerName(value, fallback) {
+  const name = String(value ?? '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 16);
+  return name || fallback;
+}
+
+function isValidPlayerId(playerId) {
+  return typeof playerId === 'string' && PLAYER_ID_RE.test(playerId);
+}
+
+function normalizeRoomCode(roomCode) {
+  return String(roomCode ?? '').trim().toUpperCase();
+}
+
+function isValidRoomCode(roomCode) {
+  return ROOM_CODE_RE.test(roomCode);
+}
+
+function generateRoomCode() {
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += ROOM_ALPHABET[crypto.randomInt(ROOM_ALPHABET.length)];
+  }
+  return code;
+}
+
+function generateUniqueRoomCode() {
+  let code = generateRoomCode();
+  while (rooms.has(code)) code = generateRoomCode();
+  return code;
+}
 
 // ─────────────────────────────────────────────
 // SERVICE — Game Logic  (mirrors GameService.java)
@@ -36,7 +78,9 @@ function createBoard() {
 }
 
 function isValidMove(board, row, col) {
-  return row >= 0 && row <= 2 && col >= 0 && col <= 2 && board[row][col] === '';
+  return Number.isInteger(row) && Number.isInteger(col) &&
+    row >= 0 && row <= 2 && col >= 0 && col <= 2 &&
+    board[row][col] === '';
 }
 
 function makeMove(board, row, col, mark) {
@@ -68,26 +112,27 @@ function checkDraw(board) {
   return board.every(row => row.every(cell => cell !== ''));
 }
 
-function generateRoomCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-}
-
 function getGameState(room, player) {
   const opponent = room.players.find(p => p !== player);
   const winCells = checkWin(room.board);
   const winner = room.status === 'finished' && winCells ? room.currentTurn : null;
 
   return {
-    roomCode:      room.code,
-    yourMark:      player.mark,
-    yourName:      player.name,
-    opponentName:  opponent ? opponent.name : '',
-    currentTurn:   room.currentTurn,
-    board:         room.board,
-    status:        room.status,
+    roomCode:       room.code,
+    yourMark:       player.mark,
+    yourName:       player.name,
+    opponentName:   opponent ? opponent.name : '',
+    currentTurn:    room.currentTurn,
+    board:          room.board,
+    status:         room.status,
+    restartPending: room.restartState === 'pending',
+    restartRequestedBy: room.restartState === 'pending'
+      ? room.players.find(p => room.restartVotes.has(p.playerId))?.name || null
+      : null,
+    restartVotes:   [...room.restartVotes],
     winner,
-    winnerName:    winner ? room.players.find(p => p.mark === winner)?.name : null,
-    winCells:      winCells || [],
+    winnerName:     winner ? room.players.find(p => p.mark === winner)?.name : null,
+    winCells:       winCells || [],
   };
 }
 
@@ -95,36 +140,61 @@ function getGameState(room, player) {
 // SOCKET.IO — Event Handlers  (mirrors GameServlet)
 // ─────────────────────────────────────────────
 io.on('connection', (socket) => {
-  let currentRoom = null;
-  let playerMark  = null;
+  let currentRoom     = null;
+  let playerMark      = null;
+  let playerSessionId = null;
+
+  function getRoomAndPlayer() {
+    if (!currentRoom) return { room: null, player: null };
+    const room = rooms.get(currentRoom);
+    const player = room?.players.find(p => p.id === socket.id);
+    return { room, player };
+  }
 
   console.log(`[+] Connected: ${socket.id}`);
 
   // ── CREATE GAME ─────────────────────────────
-  socket.on('create-game', ({ playerName }) => {
-    const roomCode = generateRoomCode();
+  socket.on('create-game', (payload = {}) => {
+    if (currentRoom) {
+      socket.emit('create-error', { message: 'Leave your current game before creating a new one.' });
+      return;
+    }
+    if (!isValidPlayerId(payload.playerId)) {
+      socket.emit('create-error', { message: 'Invalid player session. Please refresh and try again.' });
+      return;
+    }
 
-    rooms[roomCode] = {
-      code:    roomCode,
-      board:   createBoard(),
-      players: [{ id: socket.id, name: playerName.trim() || 'Player 1', mark: 'X' }],
+    const roomCode = generateUniqueRoomCode();
+    const name = cleanPlayerName(payload.playerName, 'Player 1');
+
+    rooms.set(roomCode, {
+      code:          roomCode,
+      board:         createBoard(),
+      players:       [{ id: socket.id, playerId: payload.playerId, name, mark: 'X', connected: true }],
       currentTurn:   'X',
       status:        'waiting',   // waiting | playing | finished
       restartVotes:  new Set(),
-    };
+      restartState:  'none',      // none | pending
+    });
 
-    currentRoom = roomCode;
-    playerMark  = 'X';
+    currentRoom     = roomCode;
+    playerMark      = 'X';
+    playerSessionId = payload.playerId;
 
     socket.join(roomCode);
-    socket.emit('room-created', { roomCode, mark: 'X', playerName: rooms[roomCode].players[0].name });
-    console.log(`[ROOM] Created: ${roomCode} by ${playerName}`);
+    socket.emit('room-created', { roomCode, mark: 'X', playerName: name, playerId: payload.playerId });
+    console.log(`[ROOM] Created: ${roomCode} by ${name}`);
   });
 
   // ── JOIN GAME ────────────────────────────────
-  socket.on('join-game', ({ playerName, roomCode }) => {
-    const code = (roomCode || '').trim().toUpperCase();
-    const room = rooms[code];
+  socket.on('join-game', (payload = {}) => {
+    if (currentRoom) {
+      socket.emit('join-error', { message: 'Leave your current game before joining another one.' });
+      return;
+    }
+
+    const code = normalizeRoomCode(payload.roomCode);
+    const room = isValidRoomCode(code) ? rooms.get(code) : null;
 
     if (!room) {
       socket.emit('join-error', { message: '❌ Room not found. Check the code and try again.' });
@@ -138,12 +208,25 @@ io.on('connection', (socket) => {
       socket.emit('join-error', { message: '🚫 Room is full.' });
       return;
     }
+    if (!room.players.every(p => io.sockets.sockets.has(p.id))) {
+      socket.emit('join-error', { message: '🚫 The host is disconnected right now.' });
+      return;
+    }
+    if (!isValidPlayerId(payload.playerId)) {
+      socket.emit('join-error', { message: 'Invalid player session. Please refresh and try again.' });
+      return;
+    }
+    if (room.players.some(p => p.playerId === payload.playerId)) {
+      socket.emit('join-error', { message: 'You are already in this room.' });
+      return;
+    }
 
-    const p2Name = playerName.trim() || 'Player 2';
-    room.players.push({ id: socket.id, name: p2Name, mark: 'O' });
+    const p2Name = cleanPlayerName(payload.playerName, 'Player 2');
+    room.players.push({ id: socket.id, playerId: payload.playerId, name: p2Name, mark: 'O', connected: true });
     room.status = 'playing';
-    currentRoom = code;
-    playerMark  = 'O';
+    currentRoom     = code;
+    playerMark      = 'O';
+    playerSessionId = payload.playerId;
 
     socket.join(code);
 
@@ -157,6 +240,7 @@ io.on('connection', (socket) => {
       opponentName:  p2.name,
       currentTurn:   'X',
       board:         room.board,
+      status:        'playing',
     });
 
     // Notify Player 2 (joiner)
@@ -167,35 +251,48 @@ io.on('connection', (socket) => {
       opponentName:  p1.name,
       currentTurn:   'X',
       board:         room.board,
+      status:        'playing',
     });
 
     console.log(`[ROOM] ${code} — ${p1.name}(X) vs ${p2.name}(O) → PLAYING`);
   });
 
   // ── REJOIN ROOM ──────────────────────────────
-  socket.on('rejoin-room', ({ roomCode, mark }) => {
-    const code = (roomCode || '').trim().toUpperCase();
-    const room = rooms[code];
+  socket.on('rejoin-room', (payload = {}) => {
+    const code = normalizeRoomCode(payload.roomCode);
+    const room = isValidRoomCode(code) ? rooms.get(code) : null;
 
     if (!room) {
       socket.emit('rejoin-error', { message: 'Room is no longer available.' });
       return;
     }
+    if (!isValidPlayerId(payload.playerId)) {
+      socket.emit('rejoin-error', { message: 'Invalid player session.' });
+      return;
+    }
 
-    const player = room.players.find(p => p.mark === mark);
-    if (!player) {
+    const player = room.players.find(p => p.playerId === payload.playerId);
+    if (!player || (payload.mark && player.mark !== payload.mark)) {
       socket.emit('rejoin-error', { message: 'Player not found in this room.' });
       return;
     }
 
-    room.restartVotes.delete(player.id);
-    player.id = socket.id;
-    currentRoom = code;
-    playerMark  = player.mark;
+    player.id        = socket.id;
+    player.connected = true;
+    currentRoom      = code;
+    playerMark       = player.mark;
+    playerSessionId  = player.playerId;
 
     socket.join(code);
     socket.emit('game-state', getGameState(room, player));
-    socket.to(code).emit('opponent-reconnected', { name: player.name });
+
+    const opponent = room.players.find(p => p !== player);
+    if (opponent && io.sockets.sockets.has(opponent.id)) {
+      io.to(opponent.id).emit('opponent-reconnected', {
+        name:  player.name,
+        state: getGameState(room, opponent),
+      });
+    }
 
     console.log(`[ROOM] ${code} — ${player.name} reconnected as ${player.mark}`);
   });
@@ -205,123 +302,169 @@ io.on('connection', (socket) => {
     if (!currentRoom) return;
 
     const code = currentRoom;
-    const room = rooms[code];
+    const room = rooms.get(code);
 
     if (room) {
       socket.to(code).emit('opponent-disconnected');
-      delete rooms[code];
+      rooms.delete(code);
       console.log(`[ROOM] ${code} — Player left, room closed`);
     }
 
-    currentRoom = null;
-    playerMark  = null;
+    currentRoom     = null;
+    playerMark      = null;
+    playerSessionId = null;
   });
 
   // ── MAKE MOVE ────────────────────────────────
-  socket.on('make-move', ({ row, col }) => {
-    if (!currentRoom) return;
-    const room = rooms[currentRoom];
-    if (!room || room.status !== 'playing') return;
-    if (room.currentTurn !== playerMark) {
+  socket.on('make-move', (payload = {}) => {
+    const { room, player } = getRoomAndPlayer();
+    if (!room || !player) return;
+    if (room.status !== 'playing') {
+      socket.emit('move-error', { message: 'Game is not in progress.' });
+      return;
+    }
+    if (room.currentTurn !== player.mark) {
       socket.emit('move-error', { message: "It's not your turn!" });
       return;
     }
-    if (!isValidMove(room.board, row, col)) {
+    if (!isValidMove(room.board, payload.row, payload.col)) {
       socket.emit('move-error', { message: 'Invalid move — cell already taken.' });
       return;
     }
 
-    makeMove(room.board, row, col, playerMark);
-    room.restartVotes.clear();
+    makeMove(room.board, payload.row, payload.col, player.mark);
 
     const winCells = checkWin(room.board);
     if (winCells) {
       room.status = 'finished';
-      const winner = room.players.find(p => p.mark === playerMark);
-      io.to(currentRoom).emit('game-over', {
-        board:      room.board,
-        winner:     playerMark,
-        winnerName: winner.name,
+      room.restartState = 'none';
+      room.restartVotes.clear();
+      io.to(room.code).emit('game-over', {
+        roomCode:    room.code,
+        board:       room.board,
+        winner:      player.mark,
+        winnerName:  player.name,
         winCells,
-        lastMove:   { row, col, mark: playerMark },
+        lastMove:    { row: payload.row, col: payload.col, mark: player.mark },
       });
-      console.log(`[GAME] ${currentRoom} — ${winner.name} wins!`);
+      console.log(`[GAME] ${room.code} — ${player.name} wins!`);
       return;
     }
 
     if (checkDraw(room.board)) {
       room.status = 'finished';
-      io.to(currentRoom).emit('game-over', {
-        board:    room.board,
-        winner:   null,
-        winCells: [],
-        lastMove: { row, col, mark: playerMark },
+      room.restartState = 'none';
+      room.restartVotes.clear();
+      io.to(room.code).emit('game-over', {
+        roomCode:    room.code,
+        board:       room.board,
+        winner:      null,
+        winCells:    [],
+        lastMove:    { row: payload.row, col: payload.col, mark: player.mark },
       });
-      console.log(`[GAME] ${currentRoom} — Draw!`);
+      console.log(`[GAME] ${room.code} — Draw!`);
       return;
     }
 
     // Switch turn
-    room.currentTurn = playerMark === 'X' ? 'O' : 'X';
-    io.to(currentRoom).emit('game-update', {
-      board:       room.board,
-      currentTurn: room.currentTurn,
-      lastMove:    { row, col, mark: playerMark },
+    room.currentTurn = player.mark === 'X' ? 'O' : 'X';
+    io.to(room.code).emit('game-update', {
+      roomCode:     room.code,
+      board:        room.board,
+      currentTurn:  room.currentTurn,
+      lastMove:     { row: payload.row, col: payload.col, mark: player.mark },
     });
   });
 
   // ── REQUEST RESTART ──────────────────────────
   socket.on('request-restart', () => {
-    if (!currentRoom) return;
-    const room = rooms[currentRoom];
-    if (!room) return;
+    const { room, player } = getRoomAndPlayer();
+    if (!room || !player) return;
+    if (room.status !== 'finished') {
+      socket.emit('restart-error', { message: 'You can only restart after the game ends.' });
+      return;
+    }
 
-    room.restartVotes.add(socket.id);
+    room.restartVotes.add(player.playerId);
 
     if (room.restartVotes.size >= 2) {
       // Both players agreed — reset the round
-      room.board       = createBoard();
-      room.currentTurn = 'X';
-      room.status      = 'playing';
+      room.board         = createBoard();
+      room.currentTurn   = 'X';
+      room.status        = 'playing';
+      room.restartState  = 'none';
       room.restartVotes.clear();
-      io.to(currentRoom).emit('game-restarted', { board: room.board, currentTurn: 'X' });
-      console.log(`[ROOM] ${currentRoom} — Restarted`);
+      io.to(room.code).emit('game-restarted', { roomCode: room.code, board: room.board, currentTurn: 'X', status: 'playing' });
+      console.log(`[ROOM] ${room.code} — Restarted`);
     } else {
-      // Notify the other player
-      socket.to(currentRoom).emit('restart-requested', {
-        fromName: room.players.find(p => p.id === socket.id)?.name,
+      room.restartState = 'pending';
+      socket.to(room.code).emit('restart-requested', {
+        fromName: player.name,
+        votes:    room.restartVotes.size,
       });
     }
+  });
+
+  // ── CANCEL RESTART ───────────────────────────
+  socket.on('cancel-restart', () => {
+    const { room, player } = getRoomAndPlayer();
+    if (!room || !player) return;
+    if (room.status !== 'finished' || room.restartState !== 'pending') return;
+    if (!room.restartVotes.has(player.playerId)) return;
+
+    room.restartVotes.delete(player.playerId);
+    if (room.restartVotes.size === 0) room.restartState = 'none';
+
+    io.to(room.code).emit('restart-cancelled', { byName: player.name });
+    console.log(`[ROOM] ${room.code} — Restart cancelled by ${player.name}`);
   });
 
   // ── DISCONNECT ───────────────────────────────
   socket.on('disconnect', () => {
     console.log(`[-] Disconnected: ${socket.id}`);
-    if (currentRoom && rooms[currentRoom]) {
-      const roomCode = currentRoom;
-      socket.to(roomCode).emit('opponent-disconnected');
+    if (!currentRoom) return;
 
-      // Keep the room for 60s so the player can reconnect with the same socket session.
-      setTimeout(() => {
-        const room = rooms[roomCode];
-        if (!room) return;
+    const roomCode = currentRoom;
+    const room = rooms.get(roomCode);
+    const player = room?.players.find(p => p.id === socket.id);
 
-        const hasConnectedPlayer = room.players.some(p => io.sockets.sockets.has(p.id));
-        if (!hasConnectedPlayer) {
-          delete rooms[roomCode];
-          console.log(`[ROOM] Cleaned up: ${roomCode}`);
-        }
-      }, 60_000);
-    }
+    if (player) player.connected = false;
+    socket.to(roomCode).emit('opponent-disconnected');
+
+    // Keep the room for 60s so the player can reconnect with the same player session.
+    const cleanupTimer = setTimeout(() => {
+      const current = rooms.get(roomCode);
+      if (!current) return;
+
+      const hasConnectedPlayer = current.players.some(p => io.sockets.sockets.has(p.id));
+      if (!hasConnectedPlayer) {
+        rooms.delete(roomCode);
+        console.log(`[ROOM] Cleaned up: ${roomCode}`);
+      }
+    }, 60_000);
+    cleanupTimer.unref();
   });
 });
 
 // ─────────────────────────────────────────────
 // START SERVER
 // ─────────────────────────────────────────────
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`\n🎮 Tic-Tac-Toe Multiplayer`);
-  console.log(`   Local:   http://localhost:${PORT}`);
-  console.log(`   Network: http://<your-ip>:${PORT}  ← share with other device\n`);
-});
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  server.listen(PORT, () => {
+    console.log(`\n🎮 Tic-Tac-Toe Multiplayer`);
+    console.log(`   Local:   http://localhost:${PORT}`);
+    console.log(`   Network: http://<your-ip>:${PORT}  ← share with other device\n`);
+  });
+}
+
+module.exports = {
+  app,
+  server,
+  io,
+  rooms,
+  createBoard,
+  isValidMove,
+  checkWin,
+  checkDraw,
+};

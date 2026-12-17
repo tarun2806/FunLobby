@@ -27,10 +27,28 @@ const State = {
   scores:      { my: 0, opp: 0, draw: 0 },
   winCells:    [],
   iAskedRestart: false,
+  pendingMove: false,
+  resultSubtitle: '',
+  restartPending: false,
+  restartRequestedBy: '',
 };
 
-const ROOM_SESSION_KEY = 'ttt-room-code';
-const MARK_SESSION_KEY = 'ttt-player-mark';
+const ROOM_SESSION_KEY  = 'ttt-room-code';
+const MARK_SESSION_KEY  = 'ttt-player-mark';
+const PLAYER_SESSION_KEY = 'ttt-player-id';
+
+function createPlayerId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+}
+
+let playerId = '';
+try {
+  playerId = sessionStorage.getItem(PLAYER_SESSION_KEY) || createPlayerId();
+  sessionStorage.setItem(PLAYER_SESSION_KEY, playerId);
+} catch {
+  playerId = createPlayerId();
+}
 
 function saveGameSession(roomCode, mark) {
   try {
@@ -104,6 +122,9 @@ const leaveBtnResult = $('leave-btn');
 const leaveGameBtn   = $('leave-game-btn');
 const restartActions = $('restart-actions');
 const restartWaiting = $('restart-waiting');
+const cancelRestartBtn = $('cancel-restart-btn');
+const disconnectActions = $('disconnect-actions');
+const leaveBtnDisc = $('leave-btn-disc');
 
 // Connection status
 const connStatus  = $('conn-status');
@@ -125,13 +146,14 @@ socket.on('connect', () => {
   connLabel.textContent = 'Connected';
 
   if (State.roomCode && State.myMark) {
-    socket.emit('rejoin-room', { roomCode: State.roomCode, mark: State.myMark });
+    socket.emit('rejoin-room', { roomCode: State.roomCode, mark: State.myMark, playerId });
   }
 });
 
 socket.on('disconnect', () => {
   connStatus.classList.remove('connected');
   connLabel.textContent = 'Disconnected';
+  State.pendingMove = false;
   if (State.board.length) renderBoard();
 });
 
@@ -148,7 +170,7 @@ createBtn.addEventListener('click', () => {
     return;
   }
 
-  socket.emit('create-game', { playerName: name });
+  socket.emit('create-game', { playerName: name, playerId });
 });
 
 // =============================================
@@ -174,7 +196,7 @@ function sendJoin() {
     return;
   }
 
-  socket.emit('join-game', { playerName: name, roomCode: code });
+  socket.emit('join-game', { playerName: name, roomCode: code, playerId });
 }
 
 // =============================================
@@ -199,6 +221,10 @@ socket.on('room-created', ({ roomCode, mark, playerName }) => {
 // SERVER → join-error
 // =============================================
 socket.on('join-error', ({ message }) => {
+  joinError.textContent = message;
+});
+
+socket.on('create-error', ({ message }) => {
   joinError.textContent = message;
 });
 
@@ -231,6 +257,9 @@ cancelLobbyBtn.addEventListener('click', () => {
   State.roomCode = '';
   State.status   = 'IDLE';
   State.board    = [];
+  State.pendingMove = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
   clearGameSession();
   showScreen('home');
 });
@@ -249,6 +278,9 @@ function enterGame({
   winner = null,
   winnerName = null,
   winCells = [],
+  restartPending = false,
+  restartRequestedBy = null,
+  restartVotes = [],
 }, { resetScores = true } = {}) {
   State.roomCode      = roomCode || State.roomCode;
   State.myMark        = yourMark;
@@ -258,7 +290,10 @@ function enterGame({
   State.board         = board;
   State.status        = status === 'finished' ? 'FINISHED' : status === 'playing' ? 'PLAYING' : 'WAITING';
   State.winCells      = winCells || [];
-  State.iAskedRestart = false;
+  State.iAskedRestart = restartVotes.includes(playerId);
+  State.pendingMove   = false;
+  State.restartPending = restartPending;
+  State.restartRequestedBy = restartRequestedBy || '';
   saveGameSession(State.roomCode, yourMark);
 
   if (resetScores) State.scores = { my: 0, opp: 0, draw: 0 };
@@ -307,12 +342,17 @@ socket.on('rejoin-error', ({ message }) => {
   State.roomCode = '';
   State.status   = 'IDLE';
   State.board    = [];
+  State.pendingMove = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
   clearGameSession();
   showScreen('home');
 });
 
-socket.on('opponent-reconnected', () => {
-  if (resultTitle.textContent === 'Opponent Left') {
+socket.on('opponent-reconnected', ({ state }) => {
+  if (state) {
+    enterGame(state, { resetScores: false });
+  } else if (resultTitle.textContent === 'Opponent Left') {
     hideResult();
     renderBoard();
     updateTurnUI();
@@ -320,6 +360,9 @@ socket.on('opponent-reconnected', () => {
 });
 
 socket.on('move-error', ({ message }) => {
+  State.pendingMove = false;
+  renderBoard();
+  updateTurnUI();
   turnText.textContent = message;
 });
 
@@ -329,6 +372,7 @@ socket.on('move-error', ({ message }) => {
 socket.on('game-update', ({ board, currentTurn, lastMove }) => {
   State.board       = board;
   State.currentTurn = currentTurn;
+  State.pendingMove = false;
 
   // Animate only the newly placed mark
   renderBoard(lastMove);
@@ -343,6 +387,9 @@ socket.on('game-over', ({ board, winner, winnerName, winCells, lastMove }) => {
   State.status   = 'FINISHED';
   State.winCells = winCells || [];
   State.iAskedRestart = false;
+  State.pendingMove   = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
 
   renderBoard(lastMove);
 
@@ -369,7 +416,22 @@ socket.on('game-over', ({ board, winner, winnerName, winCells, lastMove }) => {
 // SERVER → restart-requested  (opponent wants to play again)
 // =============================================
 socket.on('restart-requested', ({ fromName }) => {
+  State.restartPending = true;
+  State.restartRequestedBy = fromName;
   resultSub.textContent = `${fromName} wants to play again — click Play Again to agree!`;
+});
+
+socket.on('restart-cancelled', () => {
+  State.restartPending = false;
+  State.restartRequestedBy = '';
+  State.iAskedRestart = false;
+  restartActions.style.display = '';
+  restartWaiting.classList.add('hidden');
+  resultSub.textContent = State.resultSubtitle || resultSub.textContent;
+});
+
+socket.on('restart-error', ({ message }) => {
+  turnText.textContent = message;
 });
 
 // =============================================
@@ -381,6 +443,9 @@ socket.on('game-restarted', ({ board, currentTurn }) => {
   State.status        = 'PLAYING';
   State.winCells      = [];
   State.iAskedRestart = false;
+  State.pendingMove   = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
 
   hideResult();
   stopConfetti();
@@ -395,12 +460,12 @@ socket.on('opponent-disconnected', () => {
   resultEmoji.textContent  = '🔌';
   resultTitle.textContent  = 'Opponent Left';
   resultSub.textContent    = 'Your opponent disconnected.';
-  restartActions.innerHTML = `<button id="leave-btn-disc" class="btn btn-primary">Back to Home</button>`;
+  State.resultSubtitle     = resultSub.textContent;
+  restartActions.style.display = 'none';
+  disconnectActions.classList.remove('hidden');
   restartWaiting.classList.add('hidden');
   resultOverlay.classList.remove('hidden');
   stopConfetti();
-
-  document.getElementById('leave-btn-disc')?.addEventListener('click', goHome);
 });
 
 // =============================================
@@ -409,7 +474,7 @@ socket.on('opponent-disconnected', () => {
 function renderBoard(lastMove = null) {
   boardEl.innerHTML = '';
 
-  const isMyTurn = socket.connected && State.currentTurn === State.myMark && State.status === 'PLAYING';
+  const isMyTurn = socket.connected && !State.pendingMove && State.currentTurn === State.myMark && State.status === 'PLAYING';
 
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
@@ -449,18 +514,15 @@ function renderBoard(lastMove = null) {
 // CELL CLICK → send move to server
 // =============================================
 function handleCellClick(e) {
-  if (!socket.connected || State.status !== 'PLAYING') return;
+  if (!socket.connected || State.pendingMove || State.status !== 'PLAYING') return;
   if (State.currentTurn !== State.myMark) return;
 
   const row = parseInt(e.currentTarget.dataset.row);
   const col = parseInt(e.currentTarget.dataset.col);
 
+  State.pendingMove = true;
+  renderBoard();
   socket.emit('make-move', { row, col });
-
-  // Optimistic UI: immediately show my mark so it feels instant
-  State.board[row][col] = State.myMark;
-  renderBoard({ row, col, mark: State.myMark });
-  // Turn will be confirmed / corrected by server's game-update event
 }
 
 // =============================================
@@ -492,9 +554,9 @@ function updateTurnUI() {
 // RESULT OVERLAY
 // =============================================
 function showResult(winner, winnerName) {
-  State.iAskedRestart = false;
   restartActions.style.display = '';
   restartWaiting.classList.add('hidden');
+  disconnectActions.classList.add('hidden');
 
   if (!winner) {
     resultEmoji.textContent = '🤝';
@@ -511,28 +573,46 @@ function showResult(winner, winnerName) {
     resultSub.textContent   = 'Better luck next round!';
   }
 
+  State.resultSubtitle = resultSub.textContent;
+
+  if (State.restartPending) {
+    if (State.iAskedRestart) {
+      restartActions.style.display = 'none';
+      restartWaiting.classList.remove('hidden');
+    } else {
+      resultSub.textContent = `${State.restartRequestedBy || 'Opponent'} wants to play again — click Play Again to agree!`;
+    }
+  }
+
   resultOverlay.classList.remove('hidden');
 }
 
 function hideResult() {
   resultOverlay.classList.add('hidden');
+  disconnectActions.classList.add('hidden');
 }
 
 // =============================================
 // PLAY AGAIN (request restart)
 // =============================================
 playAgainBtn.addEventListener('click', () => {
-  if (State.iAskedRestart) return;
+  if (State.iAskedRestart || !socket.connected) return;
   State.iAskedRestart = true;
   socket.emit('request-restart');
   restartActions.style.display = 'none';
   restartWaiting.classList.remove('hidden');
 });
 
+cancelRestartBtn.addEventListener('click', () => {
+  if (!socket.connected) return;
+  socket.emit('cancel-restart');
+});
+
 // =============================================
 // LEAVE GAME
 // =============================================
 leaveBtnResult.addEventListener('click', goHome);
+leaveBtnDisc.addEventListener('click', goHome);
 leaveGameBtn.addEventListener('click', goHome);
 
 function goHome() {
@@ -549,8 +629,12 @@ function goHome() {
   State.status = 'IDLE';
   State.winCells = [];
   State.iAskedRestart = false;
+  State.pendingMove = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
   restartActions.style.display = '';
   restartWaiting.classList.add('hidden');
+  disconnectActions.classList.add('hidden');
   clearGameSession();
   yourNameInput.value  = '';
   roomCodeInput.value  = '';

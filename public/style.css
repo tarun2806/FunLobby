@@ -315,7 +315,7 @@ body {
 .result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .result-actions .btn-primary { width: auto; margin: 0; }
 
-.restart-waiting { color: var(--text-muted); font-size: 0.82rem; margin-top: 12px; }
+.restart-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); font-size: 0.82rem; margin-top: 12px; }
 .restart-waiting.hidden { display: none; }
 
 /* Footer */
