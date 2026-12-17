@@ -108,7 +108,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
 
   State.roomCode = payload.roomCode || State.roomCode;
   State.roomStatus = payload.roomStatus || State.roomStatus;
-  State.gameId = payload.gameId || State.gameId || 'tic-tac-toe';
+  State.gameId = payload.gameId !== undefined ? payload.gameId : State.gameId;
   State.gameName = payload.gameName || State.gameName;
   State.minPlayers = payload.minPlayers ?? State.minPlayers;
   State.maxPlayers = payload.maxPlayers ?? State.maxPlayers;

@@ -127,7 +127,11 @@ export function initHomePage() {
     }));
   }
   if (createPartyBtn) {
-    createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 6 }));
+    createPartyBtn.addEventListener('click', () => sendCreate(null, createPartyBtn, {
+      isPartyRoom: true,
+      autoStart: false,
+      maxPlayers: 8,
+    }));
   }
   joinBtn.addEventListener('click', sendJoin);
   roomCodeInput.addEventListener('keydown', (e) => {

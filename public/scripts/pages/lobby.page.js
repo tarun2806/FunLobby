@@ -40,13 +40,18 @@ function getInitials(name) {
 
 export function renderLobby() {
   roomCodeText.textContent = State.roomCode || '------';
-  lobbyGameBadge.textContent = State.gameName || State.gameId;
+  lobbyGameBadge.textContent = State.gameId ? (State.gameName || State.gameId) : 'PARTY ROOM';
   lobbyCapacityBadge.textContent = `${State.players.length} / ${State.maxPlayers} Players`;
 
   const needMore = Math.max(0, State.minPlayers - State.players.length);
   const allReady = needMore === 0 && State.players.every(p => p.connected && p.ready);
 
-  if (needMore > 0) {
+  if (!State.gameId) {
+    lobbyTitle.textContent = 'Your Party Room';
+    lobbyStatus.textContent = State.isHost
+      ? 'Choose a game below to play with your squad!'
+      : 'Waiting for the leader to choose a game…';
+  } else if (needMore > 0) {
     lobbyTitle.textContent = 'Waiting for Players…';
     lobbyStatus.textContent = `Need ${needMore} more ${needMore === 1 ? 'player' : 'players'} to start`;
   } else if (State.canStart || allReady) {

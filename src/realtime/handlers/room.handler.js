@@ -64,8 +64,9 @@ function registerRoomHandlers({ socket, io, ctx }) {
       return;
     }
 
-    const gameId = payload.gameId !== undefined ? payload.gameId : 'tic-tac-toe';
-    if (!isValidGameId(gameId) || !gameRegistry.has(gameId)) {
+    const isPartyNeutral = payload.gameId === null || (payload.isPartyRoom === true && payload.gameId === undefined);
+    const gameId = isPartyNeutral ? null : (payload.gameId !== undefined ? payload.gameId : 'tic-tac-toe');
+    if (!isPartyNeutral && (!isValidGameId(gameId) || !gameRegistry.has(gameId))) {
       emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'UNSUPPORTED_GAME', 'Unsupported game type.', ack);
       return;
     }
@@ -86,6 +87,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
 
     const roomConfig = {
       ...(payload.config && typeof payload.config === 'object' ? payload.config : {}),
+      ...(payload.isPartyRoom !== undefined ? { isPartyRoom: payload.isPartyRoom } : {}),
       ...(payload.maxPlayers !== undefined ? { maxPlayers: payload.maxPlayers } : {}),
       ...(payload.targetScore !== undefined ? { targetScore: payload.targetScore } : {}),
       ...(payload.autoStart !== undefined ? { autoStart: payload.autoStart } : {}),

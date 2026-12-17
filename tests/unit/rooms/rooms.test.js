@@ -297,3 +297,46 @@ test('19. returnToLobby re-arms waiting room TTL expiration timer', async () => 
   assert.equal(roomManager.getRoom(created.room.code), null);
   roomManager.clearAll();
 });
+
+test('20. game-neutral party room requires game selection before start and validates autoStart as boolean', () => {
+  const { sessionManager, roomManager } = setup();
+  const h = sessionManager.getOrCreateSession({ playerName: 'Leader' });
+  const g = sessionManager.getOrCreateSession({ playerName: 'Guest' });
+
+  // Non-boolean autoStart rejected
+  const badCfg = roomManager.createRoom({
+    playerId: h.session.playerId,
+    playerName: 'Leader',
+    gameId: null,
+    config: { isPartyRoom: true, autoStart: 'yes' },
+  });
+  assert.equal(badCfg.ok, false);
+  assert.equal(badCfg.code, 'INVALID_CONFIG');
+
+  // Neutral party room created without gameId
+  const created = roomManager.createRoom({
+    playerId: h.session.playerId,
+    playerName: 'Leader',
+    gameId: null,
+    config: { isPartyRoom: true, autoStart: false, maxPlayers: 8 },
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.room.gameId, null);
+  assert.equal(created.room.isPartyRoom, true);
+  assert.equal(created.room.maxPlayers, 8);
+
+  roomManager.joinRoom({ roomCode: created.room.code, playerId: g.session.playerId, playerName: 'Guest' });
+
+  // Cannot start until a game is selected
+  const noGameStart = roomManager.startGame({ roomCode: created.room.code, playerId: h.session.playerId });
+  assert.equal(noGameStart.ok, false);
+  assert.equal(noGameStart.code, 'NO_GAME_SELECTED');
+
+  // Select game & start
+  const sel = roomManager.selectGame({ roomCode: created.room.code, playerId: h.session.playerId, gameId: 'tic-tac-toe' });
+  assert.equal(sel.ok, true);
+  roomManager.toggleReady({ roomCode: created.room.code, playerId: g.session.playerId, ready: true });
+  const started = roomManager.startGame({ roomCode: created.room.code, playerId: h.session.playerId });
+  assert.equal(started.ok, true);
+  roomManager.clearAll();
+});

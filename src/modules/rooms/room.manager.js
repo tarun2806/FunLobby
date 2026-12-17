@@ -48,7 +48,7 @@ function createRoomManager({
   }
 
   function beginGame(room) {
-    const engine = gameRegistry.get(room.gameId);
+    const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
     if (room.expireTimer) {
       clearTimeout(room.expireTimer);
       room.expireTimer = null;
@@ -80,9 +80,13 @@ function createRoomManager({
   }
 
   function createRoom({ playerId, playerName, gameId = 'tic-tac-toe', config = {}, onExpire } = {}) {
-    const engine = gameRegistry.get(gameId);
-    if (!engine) {
+    const isNeutralParty = gameId === null || (config?.isPartyRoom === true && !gameId);
+    const engine = isNeutralParty ? null : gameRegistry.get(gameId);
+    if (!isNeutralParty && !engine) {
       return { ok: false, code: 'UNSUPPORTED_GAME', message: 'Unsupported game type.' };
+    }
+    if (config?.autoStart !== undefined && typeof config.autoStart !== 'boolean') {
+      return { ok: false, code: 'INVALID_CONFIG', message: 'autoStart must be a boolean.' };
     }
 
     const session = sessionManager.getSessionById(playerId);
@@ -97,27 +101,33 @@ function createRoomManager({
     }
 
     let validatedConfig = {};
-    if (typeof engine.validateConfiguration === 'function') {
+    if (engine && typeof engine.validateConfiguration === 'function') {
       const cfgResult = engine.validateConfiguration(config);
       if (!cfgResult.ok) return cfgResult;
       validatedConfig = cfgResult.config || {};
+    } else if (isNeutralParty && config?.maxPlayers !== undefined) {
+      if (!Number.isInteger(config.maxPlayers) || config.maxPlayers < 2 || config.maxPlayers > 8) {
+        return { ok: false, code: 'INVALID_CONFIG', message: 'Party rooms support 2 to 8 players.' };
+      }
+      validatedConfig = { maxPlayers: config.maxPlayers };
     }
 
-    const minPlayers = engine.metadata.minPlayers;
-    const maxPlayers = validatedConfig.maxPlayers ?? engine.metadata.maxPlayers;
+    const minPlayers = engine ? engine.metadata.minPlayers : 2;
+    const maxPlayers = validatedConfig.maxPlayers ?? (engine ? engine.metadata.maxPlayers : 8);
     const autoStart = config?.autoStart !== undefined
-      ? Boolean(config.autoStart)
-      : (minPlayers === maxPlayers);
+      ? config.autoStart
+      : (engine ? minPlayers === maxPlayers : false);
 
     const code = roomRepository.generateUniqueRoomCode();
     const instanceId = crypto.randomUUID();
     const now = Date.now();
-    const roles = Array.isArray(engine.metadata.roles) ? engine.metadata.roles : [];
+    const roles = engine && Array.isArray(engine.metadata.roles) ? engine.metadata.roles : [];
 
     const room = {
       instanceId,
       code,
-      gameId: engine.id,
+      isPartyRoom: Boolean(isNeutralParty || config?.isPartyRoom),
+      gameId: engine ? engine.id : null,
       gameConfig: validatedConfig,
       minPlayers,
       maxPlayers,
@@ -195,7 +205,7 @@ function createRoomManager({
       return { ok: false, code: 'HOST_DISCONNECTED', message: 'The host is disconnected right now.' };
     }
 
-    const engine = gameRegistry.get(room.gameId);
+    const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
     const roles = Array.isArray(engine?.metadata?.roles) ? engine.metadata.roles : [];
     const seatIdx = room.players.length;
     const now = Date.now();
@@ -255,6 +265,9 @@ function createRoomManager({
     if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
       return { ok: false, code: 'INVALID_STATE', message: 'Game has already started.' };
     }
+    if (!room.gameId) {
+      return { ok: false, code: 'NO_GAME_SELECTED', message: 'Select a game before starting the match.' };
+    }
     if (room.players.length < room.minPlayers) {
       return { ok: false, code: 'NOT_ENOUGH_PLAYERS', message: `Need at least ${room.minPlayers} players to start.` };
     }
@@ -295,7 +308,7 @@ function createRoomManager({
       return { ok: false, code: 'GAME_NOT_PLAYING', message: 'Game is not in progress.' };
     }
 
-    const engine = gameRegistry.get(room.gameId);
+    const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
     const result = engine.applyMove(room.gameState, playerId, move);
     if (!result.ok) {
       return result;
@@ -347,7 +360,7 @@ function createRoomManager({
     room.lastActivity = Date.now();
 
     if (room.restartVotes.size >= room.players.length) {
-      const engine = gameRegistry.get(room.gameId);
+      const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
       engine.reset(room.gameState, room.players);
       room.roomStatus = ROOM_STATUS.PLAYING;
       room.restartVotes.clear();
@@ -494,7 +507,7 @@ function createRoomManager({
     const player = room.players.find(p => p.playerId === playerId);
     if (!player) return null;
 
-    const engine = gameRegistry.get(room.gameId);
+    const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
     const others = room.players.filter(p => p.playerId !== playerId);
     const primaryOpponent = others[0] || null;
 
@@ -513,8 +526,9 @@ function createRoomManager({
     return {
       roomCode: room.code,
       roomStatus: room.roomStatus,
+      isPartyRoom: Boolean(room.isPartyRoom || !room.gameId),
       gameId: room.gameId,
-      gameName: engine?.metadata?.name || room.gameId,
+      gameName: engine?.metadata?.name || (room.gameId ? room.gameId : 'Party Room · Select a Game'),
       gameConfig: room.gameConfig,
       minPlayers: room.minPlayers,
       maxPlayers: room.maxPlayers,
@@ -525,7 +539,8 @@ function createRoomManager({
       ready: player.ready,
       readyCheckAt: room.readyCheckAt || null,
       autoStart: Boolean(room.autoStart),
-      canStart: room.hostPlayerId === player.playerId &&
+      canStart: Boolean(room.gameId) &&
+        room.hostPlayerId === player.playerId &&
         room.players.length >= room.minPlayers &&
         room.players.every(p => p.ready && p.connected) &&
         (room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY),

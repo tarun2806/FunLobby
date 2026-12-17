@@ -36,3 +36,21 @@ test('game registry loads all 7 games independently and satisfies contract', () 
 
   assert.equal(registry.list().length, expected.length);
 });
+
+test('game registry rejects invalid metadata', () => {
+  const isolated = registry.createGameRegistry();
+  assert.throws(() => {
+    isolated.register({
+      id: 'broken',
+      metadata: { id: 'broken', name: 'Broken', minPlayers: 5, maxPlayers: 2 },
+      validateConfiguration: () => ({ ok: true }),
+      createInitialState: () => ({}),
+      validateMove: () => ({ ok: true }),
+      applyMove: () => ({ ok: true }),
+      getGameStatus: () => 'playing',
+      getResult: () => ({}),
+      getPublicState: () => ({}),
+      reset: () => ({}),
+    });
+  }, /invalid metadata/i);
+});

@@ -268,12 +268,15 @@ test('Party Lobby E2E: create party lobby, leader switches game, asks ready, gue
     await leader.fill('#your-name', 'Leader');
     await leader.click('#create-party-btn');
     await leader.waitForSelector('#lobby-screen.active');
+    assert.equal((await leader.textContent('#lobby-game-badge')).trim(), 'PARTY ROOM');
+    assert.equal(await leader.isDisabled('#start-game-btn'), true);
 
     const roomCode = (await leader.textContent('#room-code-text')).trim();
     await guest.fill('#your-name', 'Guest');
     await guest.fill('#room-code-input', roomCode);
     await guest.click('#join-btn');
     await guest.waitForSelector('#lobby-screen.active');
+    assert.equal(await leader.isDisabled('#start-game-btn'), true);
 
     // Leader switches game to Tic Tac Toe & triggers ready check
     await leader.click('#leader-game-ttt');
