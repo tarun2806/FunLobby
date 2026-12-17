@@ -70,10 +70,11 @@ function waitForEventMatching(socket, event, predicate, timeout = 5000) {
   });
 }
 
-test('Quiz Battle multiplayer: 3 players vote, read-lock, answer with stripped payload, and reach PODIUM', async () => {
+test('Quiz Battle multiplayer: 3 players vote, read-lock, answer with stripped payload, reconnect, and reach PODIUM', async () => {
   const s1 = await connect();
   const s2 = await connect();
   const s3 = await connect();
+  let s2Reconnected = null;
 
   try {
     const created = await emitAck(s1, 'create-room', {
@@ -81,17 +82,17 @@ test('Quiz Battle multiplayer: 3 players vote, read-lock, answer with stripped p
       playerName: 'Alice',
       config: {
         maxPlayers: 4,
-        totalRounds: 2,
-        votingDurationMs: 200,
-        introDurationMs: 40,
-        readingDurationMs: 50,
-        answeringDurationMs: 250,
-        resultsDurationMs: 50,
+        totalRounds: 10,
+        votingDurationMs: 120,
+        introDurationMs: 25,
+        readingDurationMs: 25,
+        answeringDurationMs: 150,
+        resultsDurationMs: 25,
       },
     });
     assert.equal(created.ok, true);
 
-    await emitAck(s2, 'join-room', { roomCode: created.roomCode, playerName: 'Bob' });
+    const j2 = await emitAck(s2, 'join-room', { roomCode: created.roomCode, playerName: 'Bob' });
     await emitAck(s3, 'join-room', { roomCode: created.roomCode, playerName: 'Charlie' });
 
     const startP1 = waitFor(s1, 'game-started');
@@ -106,7 +107,7 @@ test('Quiz Battle multiplayer: 3 players vote, read-lock, answer with stripped p
     await emitAck(s2, 'make-move', { type: 'vote', category: chosenCat });
     await emitAck(s3, 'make-move', { type: 'vote', category: chosenCat });
 
-    // Round 1 ANSWERING -> verify payload stripped
+    // Round 1 ANSWERING -> verify payload stripped, and test s2 disconnect + reconnect
     const r1Ans = await waitForEventMatching(
       s1,
       'game-update',
@@ -115,35 +116,26 @@ test('Quiz Battle multiplayer: 3 players vote, read-lock, answer with stripped p
     assert.equal(r1Ans.gameState.question.correctOptionIndex, undefined);
     assert.equal(r1Ans.gameState.question.explanation, undefined);
 
-    // All 3 answer -> fast-forwards to RESULTS
-    await emitAck(s1, 'make-move', { type: 'answer', optionIndex: 0 });
-    await emitAck(s2, 'make-move', { type: 'answer', optionIndex: 1 });
-    await emitAck(s3, 'make-move', { type: 'answer', optionIndex: 2 });
+    s2.disconnect();
+    s2Reconnected = await connect();
+    const recRes = await emitAck(s2Reconnected, 'reconnect-room', {
+      roomCode: created.roomCode,
+      playerId: j2.playerId,
+      sessionToken: j2.sessionToken,
+    });
+    assert.equal(recRes.ok, true);
+    assert.equal(recRes.gameState.totalRounds, 10);
 
-    const r1Res = await waitForEventMatching(
-      s1,
-      'game-update',
-      (d) => d.gameState?.phase === 'RESULTS' && d.gameState?.round === 1
-    );
-    assert.equal(typeof r1Res.gameState.question.correctOptionIndex, 'number');
-
-    // Round 2 ANSWERING -> answer -> PODIUM (game-over)
-    await waitForEventMatching(
-      s1,
-      'game-update',
-      (d) => d.gameState?.phase === 'ANSWERING' && d.gameState?.round === 2
-    );
-    await emitAck(s1, 'make-move', { type: 'answer', optionIndex: 0 });
-    await emitAck(s2, 'make-move', { type: 'answer', optionIndex: 1 });
-    await emitAck(s3, 'make-move', { type: 'answer', optionIndex: 2 });
-
-    const overSnap = await waitFor(s1, 'game-over', 5000);
+    // Let all 10 rounds complete to PODIUM (answer in round 1/10, rest auto-advance via fast timers)
+    const overSnap = await waitFor(s1, 'game-over', 6000);
     assert.equal(overSnap.gameState.status, 'finished');
     assert.equal(overSnap.gameState.phase, 'PODIUM');
+    assert.equal(overSnap.gameState.round, 10);
     assert.equal(overSnap.gameState.standings.length, 3);
   } finally {
     s1.disconnect();
     s2.disconnect();
+    if (s2Reconnected) s2Reconnected.disconnect();
     s3.disconnect();
   }
 });

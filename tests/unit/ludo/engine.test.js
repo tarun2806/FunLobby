@@ -89,3 +89,24 @@ test('5. exact roll required to reach 56 and all 4 tokens at 56 wins', () => {
   assert.equal(state.status, 'finished');
   assert.equal(state.winnerPlayerId, 'p1');
 });
+
+test('6. 3-player landing captures single unprotected opponent token while leaving stacked opponent block safe', () => {
+  const state = ludoEngine.createInitialState([
+    { playerId: 'p1', name: 'Red' },
+    { playerId: 'p2', name: 'Green' },
+    { playerId: 'p3', name: 'Yellow' },
+  ], { seedRolls: [2] });
+
+  // Target square: global index 2 (Red step 2, Green step 41 -> (13+41)%52 = 2, Yellow step 28 -> (26+28)%52 = 2)
+  state.players[0].tokens[0] = 0;
+  state.players[1].tokens[0] = 41; // Green: 1 unprotected token
+  state.players[2].tokens[0] = 28; // Yellow: 2 stacked tokens (safe block)
+  state.players[2].tokens[1] = 28;
+
+  ludoEngine.applyMove(state, 'p1', { type: 'roll' });
+  const res = ludoEngine.applyMove(state, 'p1', { type: 'move', tokenIndex: 0 });
+  assert.equal(res.ok, true);
+  assert.equal(state.players[1].tokens[0], -1); // Green captured
+  assert.equal(state.players[2].tokens[0], 28); // Yellow safe block untouched
+  assert.equal(state.players[2].tokens[1], 28);
+});

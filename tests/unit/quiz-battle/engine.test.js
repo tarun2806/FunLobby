@@ -86,3 +86,24 @@ test('4. tie-breaker sorts by score, correctCount, longestStreak, cumulativeResp
   ]);
   assert.deepEqual(sorted.map(p => p.playerId), ['c', 'b', 'a']);
 });
+
+test('5. question bank has unique IDs/prompts, balanced categories, and config rejects non-preset totalRounds', () => {
+  const ids = new Set();
+  const texts = new Set();
+  const counts = {};
+  for (const q of QUESTION_BANK) {
+    assert.equal(ids.has(q.id), false, `Duplicate question id: ${q.id}`);
+    assert.equal(texts.has(q.text), false, `Duplicate question text: ${q.text}`);
+    ids.add(q.id);
+    texts.add(q.text);
+    counts[q.category] = (counts[q.category] || 0) + 1;
+  }
+  assert.equal(Object.keys(counts).length, 6);
+  for (const [cat, count] of Object.entries(counts)) {
+    assert.ok(count >= 10, `Category ${cat} should have at least 10 questions`);
+  }
+
+  assert.equal(quizEngine.validateConfiguration({ totalRounds: 10 }).ok, true);
+  assert.equal(quizEngine.validateConfiguration({ totalRounds: 15 }).ok, true);
+  assert.equal(quizEngine.validateConfiguration({ totalRounds: 7 }).ok, false);
+});

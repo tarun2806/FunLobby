@@ -21,8 +21,8 @@ function validateConfiguration(config = {}) {
     return { ok: false, code: 'INVALID_CONFIG', message: `Quiz Battle supports ${MIN_PLAYERS} to ${MAX_PLAYERS} players.` };
   }
   const totalRounds = config?.totalRounds !== undefined ? config.totalRounds : STANDARD_ROUNDS;
-  if (!Number.isInteger(totalRounds) || (totalRounds !== STANDARD_ROUNDS && totalRounds !== EXTENDED_ROUNDS && totalRounds < 1)) {
-    return { ok: false, code: 'INVALID_CONFIG', message: 'Invalid totalRounds.' };
+  if (!Number.isInteger(totalRounds) || (totalRounds !== STANDARD_ROUNDS && totalRounds !== EXTENDED_ROUNDS)) {
+    return { ok: false, code: 'INVALID_CONFIG', message: `Quiz Battle supports ${STANDARD_ROUNDS} or ${EXTENDED_ROUNDS} rounds.` };
   }
   const normalized = { maxPlayers, totalRounds };
   for (const key of ['votingDurationMs', 'introDurationMs', 'readingDurationMs', 'answeringDurationMs', 'resultsDurationMs']) {

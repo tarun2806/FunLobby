@@ -71,21 +71,30 @@ let pulsePhase = 0;
 let animFrameId = null;
 let lastWinVersion = -1;
 
+function ensurePulseLoop() {
+  if (animFrameId || !ludoView || ludoView.classList.contains('hidden')) return;
+  const gs = State.gameState;
+  if (!gs || gs.gameId !== 'ludo' || gs.phase !== 'SELECTING' || gs.status !== 'playing') return;
+
+  const tick = () => {
+    const current = State.gameState;
+    if (!ludoView || ludoView.classList.contains('hidden') || !current || current.phase !== 'SELECTING' || current.status !== 'playing') {
+      animFrameId = null;
+      return;
+    }
+    pulsePhase += 0.08;
+    drawLudoCanvas(current);
+    animFrameId = requestAnimationFrame(tick);
+  };
+  animFrameId = requestAnimationFrame(tick);
+}
+
 export function showLudoView(visible) {
   if (!ludoView) return;
   ludoView.classList.toggle('hidden', !visible);
-  if (visible && !animFrameId) {
-    const tick = () => {
-      if (ludoView.classList.contains('hidden')) {
-        animFrameId = null;
-        return;
-      }
-      pulsePhase += 0.08;
-      if (State.gameState && State.gameId === 'ludo') drawLudoCanvas(State.gameState);
-      animFrameId = requestAnimationFrame(tick);
-    };
-    animFrameId = requestAnimationFrame(tick);
-  } else if (!visible && animFrameId) {
+  if (visible) {
+    ensurePulseLoop();
+  } else if (animFrameId) {
     cancelAnimationFrame(animFrameId);
     animFrameId = null;
   }
@@ -275,6 +284,7 @@ export function renderLudo() {
   }
 
   drawLudoCanvas(gs);
+  ensurePulseLoop();
 
   if (gs.status === 'finished' || gs.phase === 'GAME_OVER') {
     const won = me && gs.winnerPlayerId === me.playerId;
