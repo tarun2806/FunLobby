@@ -26,13 +26,14 @@
   --uno-wild:   #a855f7;
 
   /* Surfaces */
-  --bg:           #070913;
-  --bg-elevated:  #0d1124;
-  --bg-card:      rgba(17, 22, 43, 0.72);
-  --bg-card-hv:   rgba(26, 33, 62, 0.85);
-  --bg-inset:     rgba(7, 10, 22, 0.65);
-  --border:       rgba(148, 163, 184, 0.14);
-  --border-hv:    rgba(148, 163, 184, 0.3);
+  --bg:           #050814;
+  --bg-elevated:  #0b1024;
+  --bg-card:      rgba(13, 18, 38, 0.78);
+  --bg-card-hv:   rgba(22, 30, 60, 0.9);
+  --bg-inset:     rgba(5, 8, 20, 0.72);
+  --border:       rgba(148, 163, 184, 0.16);
+  --border-hv:    rgba(148, 163, 184, 0.34);
+  --specular:     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
   /* Typography */
   --text-primary:   #f1f5f9;

@@ -219,24 +219,41 @@
     transform var(--transition),
     box-shadow var(--transition);
 }
+.game-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.06) 50%, transparent 75%);
+  transform: translateX(-110%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+.game-card:hover::before {
+  transform: translateX(110%);
+}
 .game-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-6px);
 }
 .game-card.accent-cyan:hover {
-  border-color: rgba(34, 211, 238, 0.52);
-  box-shadow: 0 24px 56px rgba(34, 211, 238, 0.16);
+  border-color: rgba(34, 211, 238, 0.56);
+  box-shadow: 0 24px 56px rgba(34, 211, 238, 0.18);
 }
 .game-card.accent-amber:hover {
-  border-color: rgba(251, 191, 36, 0.52);
-  box-shadow: 0 24px 56px rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.56);
+  box-shadow: 0 24px 56px rgba(251, 191, 36, 0.18);
 }
 .game-card.accent-red:hover {
-  border-color: rgba(239, 68, 68, 0.52);
-  box-shadow: 0 24px 56px rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.56);
+  box-shadow: 0 24px 56px rgba(239, 68, 68, 0.18);
 }
 .game-card.accent-emerald:hover {
-  border-color: rgba(16, 185, 129, 0.52);
-  box-shadow: 0 24px 56px rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.56);
+  box-shadow: 0 24px 56px rgba(16, 185, 129, 0.18);
+}
+.game-card.accent-indigo:hover {
+  border-color: rgba(99, 102, 241, 0.58);
+  box-shadow: 0 24px 56px rgba(99, 102, 241, 0.22);
 }
 
 .game-card-banner {
@@ -272,6 +289,12 @@
     radial-gradient(circle at 80% 30%, rgba(16, 185, 129, 0.28), transparent 55%),
     radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.26), transparent 60%),
     linear-gradient(160deg, #0b1c26, #101936);
+}
+.game-card.accent-indigo .game-card-banner {
+  background:
+    radial-gradient(circle at 80% 30%, rgba(99, 102, 241, 0.34), transparent 55%),
+    radial-gradient(circle at 20% 80%, rgba(236, 72, 153, 0.26), transparent 60%),
+    linear-gradient(160deg, #131130, #0d1633);
 }
 
 .game-card-artwork {
@@ -415,4 +438,15 @@
 @media (max-width: 360px) {
   .join-group { flex-direction: column; }
   .btn-secondary { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card,
+  .game-card::before,
+  .game-card-artwork {
+    transition: none;
+    animation: none;
+  }
+  .game-card:hover { transform: none; }
+  .game-card:hover::before { display: none; }
 }
