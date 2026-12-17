@@ -415,13 +415,23 @@
               <div class="uno-piles">
                 <div class="uno-pile-slot">
                   <button type="button" id="uno-draw-btn" class="uno-card back" aria-label="Draw card from deck">
-                    <span class="uno-card-center">UNO</span>
+                    <span class="uno-back-oval"><span class="uno-back-word">UNO</span></span>
                   </button>
                   <span id="uno-draw-count" class="uno-pile-label">Draw (0)</span>
                 </div>
 
                 <div class="uno-pile-slot">
-                  <div id="uno-discard-pile" aria-label="Discard pile"></div>
+                  <div class="uno-discard-stage">
+                    <div id="uno-direction-ring" class="uno-direction-ring" aria-hidden="true">
+                      <svg viewBox="0 0 180 180" fill="none">
+                        <path d="M90 14 A76 76 0 0 1 162 66" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                        <polygon points="168,72 152,68 164,55" fill="currentColor"/>
+                        <path d="M90 166 A76 76 0 0 1 18 114" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                        <polygon points="12,108 28,112 16,125" fill="currentColor"/>
+                      </svg>
+                    </div>
+                    <div id="uno-discard-pile" aria-label="Discard pile"></div>
+                  </div>
                   <span class="uno-pile-label">Discard</span>
                 </div>
               </div>

@@ -14,6 +14,7 @@ const targetPill = $('uno-target-pill');
 const drawBtn = $('uno-draw-btn');
 const drawCountEl = $('uno-draw-count');
 const discardPileEl = $('uno-discard-pile');
+const directionRingEl = $('uno-direction-ring');
 const actionFeedEl = $('uno-action-feed');
 const unoErrorEl = $('uno-error');
 const myNameEl = $('uno-my-name');
@@ -74,6 +75,10 @@ function createCardElement(card, { interactive = false, playable = false } = {})
   const label = formatCardLabel(card.value);
   el.setAttribute('aria-label', `${card.color} ${card.value.replace('_', ' ')}`);
 
+  const oval = document.createElement('span');
+  oval.className = 'uno-card-oval';
+  oval.setAttribute('aria-hidden', 'true');
+
   const corner = document.createElement('span');
   corner.className = 'uno-card-corner';
   corner.textContent = label;
@@ -87,7 +92,7 @@ function createCardElement(card, { interactive = false, playable = false } = {})
   cornerBr.setAttribute('aria-hidden', 'true');
   cornerBr.textContent = label;
 
-  el.append(corner, center, cornerBr);
+  el.append(oval, corner, center, cornerBr);
   return el;
 }
 
@@ -125,6 +130,10 @@ export function renderUno() {
   colorPill.textContent = (gs.currentColor || 'red').toUpperCase();
   colorPill.className = `uno-color-pill ${gs.currentColor || 'red'}`;
   directionEl.textContent = gs.direction === 1 ? '↻ Clockwise' : '↺ Counter-clockwise';
+  if (directionRingEl) {
+    directionRingEl.classList.toggle('ccw', gs.direction !== 1);
+    directionRingEl.dataset.color = gs.currentColor || 'red';
+  }
   if (lastDirection !== null && lastDirection !== gs.direction && directionEl.animate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     directionEl.animate([
       { transform: 'scale(0.88) rotate(-18deg)' },
@@ -213,7 +222,12 @@ export function renderUno() {
 
     const meta = document.createElement('div');
     meta.className = 'uno-seat-meta';
-    const cardVisuals = Array.from({ length: Math.min(7, p.cardCount) }, () => '<span class="uno-mini-card"></span>').join('');
+    const fanCount = Math.min(7, p.cardCount);
+    const mid = (fanCount - 1) / 2;
+    const cardVisuals = Array.from({ length: fanCount }, (_, cIdx) => {
+      const deg = (cIdx - mid) * 7;
+      return `<span class="uno-mini-card" style="--mini-rot:${deg}deg"></span>`;
+    }).join('');
     meta.innerHTML = `<span class="uno-mini-stack" aria-hidden="true">${cardVisuals}</span><span>${p.cardCount} ${p.cardCount === 1 ? 'card' : 'cards'}</span><span>${p.score} pts</span>`;
 
     seat.append(head, meta);
@@ -248,11 +262,16 @@ export function renderUno() {
   const playableSet = new Set(gs.playableCardIds || []);
   const nextSeen = new Set();
   const hand = you?.hand || [];
+  const midIdx = (hand.length - 1) / 2;
   hand.forEach((card, idx) => {
     const canPlay = isMyTurn && playableSet.has(card.id) && !State.pendingMove;
     const cardBtn = createCardElement(card, { interactive: true, playable: canPlay });
     cardBtn.disabled = !canPlay;
     cardBtn.dataset.cardId = card.id;
+    const angle = Math.max(-14, Math.min(14, (idx - midIdx) * 2.4));
+    const lift = Math.abs(idx - midIdx) * 1.4;
+    cardBtn.style.setProperty('--fan-angle', `${angle}deg`);
+    cardBtn.style.setProperty('--fan-drop', `${lift}px`);
     nextSeen.add(card.id);
     if (!seenHandCardIds.has(card.id)) {
       cardBtn.classList.add('uno-card-deal');
