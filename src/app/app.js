@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const { createErrorMiddleware } = require('../middleware/error.middleware');
+const { createApiRoutes } = require('../routes/api.routes');
 
 function createExpressApp({ config, logger, lobbyService, roomManager, invitationService }) {
   const app = express();
@@ -19,7 +20,7 @@ function createExpressApp({ config, logger, lobbyService, roomManager, invitatio
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
 
     const connectSources = ["'self'", 'ws:', 'wss:'];
@@ -42,42 +43,7 @@ function createExpressApp({ config, logger, lobbyService, roomManager, invitatio
     next();
   });
 
-  app.get('/health', (req, res) => {
-    const games = lobbyService.listAvailableGames().map(g => g.id);
-    res.json({
-      ok: true,
-      status: 'healthy',
-      rooms: roomManager.rooms.size,
-      uptime: process.uptime(),
-      games,
-    });
-  });
-
-  app.get('/api/games', (req, res) => {
-    res.json({
-      ok: true,
-      games: lobbyService.listAvailableGames(),
-    });
-  });
-
-  app.get('/api/rooms/:code', (req, res) => {
-    const result = invitationService.validateInvitationCode(req.params.code);
-    if (!result.ok) {
-      return res.status(result.code === 'INVALID_ROOM_CODE' ? 400 : 404).json(result);
-    }
-    return res.json(result);
-  });
-
-  app.get('/config.js', (req, res) => {
-    res.type('application/javascript');
-    res.setHeader('Cache-Control', 'no-store');
-    const publicConfig = {
-      socketUrl: config.publicSocketUrl || '',
-      reconnectGraceMs: config.reconnectGraceMs,
-    };
-    res.send(`window.__FUNLOBBY_CONFIG__ = ${JSON.stringify(publicConfig)};`);
-  });
-
+  app.use(createApiRoutes({ config, lobbyService, roomManager, invitationService }));
   app.use(express.static(path.join(config.ROOT_DIR, 'public')));
   app.use(createErrorMiddleware(logger));
 

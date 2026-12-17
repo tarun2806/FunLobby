@@ -19,7 +19,7 @@ import {
   setTttFeedback,
   hideTttResult,
   resetTttControls,
-} from './games/tic-tac-toe/tic-tac-toe.ui.js';
+} from '../games/tic-tac-toe/tic-tac-toe.ui.js';
 import {
   initUnoUI,
   showUnoView,
@@ -28,7 +28,7 @@ import {
   showUnoClosedOverlay,
   setUnoError,
   hideUnoResult,
-} from './games/uno/uno.ui.js';
+} from '../games/uno/uno.ui.js';
 import {
   initC4UI,
   showC4View,
@@ -41,7 +41,7 @@ import {
   setC4Feedback,
   hideC4Result,
   resetC4Controls,
-} from './games/connect-4/connect-4.ui.js';
+} from '../games/connect-4/connect-4.ui.js';
 
 const screens = {
   home: $('home-screen'),

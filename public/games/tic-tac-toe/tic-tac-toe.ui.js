@@ -1,7 +1,7 @@
-import { $, setButtonLabel } from '../../core/dom.js';
-import { launchConfetti, stopConfetti } from '../../core/confetti.js';
-import { State } from '../../state/store.js';
-import { socket, emitWithAck } from '../../services/socket.service.js';
+import { $, setButtonLabel } from '../../scripts/core/dom.js';
+import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
+import { State } from '../../scripts/state/store.js';
+import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
 
 const viewEl = $('ttt-view');
 const boardEl = $('board');
