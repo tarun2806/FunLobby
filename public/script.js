@@ -1,0 +1,502 @@
+/**
+ * Tic-Tac-Toe — Multiplayer Client (Socket.io)
+ *
+ * Architecture mirrors Java MVC:
+ *   State   → in-memory game state (board, marks, scores)
+ *   Service → board/win/draw helpers  (client-side mirror)
+ *   Events  → Socket.io messages      (mirrors Servlet requests)
+ *   UI      → DOM rendering functions (mirrors JSP rendering)
+ */
+
+// =============================================
+// SOCKET CONNECTION
+// =============================================
+const socket = io();   // auto-connects to the server that served this page
+
+// =============================================
+// STATE  (mirrors Java Session attributes)
+// =============================================
+const State = {
+  myMark:      '',   // 'X' or 'O'
+  myName:      '',
+  oppName:     '',
+  roomCode:    '',
+  board:       [],   // 3×3 2D array from server
+  currentTurn: 'X',
+  status:      'IDLE', // IDLE | PLAYING | FINISHED
+  scores:      { my: 0, opp: 0, draw: 0 },
+  winCells:    [],
+  iAskedRestart: false,
+};
+
+// =============================================
+// DOM REFS
+// =============================================
+const $  = id => document.getElementById(id);
+const screens = {
+  home:  $('home-screen'),
+  lobby: $('lobby-screen'),
+  game:  $('game-screen'),
+};
+
+// Home
+const createBtn      = $('create-btn');
+const joinBtn        = $('join-btn');
+const yourNameInput  = $('your-name');
+const roomCodeInput  = $('room-code-input');
+const joinError      = $('join-error');
+
+// Lobby
+const roomCodeText   = $('room-code-text');
+const roomCodeDisp   = $('room-code-display');
+const copyBtn        = $('copy-btn');
+const copyIcon       = $('copy-icon');
+const checkIcon      = $('check-icon');
+const lobbyMark      = $('lobby-mark');
+const cancelLobbyBtn = $('cancel-lobby-btn');
+
+// Game
+const boardEl        = $('board');
+const turnMark       = $('turn-mark');
+const turnText       = $('turn-text');
+const myScoreCard    = $('my-score-card');
+const oppScoreCard   = $('opp-score-card');
+const myScoreMark    = $('my-score-mark');
+const oppScoreMark   = $('opp-score-mark');
+const myNameDisplay  = $('my-name-display');
+const oppNameDisplay = $('opp-name-display');
+const myScoreEl      = $('my-score');
+const oppScoreEl     = $('opp-score');
+const drawScoreEl    = $('draw-score');
+const roomBadge      = $('room-badge');
+const resultOverlay  = $('result-overlay');
+const resultEmoji    = $('result-emoji');
+const resultTitle    = $('result-title');
+const resultSub      = $('result-subtitle');
+const playAgainBtn   = $('play-again-btn');
+const leaveBtnResult = $('leave-btn');
+const leaveGameBtn   = $('leave-game-btn');
+const restartActions = $('restart-actions');
+const restartWaiting = $('restart-waiting');
+
+// Connection status
+const connStatus  = $('conn-status');
+const connLabel   = connStatus.querySelector('.conn-label');
+
+// =============================================
+// SCREEN NAVIGATION
+// =============================================
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+// =============================================
+// CONNECTION STATUS
+// =============================================
+socket.on('connect', () => {
+  connStatus.classList.add('connected');
+  connLabel.textContent = 'Connected';
+});
+
+socket.on('disconnect', () => {
+  connStatus.classList.remove('connected');
+  connLabel.textContent = 'Disconnected';
+});
+
+// =============================================
+// HOME — Create Game
+// =============================================
+createBtn.addEventListener('click', () => {
+  const name = yourNameInput.value.trim() || 'Player 1';
+  State.myName = name;
+  joinError.textContent = '';
+  socket.emit('create-game', { playerName: name });
+});
+
+// =============================================
+// HOME — Join Game
+// =============================================
+joinBtn.addEventListener('click', sendJoin);
+roomCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendJoin(); });
+
+function sendJoin() {
+  const name = yourNameInput.value.trim() || 'Player 2';
+  const code = roomCodeInput.value.trim().toUpperCase();
+  joinError.textContent = '';
+
+  if (!code || code.length < 6) {
+    joinError.textContent = '⚠️ Enter the 6-character room code.';
+    return;
+  }
+
+  State.myName = name;
+  socket.emit('join-game', { playerName: name, roomCode: code });
+}
+
+// =============================================
+// SERVER → room-created
+// =============================================
+socket.on('room-created', ({ roomCode, mark, playerName }) => {
+  State.myMark   = mark;       // 'X'
+  State.roomCode = roomCode;
+  State.myName   = playerName;
+
+  roomCodeText.textContent = roomCode;
+  lobbyMark.textContent    = mark;
+  lobbyMark.className      = 'mark-badge ' + mark.toLowerCase();
+  roomBadge.textContent    = roomCode;
+
+  showScreen('lobby');
+});
+
+// =============================================
+// SERVER → join-error
+// =============================================
+socket.on('join-error', ({ message }) => {
+  joinError.textContent = message;
+});
+
+// =============================================
+// LOBBY — Copy room code
+// =============================================
+copyBtn.addEventListener('click', copyRoomCode);
+roomCodeDisp.addEventListener('click', copyRoomCode);
+
+async function copyRoomCode() {
+  try {
+    await navigator.clipboard.writeText(State.roomCode);
+  } catch {
+    // fallback: select text
+  }
+  copyIcon.style.display  = 'none';
+  checkIcon.style.display = 'block';
+  setTimeout(() => {
+    copyIcon.style.display  = '';
+    checkIcon.style.display = 'none';
+  }, 2000);
+}
+
+// =============================================
+// LOBBY — Cancel
+// =============================================
+cancelLobbyBtn.addEventListener('click', () => {
+  socket.disconnect();
+  socket.connect();
+  showScreen('home');
+});
+
+// =============================================
+// SERVER → game-started  (both players get this)
+// =============================================
+socket.on('game-started', ({ yourMark, yourName, opponentName, currentTurn, board }) => {
+  State.myMark      = yourMark;
+  State.myName      = yourName;
+  State.oppName     = opponentName;
+  State.currentTurn = currentTurn;
+  State.board       = board;
+  State.status      = 'PLAYING';
+  State.scores      = { my: 0, opp: 0, draw: 0 };
+  State.iAskedRestart = false;
+
+  // Set up score bar labels & marks
+  const oppMark = yourMark === 'X' ? 'O' : 'X';
+
+  myScoreMark.textContent    = yourMark;
+  oppScoreMark.textContent   = oppMark;
+  myNameDisplay.textContent  = yourName;
+  oppNameDisplay.textContent = opponentName;
+  myScoreEl.textContent      = '0';
+  oppScoreEl.textContent     = '0';
+  drawScoreEl.textContent    = '0';
+  roomBadge.textContent      = State.roomCode;
+
+  // Color class so CSS can style O on "my" side correctly
+  myScoreCard.className  = 'score-card mark-' + yourMark.toLowerCase();
+  oppScoreCard.className = 'score-card score-card-right mark-' + oppMark.toLowerCase();
+
+  hideResult();
+  renderBoard();
+  updateTurnUI();
+
+  showScreen('game');
+});
+
+// =============================================
+// SERVER → game-update  (after each valid move)
+// =============================================
+socket.on('game-update', ({ board, currentTurn, lastMove }) => {
+  State.board       = board;
+  State.currentTurn = currentTurn;
+
+  // Animate only the newly placed mark
+  renderBoard(lastMove);
+  updateTurnUI();
+});
+
+// =============================================
+// SERVER → game-over
+// =============================================
+socket.on('game-over', ({ board, winner, winnerName, winCells, lastMove }) => {
+  State.board    = board;
+  State.status   = 'FINISHED';
+  State.winCells = winCells || [];
+  State.iAskedRestart = false;
+
+  renderBoard(lastMove);
+
+  // Update scores
+  if (!winner) {
+    State.scores.draw++;
+    drawScoreEl.textContent = State.scores.draw;
+  } else if (winner === State.myMark) {
+    State.scores.my++;
+    myScoreEl.textContent = State.scores.my;
+  } else {
+    State.scores.opp++;
+    oppScoreEl.textContent = State.scores.opp;
+  }
+
+  // Show win cells
+  setTimeout(() => {
+    highlightWinners(State.winCells);
+    setTimeout(() => showResult(winner, winnerName), 420);
+  }, 100);
+});
+
+// =============================================
+// SERVER → restart-requested  (opponent wants to play again)
+// =============================================
+socket.on('restart-requested', ({ fromName }) => {
+  resultSub.textContent = `${fromName} wants to play again — click Play Again to agree!`;
+});
+
+// =============================================
+// SERVER → game-restarted  (both agreed)
+// =============================================
+socket.on('game-restarted', ({ board, currentTurn }) => {
+  State.board         = board;
+  State.currentTurn   = currentTurn;
+  State.status        = 'PLAYING';
+  State.winCells      = [];
+  State.iAskedRestart = false;
+
+  hideResult();
+  stopConfetti();
+  renderBoard();
+  updateTurnUI();
+});
+
+// =============================================
+// SERVER → opponent-disconnected
+// =============================================
+socket.on('opponent-disconnected', () => {
+  resultEmoji.textContent  = '🔌';
+  resultTitle.textContent  = 'Opponent Left';
+  resultSub.textContent    = 'Your opponent disconnected.';
+  restartActions.innerHTML = `<button id="leave-btn-disc" class="btn btn-primary">Back to Home</button>`;
+  restartWaiting.classList.add('hidden');
+  resultOverlay.classList.remove('hidden');
+  stopConfetti();
+
+  document.getElementById('leave-btn-disc')?.addEventListener('click', goHome);
+});
+
+// =============================================
+// BOARD RENDERING
+// =============================================
+function renderBoard(lastMove = null) {
+  boardEl.innerHTML = '';
+
+  const isMyTurn = State.currentTurn === State.myMark && State.status === 'PLAYING';
+
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const cell = document.createElement('button');
+      cell.className = 'cell';
+      cell.dataset.row = row;
+      cell.dataset.col = col;
+      cell.setAttribute('role', 'gridcell');
+      cell.setAttribute('aria-label', `Row ${row+1}, Column ${col+1}`);
+
+      const mark = State.board[row][col];
+
+      if (mark) {
+        cell.textContent = mark;
+        cell.classList.add(mark.toLowerCase(), 'taken');
+        cell.disabled = true;
+
+        // Pop animation for the most recent move
+        if (lastMove && lastMove.row === row && lastMove.col === col) {
+          cell.classList.add('pop');
+        }
+      } else if (isMyTurn) {
+        // Only hoverable on my turn
+        cell.classList.add('hoverable');
+        cell.addEventListener('click', handleCellClick);
+      } else {
+        cell.classList.add('disabled');
+        cell.disabled = true;
+      }
+
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+// =============================================
+// CELL CLICK → send move to server
+// =============================================
+function handleCellClick(e) {
+  if (State.status !== 'PLAYING') return;
+  if (State.currentTurn !== State.myMark) return;
+
+  const row = parseInt(e.currentTarget.dataset.row);
+  const col = parseInt(e.currentTarget.dataset.col);
+
+  socket.emit('make-move', { row, col });
+
+  // Optimistic UI: immediately show my mark so it feels instant
+  State.board[row][col] = State.myMark;
+  renderBoard({ row, col, mark: State.myMark });
+  // Turn will be confirmed / corrected by server's game-update event
+}
+
+// =============================================
+// HIGHLIGHT WINNERS
+// =============================================
+function highlightWinners(winCells) {
+  const cells = boardEl.querySelectorAll('.cell');
+  winCells.forEach(([r, c]) => {
+    cells[r * 3 + c]?.classList.add('winner');
+  });
+}
+
+// =============================================
+// TURN INDICATOR UI
+// =============================================
+function updateTurnUI() {
+  const isMyTurn = State.currentTurn === State.myMark;
+  const markClass = State.currentTurn.toLowerCase();
+
+  turnMark.textContent = State.currentTurn;
+  turnMark.className   = 'turn-mark ' + markClass;
+  turnText.textContent = isMyTurn ? 'Your turn' : `${State.oppName}'s turn`;
+
+  myScoreCard.classList.toggle('active-turn',  isMyTurn);
+  oppScoreCard.classList.toggle('active-turn', !isMyTurn);
+}
+
+// =============================================
+// RESULT OVERLAY
+// =============================================
+function showResult(winner, winnerName) {
+  State.iAskedRestart = false;
+  restartActions.style.display = '';
+  restartWaiting.classList.add('hidden');
+
+  if (!winner) {
+    resultEmoji.textContent = '🤝';
+    resultTitle.textContent = "It's a Draw!";
+    resultSub.textContent   = 'Great battle — play again?';
+  } else if (winner === State.myMark) {
+    resultEmoji.textContent = '🎉';
+    resultTitle.textContent = 'You Win!';
+    resultSub.textContent   = `Brilliant game, ${State.myName}!`;
+    launchConfetti(State.myMark === 'X' ? '#38bdf8' : '#f472b6');
+  } else {
+    resultEmoji.textContent = '😔';
+    resultTitle.textContent = `${winnerName} Wins!`;
+    resultSub.textContent   = 'Better luck next round!';
+  }
+
+  resultOverlay.classList.remove('hidden');
+}
+
+function hideResult() {
+  resultOverlay.classList.add('hidden');
+}
+
+// =============================================
+// PLAY AGAIN (request restart)
+// =============================================
+playAgainBtn.addEventListener('click', () => {
+  if (State.iAskedRestart) return;
+  State.iAskedRestart = true;
+  socket.emit('request-restart');
+  restartActions.style.display = 'none';
+  restartWaiting.classList.remove('hidden');
+});
+
+// =============================================
+// LEAVE GAME
+// =============================================
+leaveBtnResult.addEventListener('click', goHome);
+leaveGameBtn.addEventListener('click', goHome);
+
+function goHome() {
+  stopConfetti();
+  hideResult();
+  // Reset state
+  State.myMark = State.myName = State.oppName = State.roomCode = '';
+  State.board  = []; State.scores = { my:0, opp:0, draw:0 };
+  State.status = 'IDLE';
+  yourNameInput.value  = '';
+  roomCodeInput.value  = '';
+  joinError.textContent = '';
+  showScreen('home');
+}
+
+// =============================================
+// CONFETTI
+// =============================================
+const canvas = $('confetti-canvas');
+const ctx    = canvas.getContext('2d');
+let pieces = [], rafId = null;
+
+function launchConfetti(primaryColor) {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = [primaryColor, '#a855f7', '#facc15', '#fb923c', '#34d399', '#fff'];
+  pieces = Array.from({ length: 130 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height * 0.3,
+    r: Math.random() * 7 + 3,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    tilt: Math.random() * 20 - 10,
+    tiltAngle: 0,
+    tiltSpeed: Math.random() * 0.07 + 0.03,
+    speed: Math.random() * 3 + 1.5,
+  }));
+  rafId = requestAnimationFrame(drawConfetti);
+}
+
+function drawConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let alive = false;
+  pieces.forEach(p => {
+    p.tiltAngle += p.tiltSpeed;
+    p.y   += p.speed;
+    p.tilt = Math.sin(p.tiltAngle) * 15;
+    if (p.y < canvas.height + 20) alive = true;
+    ctx.beginPath();
+    ctx.lineWidth   = p.r;
+    ctx.strokeStyle = p.color;
+    ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+    ctx.stroke();
+  });
+  if (alive) rafId = requestAnimationFrame(drawConfetti);
+  else stopConfetti();
+}
+
+function stopConfetti() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  pieces = [];
+}
+
+window.addEventListener('resize', () => {
+  if (rafId) { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+});
