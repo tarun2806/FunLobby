@@ -1,0 +1,344 @@
+import { $ } from './core/dom.js';
+import { stopConfetti } from './core/confetti.js';
+import { State, saveGameSession, restoreSavedSession, resetState } from './state/store.js';
+import { socket, emitWithAck } from './services/socket.service.js';
+import { setConnectionStatus } from './components/status-pill.js';
+import { initHomePage, setHomeBusy, setHomeError, resetHomeInputs, focusHomeName } from './pages/home.page.js';
+import { initLobbyPage, renderLobby, focusLobbyCopy } from './pages/lobby.page.js';
+import {
+  initTttUI,
+  showTttView,
+  renderTttFull,
+  renderTttUpdate,
+  renderTttGameOver,
+  renderTttBoard,
+  updateTttTurnUI,
+  syncTttRestartOverlay,
+  showTttClosedOverlay,
+  setTttFeedback,
+  resetTttControls,
+} from './games/tic-tac-toe/tic-tac-toe.ui.js';
+import {
+  initUnoUI,
+  showUnoView,
+  renderUno,
+  syncUnoRestartOverlay,
+  showUnoClosedOverlay,
+  setUnoError,
+  hideUnoResult,
+} from './games/uno/uno.ui.js';
+
+const screens = {
+  home: $('home-screen'),
+  lobby: $('lobby-screen'),
+  game: $('game-screen'),
+};
+
+function showScreen(name) {
+  State.activeScreen = name;
+  Object.entries(screens).forEach(([key, el]) => {
+    const isActive = key === name;
+    el.classList.toggle('active', isActive);
+    if (isActive) {
+      el.removeAttribute('inert');
+      el.removeAttribute('aria-hidden');
+    } else {
+      el.setAttribute('inert', '');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  });
+}
+
+function applySnapshot(payload, { isRestart = false } = {}) {
+  setHomeBusy(false);
+
+  State.roomCode = payload.roomCode || State.roomCode;
+  State.roomStatus = payload.roomStatus || State.roomStatus;
+  State.gameId = payload.gameId || State.gameId || 'tic-tac-toe';
+  State.gameName = payload.gameName || State.gameName;
+  State.minPlayers = payload.minPlayers ?? State.minPlayers;
+  State.maxPlayers = payload.maxPlayers ?? State.maxPlayers;
+  State.isHost = Boolean(payload.isHost);
+  State.ready = payload.ready !== false;
+  State.canStart = Boolean(payload.canStart);
+  State.players = Array.isArray(payload.players) ? payload.players : State.players;
+
+  if (payload.playerId) State.playerId = payload.playerId;
+  if (payload.sessionToken) State.sessionToken = payload.sessionToken;
+
+  State.myMark = payload.assignedMark || payload.yourMark || payload.mark || State.myMark;
+  State.myName = payload.playerName || payload.yourName || State.myName;
+  State.oppName = payload.opponentName || payload.opponent?.name || '';
+  State.opponentConnected = payload.opponentConnected !== false;
+  State.board = payload.board || [];
+  State.currentTurn = payload.currentTurn || 'X';
+  State.version = Number.isInteger(payload.version) ? payload.version : State.version;
+  State.winCells = payload.winCells || [];
+  State.gameState = payload.gameState || State.gameState;
+  State.iAskedRestart = Boolean(payload.iAskedRestart);
+  State.pendingMove = false;
+  State.restartPending = Boolean(payload.restartPending || payload.roomStatus === 'RESTART_PENDING');
+  State.restartRequestedBy = payload.restartRequestedBy || '';
+
+  if (payload.scores) {
+    State.scores = {
+      my: payload.scores.my ?? 0,
+      opp: payload.scores.opp ?? 0,
+      draw: payload.scores.draw ?? 0,
+    };
+  }
+
+  if (payload.roomStatus === 'RESTART_PENDING' || State.restartPending) {
+    State.status = 'RESTART_PENDING';
+  } else if (payload.roomStatus === 'FINISHED' || payload.status === 'finished') {
+    State.status = 'FINISHED';
+  } else if (payload.roomStatus === 'PLAYING' || payload.status === 'playing') {
+    State.status = 'PLAYING';
+  } else {
+    State.status = 'WAITING';
+  }
+
+  saveGameSession({
+    roomCode: State.roomCode,
+    mark: State.myMark,
+    playerId: State.playerId,
+    sessionToken: State.sessionToken,
+    gameId: State.gameId,
+  });
+
+  if (State.roomStatus === 'WAITING' || State.roomStatus === 'READY' || State.status === 'WAITING') {
+    showTttView(false);
+    showUnoView(false);
+    renderLobby();
+    showScreen('lobby');
+    return;
+  }
+
+  if (State.gameId === 'uno') {
+    showTttView(false);
+    showUnoView(true);
+    if (isRestart) stopConfetti();
+    renderUno();
+  } else {
+    showUnoView(false);
+    showTttView(true);
+    renderTttFull(payload, { isRestart });
+  }
+  showScreen('game');
+}
+
+function handleSessionLost(message) {
+  stopConfetti();
+  resetTttControls();
+  hideUnoResult();
+  resetState();
+  setHomeError(message || '');
+  showScreen('home');
+}
+
+async function leaveAndGoHome(triggerBtn = null) {
+  if (triggerBtn) triggerBtn.disabled = true;
+  if (socket.connected && (State.roomCode || State.status !== 'IDLE')) {
+    await emitWithAck('leave-room', {});
+  }
+  if (triggerBtn) triggerBtn.disabled = false;
+
+  stopConfetti();
+  resetTttControls();
+  hideUnoResult();
+  resetState();
+  resetHomeInputs({ keepName: true });
+  showScreen('home');
+  focusHomeName();
+}
+
+// ── Initialize UI Modules ───────────────────────
+restoreSavedSession();
+initHomePage();
+initLobbyPage({ onLeaveComplete: () => leaveAndGoHome() });
+initTttUI({ onLeave: leaveAndGoHome });
+initUnoUI({ onLeave: leaveAndGoHome });
+
+// ── Connection & Recovery ───────────────────────
+socket.on('connect', async () => {
+  setConnectionStatus('connected', 'Connected');
+
+  if (State.roomCode && State.playerId && State.sessionToken) {
+    setConnectionStatus('reconnecting', 'Restoring…');
+    const res = await emitWithAck('reconnect-room', {
+      roomCode: State.roomCode,
+      mark: State.myMark || undefined,
+      playerId: State.playerId,
+      sessionToken: State.sessionToken,
+    });
+
+    if (socket.connected) setConnectionStatus('connected', 'Connected');
+    if (!res.ok) {
+      handleSessionLost(res.message || 'Room is no longer available.');
+    }
+  }
+});
+
+socket.on('disconnect', () => {
+  setConnectionStatus('disconnected', 'Disconnected');
+  State.pendingMove = false;
+  setHomeBusy(false);
+  if (State.gameId === 'tic-tac-toe' && State.board.length) {
+    renderTttBoard();
+  } else if (State.gameId === 'uno' && State.gameState) {
+    renderUno();
+  }
+});
+
+socket.io.on('reconnect_attempt', () => {
+  setConnectionStatus('reconnecting', 'Reconnecting…');
+});
+
+// ── Room & Lobby Events ─────────────────────────
+socket.on('room-created', (payload) => {
+  applySnapshot(payload);
+  focusLobbyCopy();
+});
+
+socket.on('room-joined', (payload) => applySnapshot(payload));
+socket.on('room-updated', (payload) => applySnapshot(payload));
+socket.on('game-started', (payload) => applySnapshot(payload));
+socket.on('session-recovered', (payload) => applySnapshot(payload));
+socket.on('game-restarted', (payload) => applySnapshot(payload, { isRestart: true }));
+
+socket.on('create-error', ({ message }) => {
+  setHomeBusy(false);
+  setHomeError(message);
+});
+
+socket.on('join-error', ({ message }) => {
+  setHomeBusy(false);
+  setHomeError(message);
+});
+
+socket.on('rejoin-error', ({ message }) => {
+  handleSessionLost(message || 'Room is no longer available.');
+});
+
+socket.on('session-superseded', ({ message }) => {
+  handleSessionLost(message || 'Your session was opened in another tab.');
+});
+
+// ── Gameplay Events ─────────────────────────────
+socket.on('game-update', (payload) => {
+  State.pendingMove = false;
+  State.version = Number.isInteger(payload.version) ? payload.version : State.version;
+
+  if (State.gameId === 'uno') {
+    State.gameState = payload.gameState || State.gameState;
+    renderUno();
+    return;
+  }
+
+  State.board = payload.board;
+  State.currentTurn = payload.currentTurn;
+  if (payload.scores) {
+    State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
+  }
+  renderTttUpdate(payload);
+});
+
+socket.on('game-over', (payload) => {
+  State.status = 'FINISHED';
+  State.pendingMove = false;
+  State.iAskedRestart = false;
+  State.restartPending = false;
+  State.restartRequestedBy = '';
+  State.version = Number.isInteger(payload.version) ? payload.version : State.version;
+
+  if (State.gameId === 'uno') {
+    State.gameState = payload.gameState || State.gameState;
+    renderUno();
+    return;
+  }
+
+  State.board = payload.board;
+  State.winCells = payload.winCells || [];
+  if (payload.scores) {
+    State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
+  }
+  renderTttGameOver(payload);
+});
+
+socket.on('move-error', ({ message }) => {
+  State.pendingMove = false;
+  if (State.gameId === 'uno') {
+    setUnoError(message || 'Invalid action.');
+    renderUno();
+  } else {
+    renderTttBoard();
+    updateTttTurnUI();
+    setTttFeedback(message || 'Invalid move.', true);
+  }
+});
+
+// ── Rematch / Restart Events ────────────────────
+socket.on('restart-requested', ({ fromName }) => {
+  State.status = 'RESTART_PENDING';
+  State.restartPending = true;
+  State.restartRequestedBy = fromName;
+  if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished');
+  else syncTttRestartOverlay();
+});
+
+socket.on('restart-cancelled', ({ byName }) => {
+  State.status = 'FINISHED';
+  State.restartPending = false;
+  State.restartRequestedBy = '';
+  State.iAskedRestart = false;
+  const msg = byName ? `${byName} cancelled the rematch request.` : State.resultSubtitle;
+  if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
+  else syncTttRestartOverlay(msg);
+});
+
+socket.on('restart-rejected', ({ byName }) => {
+  State.status = 'FINISHED';
+  State.restartPending = false;
+  State.restartRequestedBy = '';
+  State.iAskedRestart = false;
+  const msg = byName ? `${byName} declined the rematch.` : 'Rematch declined.';
+  if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
+  else syncTttRestartOverlay(msg);
+});
+
+socket.on('restart-error', ({ message }) => {
+  if (State.gameId === 'uno') setUnoError(message);
+  else setTttFeedback(message, true);
+});
+
+// ── Disconnect / Leave / Closed ─────────────────
+socket.on('opponent-disconnected', ({ name, gracePeriodMs } = {}) => {
+  State.opponentConnected = false;
+  const seconds = Math.max(1, Math.round((gracePeriodMs || 60000) / 1000));
+  const msg = `${name || 'Opponent'} disconnected — waiting up to ${seconds}s for reconnection…`;
+  if (State.gameId === 'uno') {
+    setUnoError(msg);
+  } else {
+    setTttFeedback(msg);
+  }
+});
+
+socket.on('opponent-reconnected', ({ state }) => {
+  State.opponentConnected = true;
+  if (state) applySnapshot(state);
+});
+
+socket.on('room-closed', ({ reason, message } = {}) => {
+  const fallback = reason === 'expired'
+    ? 'Waiting room expired due to inactivity.'
+    : 'This room has been closed.';
+  const msg = message || fallback;
+  if (State.activeScreen === 'lobby' || State.activeScreen === 'home') {
+    handleSessionLost(msg);
+    return;
+  }
+  const title = reason === 'opponent_left' ? 'Opponent Left' : 'Room Closed';
+  resetState();
+  if (State.gameId === 'uno') showUnoClosedOverlay(title, msg);
+  else showTttClosedOverlay(title, msg);
+});

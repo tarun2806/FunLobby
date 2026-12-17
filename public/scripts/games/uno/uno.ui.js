@@ -1,0 +1,345 @@
+import { $, setButtonLabel } from '../../core/dom.js';
+import { launchConfetti, stopConfetti } from '../../core/confetti.js';
+import { State } from '../../state/store.js';
+import { socket, emitWithAck } from '../../services/socket.service.js';
+
+const viewEl = $('uno-view');
+const roomBadge = $('uno-room-badge');
+const turnBanner = $('uno-turn-banner');
+const opponentsEl = $('uno-opponents');
+const colorPill = $('uno-color-pill');
+const directionEl = $('uno-direction');
+const targetPill = $('uno-target-pill');
+const drawBtn = $('uno-draw-btn');
+const drawCountEl = $('uno-draw-count');
+const discardPileEl = $('uno-discard-pile');
+const actionFeedEl = $('uno-action-feed');
+const unoErrorEl = $('uno-error');
+const myNameEl = $('uno-my-name');
+const myScoreEl = $('uno-my-score');
+const handEl = $('uno-hand');
+const passBtn = $('uno-pass-btn');
+const declareBtn = $('uno-declare-btn');
+const leaveGameBtn = $('uno-leave-game-btn');
+
+const colorModal = $('uno-color-modal');
+const colorCancelBtn = $('uno-color-cancel');
+
+const resultOverlay = $('uno-result-overlay');
+const resultEmoji = $('uno-result-emoji');
+const resultTitle = $('uno-result-title');
+const resultSub = $('uno-result-subtitle');
+const scoreboardBody = $('uno-scoreboard-body');
+const restartActions = $('uno-restart-actions');
+const playAgainBtn = $('uno-play-again-btn');
+const declineRestartBtn = $('uno-decline-restart-btn');
+const leaveBtn = $('uno-leave-btn');
+const restartWaiting = $('uno-restart-waiting');
+const restartWaitText = $('uno-restart-wait-text');
+const cancelRestartBtn = $('uno-cancel-restart-btn');
+const disconnectActions = $('uno-disconnect-actions');
+const leaveBtnDisc = $('uno-leave-btn-disc');
+
+let pendingWildCardId = null;
+let leaveCallback = () => {};
+
+function formatCardLabel(value) {
+  switch (value) {
+    case 'skip': return '⊘';
+    case 'reverse': return '⇄';
+    case 'draw2': return '+2';
+    case 'wild': return 'W';
+    case 'wild_draw4': return '+4';
+    default: return String(value);
+  }
+}
+
+function createCardElement(card, { interactive = false, playable = false } = {}) {
+  const el = document.createElement(interactive ? 'button' : 'div');
+  if (interactive) el.type = 'button';
+  el.className = `uno-card ${card.color}${playable ? ' playable' : ''}`;
+  const label = formatCardLabel(card.value);
+  el.setAttribute('aria-label', `${card.color} ${card.value.replace('_', ' ')}`);
+
+  const corner = document.createElement('span');
+  corner.className = 'uno-card-corner';
+  corner.textContent = label;
+
+  const center = document.createElement('span');
+  center.className = 'uno-card-center';
+  center.textContent = label;
+
+  el.append(corner, center);
+  return el;
+}
+
+export function showUnoView(visible) {
+  viewEl.classList.toggle('hidden', !visible);
+}
+
+export function setUnoError(message = '') {
+  unoErrorEl.textContent = message;
+}
+
+export function renderUno() {
+  const gs = State.gameState;
+  if (!gs) return;
+
+  roomBadge.textContent = State.roomCode;
+  const activePlayer = gs.players.find(p => p.playerId === gs.currentPlayerId);
+  const isMyTurn = activePlayer?.isYou && gs.status === 'playing';
+
+  turnBanner.textContent = gs.status === 'finished'
+    ? 'Round Finished'
+    : (isMyTurn ? 'Your Turn' : `${activePlayer?.name || 'Player'}'s Turn`);
+  turnBanner.className = `badge-pill${isMyTurn ? ' ready' : ''}`;
+
+  colorPill.textContent = (gs.currentColor || 'red').toUpperCase();
+  colorPill.className = `uno-color-pill ${gs.currentColor || 'red'}`;
+  directionEl.textContent = gs.direction === 1 ? '↻ Clockwise' : '↺ Counter-clockwise';
+  targetPill.textContent = `Target: ${gs.targetScore || 500}`;
+  drawCountEl.textContent = `Draw (${gs.drawCount ?? 0})`;
+  drawBtn.disabled = !isMyTurn || gs.canPassDrawn || State.pendingMove;
+
+  discardPileEl.innerHTML = '';
+  if (gs.topCard) {
+    discardPileEl.appendChild(createCardElement(gs.topCard));
+  }
+
+  actionFeedEl.textContent = gs.lastAction?.message || '';
+  setUnoError('');
+
+  // Render opponents
+  opponentsEl.innerHTML = '';
+  for (const p of gs.players) {
+    if (p.isYou) continue;
+    const seat = document.createElement('div');
+    seat.className = `uno-seat${p.isCurrent ? ' active-turn' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'uno-seat-head';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'uno-seat-name';
+    nameEl.textContent = p.name;
+    head.appendChild(nameEl);
+
+    if (p.declaredUno) {
+      const unoBadge = document.createElement('span');
+      unoBadge.className = 'badge-pill uno';
+      unoBadge.textContent = 'UNO!';
+      head.appendChild(unoBadge);
+    } else if (!p.connected) {
+      const offBadge = document.createElement('span');
+      offBadge.className = 'badge-pill';
+      offBadge.textContent = 'Offline';
+      head.appendChild(offBadge);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'uno-seat-meta';
+    meta.innerHTML = `<span>${p.cardCount} ${p.cardCount === 1 ? 'card' : 'cards'}</span><span>${p.score} pts</span>`;
+
+    seat.append(head, meta);
+
+    if (gs.catchablePlayerIds?.includes(p.playerId)) {
+      const catchBtn = document.createElement('button');
+      catchBtn.type = 'button';
+      catchBtn.className = 'btn btn-ghost-sm';
+      catchBtn.textContent = `Catch ${p.name} (+2)`;
+      catchBtn.addEventListener('click', () => sendUnoMove({ type: 'catchUno', targetPlayerId: p.playerId }));
+      seat.appendChild(catchBtn);
+    }
+
+    opponentsEl.appendChild(seat);
+  }
+
+  // Render your hand & controls
+  const you = gs.players.find(p => p.isYou);
+  myNameEl.textContent = `${you?.name || State.myName} (You)`;
+  myScoreEl.textContent = `${you?.score || 0} pts`;
+
+  passBtn.classList.toggle('hidden', !gs.canPassDrawn);
+  passBtn.disabled = !isMyTurn || State.pendingMove;
+
+  declareBtn.disabled = !gs.canDeclareUno || State.pendingMove;
+
+  handEl.innerHTML = '';
+  const playableSet = new Set(gs.playableCardIds || []);
+  for (const card of (you?.hand || [])) {
+    const canPlay = isMyTurn && playableSet.has(card.id) && !State.pendingMove;
+    const cardBtn = createCardElement(card, { interactive: true, playable: canPlay });
+    cardBtn.disabled = !canPlay;
+    cardBtn.dataset.cardId = card.id;
+    cardBtn.addEventListener('click', () => onCardClicked(card));
+    handEl.appendChild(cardBtn);
+  }
+
+  // Round / Match finish overlay
+  if (gs.status === 'finished') {
+    showUnoResult(gs);
+  } else {
+    hideUnoResult();
+  }
+}
+
+function onCardClicked(card) {
+  if (card.color === 'wild') {
+    pendingWildCardId = card.id;
+    colorModal.classList.remove('hidden');
+    colorModal.querySelector('.uno-color-choice')?.focus();
+    return;
+  }
+  sendUnoMove({ type: 'play', cardId: card.id });
+}
+
+async function sendUnoMove(move) {
+  if (!socket.connected || State.pendingMove) return;
+  State.pendingMove = true;
+  setUnoError('');
+
+  const res = await emitWithAck('make-move', {
+    ...move,
+    expectedVersion: State.version,
+  });
+
+  State.pendingMove = false;
+  if (!res.ok) {
+    setUnoError(res.message || 'Invalid action.');
+    renderUno();
+  }
+}
+
+function showUnoResult(gs) {
+  const isMatchWin = gs.phase === 'match-finished';
+  const winnerName = gs.matchWinnerName || gs.winnerName || 'Winner';
+  const iWon = (gs.matchWinner || gs.winner) === State.playerId;
+
+  resultEmoji.textContent = isMatchWin ? '👑' : (iWon ? '🎉' : '🃏');
+  resultTitle.textContent = isMatchWin
+    ? (iWon ? 'You Won the Match!' : `${winnerName} Wins the Match!`)
+    : (iWon ? 'You Won the Round!' : `${winnerName} Won the Round!`);
+
+  resultSub.textContent = `+${gs.roundPoints || 0} points awarded to ${gs.winnerName || 'winner'}.`;
+  State.resultSubtitle = resultSub.textContent;
+
+  if (iWon) launchConfetti('#facc15');
+
+  scoreboardBody.innerHTML = '';
+  const sorted = [...gs.players].sort((a, b) => b.score - a.score);
+  for (const p of sorted) {
+    const tr = document.createElement('tr');
+    const tdName = document.createElement('td');
+    tdName.textContent = `${p.name}${p.isYou ? ' (You)' : ''}`;
+    const tdScore = document.createElement('td');
+    tdScore.textContent = `${p.score} pts`;
+    tr.append(tdName, tdScore);
+    scoreboardBody.appendChild(tr);
+  }
+
+  syncUnoRestartOverlay(isMatchWin);
+  resultOverlay.classList.remove('hidden');
+}
+
+export function syncUnoRestartOverlay(isMatchWin = false, customMsg = null) {
+  restartActions.style.display = '';
+  disconnectActions.classList.add('hidden');
+  playAgainBtn.disabled = false;
+  declineRestartBtn.disabled = false;
+
+  const defaultLabel = isMatchWin ? 'New Match' : 'Next Round';
+
+  if (State.restartPending) {
+    if (State.iAskedRestart) {
+      restartActions.style.display = 'none';
+      restartWaiting.classList.remove('hidden');
+      restartWaitText.textContent = '⌛ Waiting for all players to agree…';
+    } else {
+      restartWaiting.classList.add('hidden');
+      setButtonLabel(playAgainBtn, `Accept ${defaultLabel}`);
+      declineRestartBtn.classList.remove('hidden');
+      resultSub.textContent = `${State.restartRequestedBy || 'A player'} wants to continue — accept or decline!`;
+    }
+  } else {
+    restartWaiting.classList.add('hidden');
+    setButtonLabel(playAgainBtn, defaultLabel);
+    declineRestartBtn.classList.add('hidden');
+    if (customMsg) resultSub.textContent = customMsg;
+  }
+}
+
+export function hideUnoResult() {
+  resultOverlay.classList.add('hidden');
+  disconnectActions.classList.add('hidden');
+  colorModal.classList.add('hidden');
+  pendingWildCardId = null;
+}
+
+export function showUnoClosedOverlay(title, subtitle) {
+  stopConfetti();
+  resultEmoji.textContent = '🚪';
+  resultTitle.textContent = title;
+  resultSub.textContent = subtitle;
+  restartActions.style.display = 'none';
+  restartWaiting.classList.add('hidden');
+  disconnectActions.classList.remove('hidden');
+  resultOverlay.classList.remove('hidden');
+}
+
+export function initUnoUI({ onLeave }) {
+  leaveCallback = onLeave;
+
+  drawBtn.addEventListener('click', () => sendUnoMove({ type: 'draw' }));
+  passBtn.addEventListener('click', () => sendUnoMove({ type: 'pass' }));
+  declareBtn.addEventListener('click', () => sendUnoMove({ type: 'declareUno' }));
+
+  colorModal.querySelectorAll('.uno-color-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cardId = pendingWildCardId;
+      const color = btn.dataset.color;
+      pendingWildCardId = null;
+      colorModal.classList.add('hidden');
+      if (cardId) sendUnoMove({ type: 'play', cardId, color });
+    });
+  });
+
+  colorCancelBtn.addEventListener('click', () => {
+    pendingWildCardId = null;
+    colorModal.classList.add('hidden');
+  });
+
+  playAgainBtn.addEventListener('click', async () => {
+    if (State.iAskedRestart || !socket.connected) return;
+    playAgainBtn.disabled = true;
+    declineRestartBtn.disabled = true;
+    const res = await emitWithAck('request-rematch', {});
+    if (!res.ok) {
+      playAgainBtn.disabled = false;
+      declineRestartBtn.disabled = false;
+      setUnoError(res.message || 'Could not request next round.');
+      return;
+    }
+    if (res.outcome === 'pending') {
+      State.restartPending = true;
+      State.iAskedRestart = true;
+      syncUnoRestartOverlay(State.gameState?.phase === 'match-finished');
+    }
+  });
+
+  cancelRestartBtn.addEventListener('click', async () => {
+    if (!socket.connected) return;
+    cancelRestartBtn.disabled = true;
+    await emitWithAck('cancel-restart', {});
+    cancelRestartBtn.disabled = false;
+  });
+
+  declineRestartBtn.addEventListener('click', async () => {
+    if (!socket.connected) return;
+    declineRestartBtn.disabled = true;
+    playAgainBtn.disabled = true;
+    await emitWithAck('reject-restart', {});
+  });
+
+  leaveBtn.addEventListener('click', () => leaveCallback(leaveBtn));
+  leaveBtnDisc.addEventListener('click', () => leaveCallback(leaveBtnDisc));
+  leaveGameBtn.addEventListener('click', () => leaveCallback(leaveGameBtn));
+}

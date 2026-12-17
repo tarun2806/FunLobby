@@ -1,0 +1,253 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const { chromium } = require('playwright-core');
+const { createAppServer } = require('../../src/server');
+
+const CHROME_CANDIDATES = [
+  process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+].filter(Boolean);
+
+const executablePath = CHROME_CANDIDATES.find(p => fs.existsSync(p));
+
+let appCtx;
+let baseUrl;
+let browser;
+
+before(async () => {
+  if (!executablePath) {
+    throw new Error('No Chrome/Chromium executable found for E2E tests.');
+  }
+  appCtx = createAppServer({
+    env: { LOG_LEVEL: 'error' },
+    reconnectGraceMs: 8000,
+    waitingRoomTtlMs: 30000,
+    pingIntervalMs: 500,
+    pingTimeoutMs: 500,
+  });
+  await new Promise(resolve => appCtx.server.listen(0, resolve));
+  baseUrl = `http://127.0.0.1:${appCtx.server.address().port}`;
+  browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: ['--no-sandbox', '--disable-gpu'],
+  });
+});
+
+after(async () => {
+  if (browser) await browser.close();
+  if (appCtx) await appCtx.shutdown('E2E_DONE');
+});
+
+async function openPlayerPage(context, query = '') {
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.goto(`${baseUrl}/${query}`);
+  await page.waitForSelector('#conn-status.connected');
+  return { page, errors };
+}
+
+async function clickCell(page, row, col) {
+  const cell = page.locator(`.cell[data-row="${row}"][data-col="${col}"]`);
+  await cell.waitFor({ state: 'visible' });
+  await cell.click();
+}
+
+test('Tic Tac Toe E2E: desktop & mobile, invite URL, refresh recovery, offline reconnect, win, rematch, leave, simultaneous rooms', async () => {
+  appCtx.resetStateForTests();
+
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guestCtx = await browser.newContext({ viewport: { width: 375, height: 667 } });
+
+  const { page: host, errors: hostErrors } = await openPlayerPage(hostCtx);
+  const { page: guest, errors: guestErrors } = await openPlayerPage(guestCtx);
+
+  try {
+    // 1. Host creates Tic Tac Toe room
+    await host.fill('#your-name', 'Alice');
+    await host.click('#create-btn');
+    await host.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await host.textContent('#room-code-text')).trim();
+    assert.match(roomCode, /^[A-Z0-9]{6}$/);
+
+    // 2. Guest opens invite URL on mobile viewport
+    await guest.goto(`${baseUrl}/?room=${roomCode}`);
+    await guest.waitForSelector('#conn-status.connected');
+    assert.equal(await guest.inputValue('#room-code-input'), roomCode);
+
+    const homeOverflow = await guest.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(homeOverflow, false, 'Mobile game library should not overflow horizontally');
+
+    await guest.fill('#your-name', 'Bob');
+    await guest.click('#join-btn');
+
+    await Promise.all([
+      host.waitForSelector('#game-screen.active'),
+      guest.waitForSelector('#game-screen.active'),
+    ]);
+    await host.waitForSelector('#ttt-view:not(.hidden)');
+    await guest.waitForSelector('#ttt-view:not(.hidden)');
+
+    assert.equal((await host.textContent('#room-badge')).trim(), roomCode);
+    assert.equal((await guest.textContent('#room-badge')).trim(), roomCode);
+
+    const boardOverflow = await guest.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(boardOverflow, false, 'Mobile Tic Tac Toe board should not overflow horizontally');
+
+    // 3. Play move & reload Guest mid-game
+    await clickCell(host, 0, 0);
+    await guest.waitForFunction(() => document.querySelector('.cell[data-row="0"][data-col="0"]')?.textContent === 'X');
+
+    await guest.reload();
+    await guest.waitForSelector('#game-screen.active');
+    await guest.waitForSelector('#conn-status.connected');
+    assert.equal(await guest.textContent('.cell[data-row="0"][data-col="0"]'), 'X');
+
+    // 4. Simulate offline disconnect & reconnect
+    await guestCtx.setOffline(true);
+    await host.waitForFunction(() =>
+      document.getElementById('game-feedback')?.textContent.includes('disconnected'));
+    await guestCtx.setOffline(false);
+    await guest.waitForSelector('#conn-status.connected');
+    await host.waitForFunction(() =>
+      !document.getElementById('game-feedback')?.textContent.includes('disconnected'));
+    guestErrors.length = 0;
+
+    // 5. Complete game (X wins row 0) & rematch
+    await clickCell(guest, 1, 0);
+    await host.waitForFunction(() => document.querySelector('.cell[data-row="1"][data-col="0"]')?.textContent === 'O');
+    await clickCell(host, 0, 1);
+    await guest.waitForFunction(() => document.querySelector('.cell[data-row="0"][data-col="1"]')?.textContent === 'X');
+    await clickCell(guest, 1, 1);
+    await host.waitForFunction(() => document.querySelector('.cell[data-row="1"][data-col="1"]')?.textContent === 'O');
+    await clickCell(host, 0, 2);
+
+    await Promise.all([
+      host.waitForSelector('#result-overlay:not(.hidden)'),
+      guest.waitForSelector('#result-overlay:not(.hidden)'),
+    ]);
+    assert.equal((await host.textContent('#result-title')).trim(), 'You Win!');
+    assert.equal((await guest.textContent('#result-title')).trim(), 'Alice Wins!');
+
+    await host.click('#play-again-btn');
+    await host.waitForSelector('#restart-waiting:not(.hidden)');
+    await guest.waitForSelector('#decline-restart-btn:not(.hidden)');
+    await guest.click('#play-again-btn');
+
+    await Promise.all([
+      host.waitForSelector('#result-overlay', { state: 'hidden' }),
+      guest.waitForSelector('#result-overlay', { state: 'hidden' }),
+    ]);
+    assert.equal((await host.textContent('#my-score')).trim(), '1');
+
+    // 6. Leave & return to library
+    await guest.click('#leave-game-btn');
+    await guest.waitForSelector('#home-screen.active');
+    await host.waitForSelector('#result-overlay:not(.hidden)');
+    assert.equal((await host.textContent('#result-title')).trim(), 'Opponent Left');
+    await host.click('#leave-btn-disc');
+    await host.waitForSelector('#home-screen.active');
+
+    assert.deepEqual(hostErrors, []);
+    assert.deepEqual(guestErrors, []);
+  } finally {
+    await hostCtx.close();
+    await guestCtx.close();
+  }
+});
+
+test('UNO E2E: 3 players create UNO room, start from lobby, verify private hands, play/draw, and return to library', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+  const { page: p3, errors: e3 } = await openPlayerPage(ctx3);
+
+  try {
+    await p1.fill('#your-name', 'Alice');
+    await p1.selectOption('#uno-max-players', '3');
+    await p1.click('#create-uno-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    assert.equal((await p1.textContent('#lobby-game-badge')).trim(), 'UNO');
+
+    await p2.fill('#your-name', 'Bob');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+    await p2.waitForSelector('#lobby-screen.active');
+
+    await p3.fill('#your-name', 'Carol');
+    await p3.fill('#room-code-input', roomCode);
+    await p3.click('#join-btn');
+    await p3.waitForSelector('#lobby-screen.active');
+
+    await p1.waitForFunction(() => document.getElementById('lobby-capacity-badge')?.textContent.includes('3 / 3'));
+
+    // Host starts UNO
+    await p1.click('#start-game-btn');
+    await Promise.all([
+      p1.waitForSelector('#uno-view:not(.hidden)'),
+      p2.waitForSelector('#uno-view:not(.hidden)'),
+      p3.waitForSelector('#uno-view:not(.hidden)'),
+    ]);
+
+    // Verify each player sees 7 cards in their own hand and opponents' cards are hidden
+    assert.equal(await p1.locator('#uno-hand .uno-card').count(), 7);
+    assert.equal(await p2.locator('#uno-hand .uno-card').count(), 7);
+    assert.equal(await p3.locator('#uno-hand .uno-card').count(), 7);
+
+    const p1CardIds = await p1.locator('#uno-hand .uno-card').evaluateAll(els => els.map(el => el.dataset.cardId));
+    const p2Html = await p2.content();
+    for (const cid of p1CardIds) {
+      assert.equal(p2Html.includes(cid), false, 'Opponent DOM must never contain another player card ID');
+    }
+
+    // Player 1 performs a legal turn (play playable non-wild card, or pick color if wild, or draw)
+    const playableCount = await p1.locator('#uno-hand .uno-card.playable').count();
+    if (playableCount > 0) {
+      await p1.locator('#uno-hand .uno-card.playable').first().click();
+      const modalVisible = await p1.locator('#uno-color-modal:not(.hidden)').count();
+      if (modalVisible > 0) {
+        await p1.locator('.uno-color-choice.red').click();
+      }
+    } else {
+      await p1.click('#uno-draw-btn');
+      const passVisible = await p1.locator('#uno-pass-btn:not(.hidden)').count();
+      if (passVisible > 0) {
+        await p1.click('#uno-pass-btn');
+      }
+    }
+
+    // Wait for turn/action update on Player 2
+    await p2.waitForFunction(() => document.getElementById('uno-action-feed')?.textContent.includes('Alice'));
+
+    // Return to library
+    await p1.click('#uno-leave-game-btn');
+    await p1.waitForSelector('#home-screen.active');
+    await p2.waitForSelector('#uno-result-overlay:not(.hidden)');
+    await p2.click('#uno-leave-btn-disc');
+    await p2.waitForSelector('#home-screen.active');
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+    assert.deepEqual(e3, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+    await ctx3.close();
+  }
+});

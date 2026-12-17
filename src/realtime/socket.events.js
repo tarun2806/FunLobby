@@ -1,0 +1,55 @@
+const CLIENT_EVENTS = Object.freeze({
+  CREATE_ROOM: 'create-room',
+  CREATE_GAME: 'create-game', // backwards-compatible alias
+  JOIN_ROOM: 'join-room',
+  JOIN_GAME: 'join-game', // backwards-compatible alias
+  PLAYER_READY: 'player-ready',
+  START_GAME: 'start-game',
+  LEAVE_ROOM: 'leave-room',
+  RECONNECT_ROOM: 'reconnect-room',
+  REJOIN_ROOM: 'rejoin-room', // backwards-compatible alias
+  GET_ROOM_STATE: 'get-room-state',
+  REQUEST_ROOM_STATE: 'request-room-state',
+  MAKE_MOVE: 'make-move',
+  GAME_ACTION: 'game-action',
+  UNO_ACTION: 'uno:action',
+  REQUEST_REMATCH: 'request-rematch',
+  REQUEST_RESTART: 'request-restart',
+  CANCEL_RESTART: 'cancel-restart',
+  REJECT_RESTART: 'reject-restart',
+});
+
+const SERVER_EVENTS = Object.freeze({
+  ROOM_CREATED: 'room-created',
+  ROOM_JOINED: 'room-joined',
+  JOIN_SUCCESS: 'join-success',
+  ROOM_UPDATED: 'room-updated',
+  PLAYER_JOINED: 'player-joined',
+  PLAYER_LEFT: 'player-left',
+  PLAYER_DISCONNECTED: 'player-disconnected',
+  PLAYER_RECONNECTED: 'player-reconnected',
+  GAME_STARTED: 'game-started',
+  GAME_UPDATE: 'game-update',
+  GAME_OVER: 'game-over',
+  GAME_FINISHED: 'game-finished',
+  REMATCH_REQUESTED: 'rematch-requested',
+  RESTART_REQUESTED: 'restart-requested',
+  RESTART_ACCEPTED: 'restart-accepted',
+  RESTART_CANCELLED: 'restart-cancelled',
+  RESTART_REJECTED: 'restart-rejected',
+  GAME_RESTARTED: 'game-restarted',
+  OPPONENT_DISCONNECTED: 'opponent-disconnected',
+  OPPONENT_RECONNECTED: 'opponent-reconnected',
+  OPPONENT_LEFT: 'opponent-left',
+  ROOM_CLOSED: 'room-closed',
+  SESSION_RECOVERED: 'session-recovered',
+  SESSION_SUPERSEDED: 'session-superseded',
+  ERROR_RESPONSE: 'error-response',
+  CREATE_ERROR: 'create-error',
+  JOIN_ERROR: 'join-error',
+  MOVE_ERROR: 'move-error',
+  RESTART_ERROR: 'restart-error',
+  REJOIN_ERROR: 'rejoin-error',
+});
+
+module.exports = { CLIENT_EVENTS, SERVER_EVENTS };

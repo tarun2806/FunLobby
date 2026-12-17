@@ -1,0 +1,10 @@
+const ROOM_STATUS = Object.freeze({
+  WAITING: 'WAITING',
+  READY: 'READY',
+  PLAYING: 'PLAYING',
+  FINISHED: 'FINISHED',
+  RESTART_PENDING: 'RESTART_PENDING',
+  CLOSED: 'CLOSED',
+});
+
+module.exports = { ROOM_STATUS };

@@ -1,0 +1,157 @@
+const { SERVER_EVENTS } = require('../socket.events');
+
+function registerGameHandlers({ socket, io, ctx }) {
+  const {
+    logger,
+    sessionManager,
+    roomManager,
+    rateLimits,
+    checkRateLimit,
+    emitError,
+    emitSnapshotsToRoom,
+    respond,
+    safeHandler,
+  } = ctx;
+
+  function handleMove(payload, ack) {
+    if (!checkRateLimit(socket, 'move', rateLimits.movePerSocketLimit, 10_000, SERVER_EVENTS.MOVE_ERROR, ack)) return;
+
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.MOVE_ERROR, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const moveResult = roomManager.submitMove({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+      move: payload,
+    });
+
+    if (!moveResult.ok) {
+      emitError(socket, SERVER_EVENTS.MOVE_ERROR, moveResult.code, moveResult.message, ack);
+      return;
+    }
+
+    const { outcome, gameStatus, room, player, lastMove } = moveResult;
+
+    if (gameStatus === 'finished') {
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED, () => ({ lastMove }));
+      logger.info(`Game ${room.code} (${room.gameId}) finished — ${outcome}`);
+    } else {
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE, () => ({ lastMove }));
+    }
+
+    const callerSnapshot = roomManager.buildPlayerSnapshot(room, player.playerId);
+    respond(ack, { ok: true, outcome, ...callerSnapshot });
+  }
+
+  function handleRequestRestart(payload, ack) {
+    if (!checkRateLimit(socket, 'restart', rateLimits.restartPerSocketLimit, 60_000, SERVER_EVENTS.RESTART_ERROR, ack)) return;
+
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const result = roomManager.requestRestart({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+    });
+    if (!result.ok) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, result.code, result.message, ack);
+      return;
+    }
+
+    const { outcome, room, player } = result;
+    if (outcome === 'restarted') {
+      for (const other of room.players) {
+        if (other.playerId === player.playerId) continue;
+        const oppSession = sessionManager.getSessionById(other.playerId);
+        if (oppSession?.socketId && io.sockets.sockets.has(oppSession.socketId)) {
+          io.to(oppSession.socketId).emit(SERVER_EVENTS.RESTART_ACCEPTED, { byName: player.name });
+        }
+      }
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_RESTARTED);
+      logger.info(`Room ${room.code} (${room.gameId}) restarted`);
+    } else {
+      for (const other of room.players) {
+        if (other.playerId === player.playerId) continue;
+        const oppSession = sessionManager.getSessionById(other.playerId);
+        if (oppSession?.socketId && io.sockets.sockets.has(oppSession.socketId)) {
+          const notice = {
+            fromName: player.name,
+            fromMark: player.mark,
+            roomStatus: room.roomStatus,
+            votes: room.restartVotes.size,
+            needed: room.players.length,
+          };
+          io.to(oppSession.socketId).emit(SERVER_EVENTS.RESTART_REQUESTED, notice);
+          io.to(oppSession.socketId).emit(SERVER_EVENTS.REMATCH_REQUESTED, notice);
+        }
+      }
+    }
+
+    respond(ack, {
+      ok: true,
+      outcome,
+      ...roomManager.buildPlayerSnapshot(room, player.playerId),
+    });
+  }
+
+  function handleCancelRestart(payload, ack) {
+    if (!checkRateLimit(socket, 'restart', rateLimits.restartPerSocketLimit, 60_000, SERVER_EVENTS.RESTART_ERROR, ack)) return;
+
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const result = roomManager.cancelRestart({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+    });
+    if (!result.ok) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, result.code, result.message, ack);
+      return;
+    }
+
+    emitSnapshotsToRoom(result.room, SERVER_EVENTS.RESTART_CANCELLED, () => ({ byName: result.player.name }));
+    respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(result.room, result.player.playerId) });
+  }
+
+  function handleRejectRestart(payload, ack) {
+    if (!checkRateLimit(socket, 'restart', rateLimits.restartPerSocketLimit, 60_000, SERVER_EVENTS.RESTART_ERROR, ack)) return;
+
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const result = roomManager.rejectRestart({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+    });
+    if (!result.ok) {
+      emitError(socket, SERVER_EVENTS.RESTART_ERROR, result.code, result.message, ack);
+      return;
+    }
+
+    emitSnapshotsToRoom(result.room, SERVER_EVENTS.RESTART_REJECTED, () => ({ byName: result.player.name }));
+    respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(result.room, result.player.playerId) });
+  }
+
+  socket.on('make-move', safeHandler('make-move', { socket, run: handleMove }));
+  socket.on('game-action', safeHandler('game-action', { socket, run: handleMove }));
+  socket.on('uno:action', safeHandler('uno:action', { socket, run: handleMove }));
+  socket.on('request-restart', safeHandler('request-restart', { socket, run: handleRequestRestart }));
+  socket.on('request-rematch', safeHandler('request-rematch', { socket, run: handleRequestRestart }));
+  socket.on('cancel-restart', safeHandler('cancel-restart', { socket, run: handleCancelRestart }));
+  socket.on('reject-restart', safeHandler('reject-restart', { socket, run: handleRejectRestart }));
+}
+
+module.exports = { registerGameHandlers };

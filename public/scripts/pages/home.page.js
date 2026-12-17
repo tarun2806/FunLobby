@@ -1,0 +1,142 @@
+import { $, setButtonLabel } from '../core/dom.js';
+import { validateClientName, normalizeCodeValue } from '../core/validation.js';
+import { State, ClientIdentity } from '../state/store.js';
+import { socket, emitWithAck } from '../services/socket.service.js';
+
+const yourNameInput = $('your-name');
+const roomCodeInput = $('room-code-input');
+const joinBtn = $('join-btn');
+const joinError = $('join-error');
+const createTttBtn = $('create-btn');
+const createUnoBtn = $('create-uno-btn');
+const unoMaxPlayersSelect = $('uno-max-players');
+
+export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
+  State.pendingAction = busy;
+  createTttBtn.disabled = busy;
+  createUnoBtn.disabled = busy;
+  joinBtn.disabled = busy;
+  yourNameInput.disabled = busy;
+  roomCodeInput.disabled = busy;
+  unoMaxPlayersSelect.disabled = busy;
+
+  setButtonLabel(createTttBtn, busy && activeBtn === createTttBtn ? activeLabel : 'Create Tic Tac Toe');
+  setButtonLabel(createUnoBtn, busy && activeBtn === createUnoBtn ? activeLabel : 'Create UNO Room');
+  setButtonLabel(joinBtn, busy && activeBtn === joinBtn ? activeLabel : 'Join');
+}
+
+export function setHomeError(message = '') {
+  joinError.textContent = message;
+}
+
+export function resetHomeInputs({ keepName = true } = {}) {
+  if (!keepName) yourNameInput.value = '';
+  roomCodeInput.value = '';
+  joinError.textContent = '';
+}
+
+export function focusHomeName() {
+  yourNameInput.focus();
+}
+
+export function initHomePage() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const inviteCode = normalizeCodeValue(params.get('room'));
+    if (inviteCode.length === 6 && !State.roomCode) {
+      roomCodeInput.value = inviteCode;
+      joinError.textContent = '';
+    }
+  } catch {
+    // Ignore malformed query
+  }
+
+  roomCodeInput.addEventListener('input', () => {
+    const cleaned = normalizeCodeValue(roomCodeInput.value);
+    if (roomCodeInput.value !== cleaned) {
+      roomCodeInput.value = cleaned;
+    }
+  });
+
+  createTttBtn.addEventListener('click', () => sendCreate('tic-tac-toe', createTttBtn));
+  createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn));
+  joinBtn.addEventListener('click', sendJoin);
+  roomCodeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendJoin();
+  });
+}
+
+async function sendCreate(gameId, triggerBtn) {
+  if (State.pendingAction) return;
+  joinError.textContent = '';
+
+  const nameCheck = validateClientName(yourNameInput.value, 'Player 1');
+  if (!nameCheck.ok) {
+    joinError.textContent = nameCheck.message;
+    yourNameInput.focus();
+    return;
+  }
+
+  if (!socket.connected) {
+    joinError.textContent = 'Connection lost. Please wait for reconnect.';
+    return;
+  }
+
+  State.myName = nameCheck.name;
+  setHomeBusy(true, triggerBtn, 'Creating…');
+
+  const payload = {
+    gameId,
+    playerName: nameCheck.name,
+    installationId: ClientIdentity.clientId,
+  };
+  if (gameId === 'uno') {
+    payload.maxPlayers = Number(unoMaxPlayersSelect.value) || 4;
+  }
+
+  const res = await emitWithAck('create-room', payload);
+  setHomeBusy(false);
+
+  if (!res.ok) {
+    joinError.textContent = res.message || 'Could not create room.';
+  }
+}
+
+async function sendJoin() {
+  if (State.pendingAction) return;
+  joinError.textContent = '';
+
+  const nameCheck = validateClientName(yourNameInput.value, 'Player');
+  if (!nameCheck.ok) {
+    joinError.textContent = nameCheck.message;
+    yourNameInput.focus();
+    return;
+  }
+
+  const code = normalizeCodeValue(roomCodeInput.value);
+  roomCodeInput.value = code;
+  if (code.length !== 6) {
+    joinError.textContent = 'Enter the 6-character room code.';
+    roomCodeInput.focus();
+    return;
+  }
+
+  if (!socket.connected) {
+    joinError.textContent = 'Connection lost. Please wait for reconnect.';
+    return;
+  }
+
+  State.myName = nameCheck.name;
+  setHomeBusy(true, joinBtn, 'Joining…');
+
+  const res = await emitWithAck('join-room', {
+    playerName: nameCheck.name,
+    roomCode: code,
+    installationId: ClientIdentity.clientId,
+  });
+  setHomeBusy(false);
+
+  if (!res.ok) {
+    joinError.textContent = res.message || 'Could not join room.';
+  }
+}

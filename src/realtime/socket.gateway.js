@@ -1,0 +1,152 @@
+const { Server } = require('socket.io');
+const { isPlainObject } = require('../core/validation/payloads');
+const { SERVER_EVENTS } = require('./socket.events');
+const { registerRoomHandlers } = require('./handlers/room.handler');
+const { registerPlayerHandlers } = require('./handlers/player.handler');
+const { registerGameHandlers } = require('./handlers/game.handler');
+
+function createSocketGateway({
+  server,
+  config,
+  logger,
+  gameRegistry,
+  sessionManager,
+  roomManager,
+  rateLimiter,
+  rateLimits,
+  reconnectGraceOverride,
+  pingIntervalOverride,
+  pingTimeoutOverride,
+}) {
+  const corsOrigin = config.allowedOrigins.length ? config.allowedOrigins : false;
+
+  const io = new Server(server, {
+    cors: {
+      origin: corsOrigin,
+      methods: ['GET', 'POST'],
+      credentials: false,
+    },
+    maxHttpBufferSize: config.maxSocketBufferBytes,
+    pingInterval: pingIntervalOverride ?? config.pingIntervalMs,
+    pingTimeout: pingTimeoutOverride ?? config.pingTimeoutMs,
+  });
+
+  function respond(ack, payload) {
+    if (typeof ack === 'function') {
+      try {
+        ack(payload);
+      } catch (err) {
+        logger.warn('Ack callback error', { message: err?.message });
+      }
+    }
+  }
+
+  function getClientIp(socket) {
+    if (config.trustProxy) {
+      const forwarded = socket.handshake.headers['x-forwarded-for'];
+      if (typeof forwarded === 'string' && forwarded.trim()) {
+        return forwarded.split(',')[0].trim();
+      }
+    }
+    return socket.handshake.address || 'unknown';
+  }
+
+  function emitError(socket, eventName, code, message, ack) {
+    const errPayload = { code, message };
+    if (eventName) socket.emit(eventName, errPayload);
+    if (eventName !== SERVER_EVENTS.ERROR_RESPONSE) {
+      socket.emit(SERVER_EVENTS.ERROR_RESPONSE, { event: eventName, ...errPayload });
+    }
+    respond(ack, { ok: false, error: errPayload, message });
+  }
+
+  function checkRateLimit(socket, bucket, limit, windowMs, errorEvent, ack) {
+    const result = rateLimiter.allow(`${bucket}:${socket.id}`, limit, windowMs);
+    if (!result.ok) {
+      emitError(socket, errorEvent, 'RATE_LIMITED', 'Too many requests. Please wait and try again.', ack);
+      return false;
+    }
+    return true;
+  }
+
+  function checkIpRateLimit(socket, bucket, limit, windowMs, errorEvent, ack) {
+    const ip = getClientIp(socket);
+    const result = rateLimiter.allow(`${bucket}:ip:${ip}`, limit, windowMs);
+    if (!result.ok) {
+      emitError(socket, errorEvent, 'RATE_LIMITED', 'Too many requests from your network. Please wait and try again.', ack);
+      return false;
+    }
+    return true;
+  }
+
+  function emitSnapshotsToRoom(room, eventName, extraBuilder) {
+    for (const player of room.players) {
+      const session = sessionManager.getSessionById(player.playerId);
+      if (!session?.socketId) continue;
+      const targetSocket = io.sockets.sockets.get(session.socketId);
+      if (!targetSocket) continue;
+      const snapshot = roomManager.buildPlayerSnapshot(room, player.playerId);
+      const extra = typeof extraBuilder === 'function' ? extraBuilder(player, snapshot) : (extraBuilder || {});
+      targetSocket.emit(eventName, { ...snapshot, ...extra });
+    }
+  }
+
+  function safeHandler(handlerName, fn) {
+    return (rawPayload, maybeAck) => {
+      const ack = typeof rawPayload === 'function' ? rawPayload : maybeAck;
+      const payload = typeof rawPayload === 'function' || rawPayload === undefined ? {} : rawPayload;
+
+      const flood = rateLimiter.allow(`flood:${fn.socket.id}`, rateLimits.socketFloodLimit, rateLimits.socketFloodWindowMs);
+      if (!flood.ok) {
+        respond(ack, { ok: false, error: { code: 'RATE_LIMITED', message: 'Slow down! Too many events.' } });
+        return;
+      }
+
+      if (!isPlainObject(payload)) {
+        const message = 'Malformed request payload.';
+        respond(ack, { ok: false, error: { code: 'INVALID_PAYLOAD', message }, message });
+        return;
+      }
+
+      try {
+        fn.run(payload, ack);
+      } catch (err) {
+        logger.error(`Unhandled error in ${handlerName}`, { message: err?.message, socketId: fn.socket.id });
+        const message = 'Unexpected server error. Please try again.';
+        respond(ack, { ok: false, error: { code: 'INTERNAL_ERROR', message }, message });
+      }
+    };
+  }
+
+  io.on('connection', (socket) => {
+    logger.info(`Connected: ${socket.id}`);
+
+    socket.on('error', (err) => {
+      logger.warn(`Socket error on ${socket.id}`, { message: err?.message });
+    });
+
+    const ctx = {
+      config,
+      logger,
+      gameRegistry,
+      sessionManager,
+      roomManager,
+      rateLimits,
+      checkRateLimit,
+      checkIpRateLimit,
+      emitError,
+      emitSnapshotsToRoom,
+      respond,
+      safeHandler,
+      reconnectGraceOverride,
+    };
+
+    registerRoomHandlers({ socket, io, ctx });
+    registerPlayerHandlers({ socket, io, ctx });
+    registerGameHandlers({ socket, io, ctx });
+  });
+
+  return io;
+}
+
+module.exports = { createSocketGateway };

@@ -1,0 +1,223 @@
+/* =============================================
+   UNO — TABLE & CARD GAME INTERFACE
+   ============================================= */
+.uno-shell {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+
+.uno-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: var(--radius-lg);
+}
+
+.uno-opponents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.uno-seat {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.uno-seat.active-turn {
+  border-color: #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+  background: rgba(251, 191, 36, 0.06);
+}
+.uno-seat-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.uno-seat-name { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uno-seat-meta { display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: var(--text-secondary); }
+
+.uno-table {
+  padding: 22px 18px;
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: radial-gradient(circle at center, rgba(99, 102, 241, 0.12), rgba(255,255,255,0.03));
+}
+
+.uno-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.uno-color-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.25);
+}
+.uno-color-pill.red { background: var(--uno-red); }
+.uno-color-pill.blue { background: var(--uno-blue); }
+.uno-color-pill.green { background: var(--uno-green); }
+.uno-color-pill.yellow { background: var(--uno-yellow); color: #111827; }
+
+.uno-piles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.uno-pile-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.uno-pile-label { font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* Original UNO-style Card Component */
+.uno-card {
+  width: 78px;
+  height: 116px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.85);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-family: var(--mono);
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+}
+.uno-card.red { background: linear-gradient(155deg, #ef4444, #b91c1c); }
+.uno-card.blue { background: linear-gradient(155deg, #3b82f6, #1d4ed8); }
+.uno-card.green { background: linear-gradient(155deg, #22c55e, #15803d); }
+.uno-card.yellow { background: linear-gradient(155deg, #facc15, #ca8a04); color: #0f172a; }
+.uno-card.wild { background: conic-gradient(from 45deg, #ef4444 0deg 90deg, #3b82f6 90deg 180deg, #eab308 180deg 270deg, #22c55e 270deg 360deg); text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+.uno-card.back {
+  background: linear-gradient(155deg, #1e1b4b, #0f172a);
+  border-color: rgba(168, 85, 247, 0.7);
+  cursor: pointer;
+}
+.uno-card.back:disabled { opacity: 0.55; cursor: not-allowed; }
+.uno-card.back:hover:not(:disabled) { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(99, 102, 241, 0.45); }
+
+.uno-card-corner {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+.uno-card-center {
+  font-size: 1.55rem;
+  line-height: 1;
+  background: rgba(0,0,0,0.22);
+  padding: 10px 12px;
+  border-radius: 999px;
+}
+.uno-card.yellow .uno-card-center { background: rgba(255,255,255,0.35); }
+
+.uno-hand-panel {
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.uno-hand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.uno-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.uno-hand {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 4px 6px;
+  min-height: 132px;
+}
+
+.uno-hand .uno-card { cursor: pointer; }
+.uno-hand .uno-card.playable {
+  box-shadow: 0 0 0 2px #fff, 0 12px 28px rgba(56, 189, 248, 0.45);
+  transform: translateY(-6px);
+}
+.uno-hand .uno-card.playable:hover:not(:disabled) { transform: translateY(-12px); }
+.uno-hand .uno-card:disabled { opacity: 0.48; cursor: not-allowed; }
+
+.uno-color-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 8, 24, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.uno-color-card { padding: 26px; text-align: center; max-width: 320px; width: 100%; }
+.uno-color-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+.uno-color-choice {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid rgba(255,255,255,0.25);
+  color: #fff;
+  font-weight: 800;
+  font-family: var(--font);
+  cursor: pointer;
+}
+.uno-color-choice.red { background: var(--uno-red); }
+.uno-color-choice.blue { background: var(--uno-blue); }
+.uno-color-choice.green { background: var(--uno-green); }
+.uno-color-choice.yellow { background: var(--uno-yellow); color: #111827; }
+
+.uno-scoreboard {
+  width: 100%;
+  margin: 12px 0 18px;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.uno-scoreboard th, .uno-scoreboard td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.uno-scoreboard td:last-child, .uno-scoreboard th:last-child { text-align: right; }
+
+@media (max-width: 520px) {
+  .uno-card { width: 64px; height: 96px; border-radius: 11px; }
+  .uno-card-center { font-size: 1.25rem; padding: 7px 9px; }
+  .uno-piles { gap: 16px; }
+}

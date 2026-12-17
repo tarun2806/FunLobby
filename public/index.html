@@ -3,179 +3,347 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tic-Tac-Toe | Multiplayer</title>
-  <meta name="description" content="Real-time multiplayer Tic-Tac-Toe — create a room and play with a friend on another device." />
+  <title>FunLobby | Multiplayer Game Hub</title>
+  <meta name="description" content="Real-time multiplayer game hub — play Tic Tac Toe, UNO, and more with friends in private rooms." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23080818'/><text x='50%25' y='66%25' text-anchor='middle' font-size='58' font-family='monospace' font-weight='bold' fill='%2338bdf8'>F</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="styles/base/tokens.css" />
+  <link rel="stylesheet" href="styles/components/shared.css" />
+  <link rel="stylesheet" href="styles/layouts/screens.css" />
+  <link rel="stylesheet" href="styles/pages/library.css" />
+  <link rel="stylesheet" href="styles/pages/lobby.css" />
+  <link rel="stylesheet" href="styles/games/tic-tac-toe/tic-tac-toe.css" />
+  <link rel="stylesheet" href="styles/games/uno/uno.css" />
 </head>
 <body>
 
-  <!-- Background orbs -->
   <div class="bg-orbs" aria-hidden="true">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
   </div>
 
-  <!-- Connection status dot -->
-  <div id="conn-status" class="conn-status" aria-live="polite">
-    <span class="conn-dot"></span>
+  <div id="conn-status" class="conn-status" role="status" aria-live="polite">
+    <span class="conn-dot" aria-hidden="true"></span>
     <span class="conn-label">Connecting…</span>
   </div>
 
-  <!-- ══════════════════════════════════════════
-       SCREEN 1 — HOME
-  ══════════════════════════════════════════ -->
-  <div id="home-screen" class="screen active" role="main">
-    <div class="card glass-card home-card">
-      <div class="logo-wrap">
-        <span class="logo-x">X</span>
-        <span class="logo-slash">/</span>
-        <span class="logo-o">O</span>
+  <main class="app-main" id="app-main">
+    <!-- ══════════════════════════════════════════
+         SCREEN 1 — GAME LIBRARY (HOME)
+    ══════════════════════════════════════════ -->
+    <section id="home-screen" class="screen active" aria-labelledby="home-title">
+      <div class="card glass-card library-shell">
+        <header class="brand-header">
+          <div class="logo-wrap" aria-hidden="true">
+            <span class="logo-x">X</span>
+            <span class="logo-slash">/</span>
+            <span class="logo-o">O</span>
+          </div>
+          <h1 class="game-title" id="home-title">FunLobby</h1>
+          <p class="game-subtitle">Real-Time Multiplayer Game Hub</p>
+        </header>
+
+        <div class="identity-join-bar">
+          <div class="input-field">
+            <label for="your-name">Your Display Name</label>
+            <input type="text" id="your-name" placeholder="Enter your name…" maxlength="16" autocomplete="nickname" />
+          </div>
+
+          <div class="join-box">
+            <label for="room-code-input">Join Existing Room</label>
+            <div class="join-group">
+              <input type="text" id="room-code-input" placeholder="Code (e.g. A1B2C3)" maxlength="6"
+                autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="join-error" />
+              <button type="button" id="join-btn" class="btn btn-secondary">
+                <span class="btn-label">Join</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="join-error" class="error-msg" role="alert" aria-live="polite"></div>
+
+        <h2 class="section-heading">Choose a Game to Host</h2>
+        <div id="game-library-grid" class="game-cards-grid">
+          <!-- Tic Tac Toe Card -->
+          <article class="game-card accent-cyan" data-game-id="tic-tac-toe">
+            <div>
+              <div class="game-card-top">
+                <span class="game-card-icon" aria-hidden="true">✕◯</span>
+                <span class="badge-pill">Strategy</span>
+              </div>
+              <h3 class="game-card-title">Tic Tac Toe</h3>
+              <p class="game-card-desc">Classic 3×3 head-to-head strategy duel with instant rematch.</p>
+              <div class="game-card-meta">
+                <span class="badge-pill">2 Players</span>
+                <span class="badge-pill">Quick Match</span>
+              </div>
+            </div>
+            <div class="game-card-controls">
+              <button type="button" id="create-btn" class="btn btn-primary create-game-btn" data-game-id="tic-tac-toe">
+                <span class="btn-label">Create Tic Tac Toe</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- UNO Card -->
+          <article class="game-card accent-amber" data-game-id="uno">
+            <div>
+              <div class="game-card-top">
+                <span class="game-card-icon" aria-hidden="true">🃏</span>
+                <span class="badge-pill">Card Game</span>
+              </div>
+              <h3 class="game-card-title">UNO</h3>
+              <p class="game-card-desc">Match colors or numbers, unleash action cards, and call UNO first.</p>
+              <div class="game-card-meta">
+                <span class="badge-pill">2–4 Players</span>
+                <span class="badge-pill">500 pts Target</span>
+              </div>
+            </div>
+            <div class="game-card-controls">
+              <div class="player-limit-row">
+                <label for="uno-max-players">Max Players</label>
+                <select id="uno-max-players">
+                  <option value="2">2 Players</option>
+                  <option value="3">3 Players</option>
+                  <option value="4" selected>4 Players</option>
+                </select>
+              </div>
+              <button type="button" id="create-uno-btn" class="btn btn-primary create-game-btn" data-game-id="uno">
+                <span class="btn-label">Create UNO Room</span>
+              </button>
+            </div>
+          </article>
+        </div>
       </div>
-      <h1 class="game-title">Tic-Tac-Toe</h1>
-      <p class="game-subtitle">Multiplayer Edition</p>
+    </section>
 
-      <div class="input-field">
-        <label for="your-name">Your Name</label>
-        <input type="text" id="your-name" placeholder="Enter your name…" maxlength="16" autocomplete="off" />
-      </div>
+    <!-- ══════════════════════════════════════════
+         SCREEN 2 — SHARED GAME LOBBY
+    ══════════════════════════════════════════ -->
+    <section id="lobby-screen" class="screen" aria-labelledby="lobby-title" inert aria-hidden="true">
+      <div class="card glass-card lobby-card">
+        <div class="lobby-icon" aria-hidden="true">⏳</div>
+        <div class="lobby-game-tag">
+          <span id="lobby-game-badge" class="badge-pill">Tic Tac Toe</span>
+          <span id="lobby-capacity-badge" class="badge-pill">1 / 2 Players</span>
+        </div>
+        <h2 class="lobby-title" id="lobby-title">Waiting for Players…</h2>
+        <p class="lobby-sub" id="lobby-status">Share this room code with friends</p>
 
-      <div class="home-actions">
-        <button id="create-btn" class="btn btn-primary">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
-          Create Game
-        </button>
-
-        <div class="divider"><span>or</span></div>
-
-        <div class="join-group">
-          <input type="text" id="room-code-input" placeholder="Room Code (e.g. A1B2C3)" maxlength="6"
-            autocomplete="off" autocapitalize="characters" spellcheck="false" />
-          <button id="join-btn" class="btn btn-secondary">
-            Join
+        <div class="room-code-display" id="room-code-display">
+          <span id="room-code-text" aria-label="Room code">------</span>
+          <button type="button" class="copy-btn" id="copy-btn" aria-label="Copy room code">
+            <svg id="copy-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+            <svg id="check-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="display:none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
           </button>
         </div>
-        <div id="join-error" class="error-msg" role="alert" aria-live="polite"></div>
+
+        <div id="copy-status" class="copy-feedback" role="status" aria-live="polite"></div>
+
+        <div id="lobby-players" class="lobby-players" aria-label="Players in room"></div>
+
+        <div class="pulse-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+
+        <div id="lobby-error" class="error-msg" role="alert" aria-live="polite"></div>
+
+        <div class="lobby-actions">
+          <button type="button" id="start-game-btn" class="btn btn-primary hidden">
+            <span class="btn-label">Start Game</span>
+          </button>
+          <button type="button" id="ready-btn" class="btn btn-secondary hidden">
+            <span class="btn-label">Ready</span>
+          </button>
+          <button type="button" id="copy-invite-btn" class="btn btn-ghost-sm">Copy Invite Link</button>
+          <button type="button" id="cancel-lobby-btn" class="btn btn-ghost-sm">Leave Room</button>
+        </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ══════════════════════════════════════════
-       SCREEN 2 — LOBBY (waiting for player 2)
-  ══════════════════════════════════════════ -->
-  <div id="lobby-screen" class="screen" role="main">
-    <div class="card glass-card lobby-card">
-      <div class="lobby-icon">⏳</div>
-      <h2 class="lobby-title">Waiting for Opponent…</h2>
-      <p class="lobby-sub">Share this code with your friend</p>
+    <!-- ══════════════════════════════════════════
+         SCREEN 3 — GAME ARENA (MODULAR VIEWS)
+    ══════════════════════════════════════════ -->
+    <section id="game-screen" class="screen" aria-label="Game Arena" inert aria-hidden="true">
 
-      <div class="room-code-display" id="room-code-display" title="Click to copy">
-        <span id="room-code-text">------</span>
-        <button class="copy-btn" id="copy-btn" aria-label="Copy room code">
-          <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-          <svg id="check-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="display:none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-        </button>
+      <!-- ── TIC TAC TOE VIEW ── -->
+      <div id="ttt-view" class="game-view hidden">
+        <header class="score-bar">
+          <div class="score-card" id="my-score-card">
+            <div class="score-mark" id="my-score-mark" aria-hidden="true">X</div>
+            <div class="score-info">
+              <span class="score-label">You</span>
+              <span class="score-name" id="my-name-display">Player 1</span>
+              <span class="score-num" id="my-score">0</span>
+            </div>
+          </div>
+
+          <div class="score-center">
+            <span class="draw-label">Draws</span>
+            <span class="draw-count" id="draw-score">0</span>
+          </div>
+
+          <div class="score-card score-card-right" id="opp-score-card">
+            <div class="score-info" style="text-align:right">
+              <span class="score-label">Opponent</span>
+              <span class="score-name" id="opp-name-display">Player 2</span>
+              <span class="score-num" id="opp-score">0</span>
+            </div>
+            <div class="score-mark" id="opp-score-mark" aria-hidden="true">O</div>
+          </div>
+        </header>
+
+        <div class="turn-indicator" id="turn-indicator" aria-live="polite">
+          <span class="turn-mark" id="turn-mark" aria-hidden="true">X</span>
+          <span class="turn-text" id="turn-text">Your turn</span>
+        </div>
+
+        <div id="game-feedback" class="game-feedback" role="alert" aria-live="assertive"></div>
+
+        <div class="board-wrap">
+          <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe Board"></div>
+
+          <div id="result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-subtitle">
+            <div class="result-card glass-card">
+              <div class="result-emoji" id="result-emoji" aria-hidden="true">🎉</div>
+              <h2 class="result-title" id="result-title">You Win!</h2>
+              <p class="result-subtitle" id="result-subtitle">Brilliant game!</p>
+
+              <div id="restart-actions" class="result-actions">
+                <button type="button" id="play-again-btn" class="btn btn-primary">
+                  <span class="btn-label">Play Again</span>
+                </button>
+                <button type="button" id="decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                <button type="button" id="leave-btn" class="btn btn-ghost">Leave</button>
+              </div>
+
+              <div id="restart-waiting" class="restart-waiting hidden">
+                <span>⌛ Waiting for opponent to agree…</span>
+                <button id="cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+              </div>
+
+              <div id="disconnect-actions" class="result-actions hidden">
+                <button type="button" id="leave-btn-disc" class="btn btn-primary">Back to Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="game-footer">
+          <span class="room-info">Room: <strong id="room-badge">------</strong></span>
+          <button type="button" id="leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+        </footer>
       </div>
 
-      <div class="pulse-dots" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
+      <!-- ── UNO VIEW ── -->
+      <div id="uno-view" class="game-view hidden">
+        <div class="uno-shell">
+          <header class="glass-card uno-topbar">
+            <div>
+              <span class="badge-pill">UNO</span>
+              <span class="room-info" style="margin-left:8px">Room: <strong id="uno-room-badge">------</strong></span>
+            </div>
+            <div id="uno-turn-banner" class="badge-pill" aria-live="polite">Your Turn</div>
+            <button type="button" id="uno-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </header>
 
-      <p class="lobby-hint">Your mark: <strong id="lobby-mark" class="mark-badge">X</strong></p>
+          <div id="uno-opponents" class="uno-opponents" aria-label="Opponents"></div>
 
-      <button id="cancel-lobby-btn" class="btn btn-ghost-sm" style="margin-top:24px">Cancel</button>
-    </div>
-  </div>
+          <section class="glass-card uno-table" aria-label="UNO Table">
+            <div class="uno-status-row">
+              <span id="uno-color-pill" class="uno-color-pill red">RED</span>
+              <span id="uno-direction" class="badge-pill">↻ Clockwise</span>
+              <span id="uno-target-pill" class="badge-pill">Target: 500</span>
+            </div>
 
-  <!-- ══════════════════════════════════════════
-       SCREEN 3 — GAME
-  ══════════════════════════════════════════ -->
-  <div id="game-screen" class="screen" role="main" aria-label="Game Board">
+            <div class="uno-piles">
+              <div class="uno-pile-slot">
+                <button type="button" id="uno-draw-btn" class="uno-card back" aria-label="Draw card from deck">
+                  <span class="uno-card-center">UNO</span>
+                </button>
+                <span id="uno-draw-count" class="uno-pile-label">Draw (0)</span>
+              </div>
 
-    <!-- Score Bar -->
-    <header class="score-bar">
-      <div class="score-card" id="my-score-card">
-        <div class="score-mark" id="my-score-mark">X</div>
-        <div class="score-info">
-          <span class="score-label">You</span>
-          <span class="score-name" id="my-name-display">Player 1</span>
-          <span class="score-num" id="my-score">0</span>
+              <div class="uno-pile-slot">
+                <div id="uno-discard-pile" aria-label="Discard pile"></div>
+                <span class="uno-pile-label">Discard</span>
+              </div>
+            </div>
+
+            <div id="uno-action-feed" class="game-feedback" role="status" aria-live="polite"></div>
+            <div id="uno-error" class="game-feedback error" role="alert" aria-live="assertive"></div>
+          </section>
+
+          <section class="glass-card uno-hand-panel" aria-label="Your Hand">
+            <div class="uno-hand-header">
+              <div>
+                <strong id="uno-my-name">You</strong>
+                <span id="uno-my-score" class="badge-pill" style="margin-left:8px">0 pts</span>
+              </div>
+              <div class="uno-controls">
+                <button type="button" id="uno-pass-btn" class="btn btn-secondary hidden">Pass Turn</button>
+                <button type="button" id="uno-declare-btn" class="btn btn-primary" disabled>UNO!</button>
+              </div>
+            </div>
+            <div id="uno-hand" class="uno-hand" aria-label="Your cards"></div>
+          </section>
+
+          <!-- Wild Color Picker Modal -->
+          <div id="uno-color-modal" class="uno-color-modal hidden" role="dialog" aria-modal="true" aria-labelledby="uno-color-title">
+            <div class="glass-card uno-color-card">
+              <h2 id="uno-color-title" class="result-title" style="font-size:1.3rem">Choose Wild Color</h2>
+              <div class="uno-color-grid">
+                <button type="button" class="uno-color-choice red" data-color="red">Red</button>
+                <button type="button" class="uno-color-choice blue" data-color="blue">Blue</button>
+                <button type="button" class="uno-color-choice green" data-color="green">Green</button>
+                <button type="button" class="uno-color-choice yellow" data-color="yellow">Yellow</button>
+              </div>
+              <button type="button" id="uno-color-cancel" class="btn btn-ghost-sm" style="margin-top:14px">Cancel</button>
+            </div>
+          </div>
+
+          <!-- UNO Round/Match Result Overlay -->
+          <div id="uno-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="uno-result-title">
+            <div class="result-card glass-card" style="max-width:360px">
+              <div class="result-emoji" id="uno-result-emoji" aria-hidden="true">🏆</div>
+              <h2 class="result-title" id="uno-result-title">Round Complete</h2>
+              <p class="result-subtitle" id="uno-result-subtitle"></p>
+              <table class="uno-scoreboard">
+                <thead>
+                  <tr><th>Player</th><th>Score</th></tr>
+                </thead>
+                <tbody id="uno-scoreboard-body"></tbody>
+              </table>
+              <div id="uno-restart-actions" class="result-actions">
+                <button type="button" id="uno-play-again-btn" class="btn btn-primary">
+                  <span class="btn-label">Next Round</span>
+                </button>
+                <button type="button" id="uno-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                <button type="button" id="uno-leave-btn" class="btn btn-ghost">Leave</button>
+              </div>
+              <div id="uno-restart-waiting" class="restart-waiting hidden">
+                <span id="uno-restart-wait-text">⌛ Waiting for other players…</span>
+                <button id="uno-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+              </div>
+              <div id="uno-disconnect-actions" class="result-actions hidden">
+                <button type="button" id="uno-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="score-center">
-        <span class="draw-label">Draws</span>
-        <span class="draw-count" id="draw-score">0</span>
-      </div>
+    </section>
+  </main>
 
-      <div class="score-card score-card-right" id="opp-score-card">
-        <div class="score-info" style="text-align:right">
-          <span class="score-label">Opponent</span>
-          <span class="score-name" id="opp-name-display">Player 2</span>
-          <span class="score-num" id="opp-score">0</span>
-        </div>
-        <div class="score-mark" id="opp-score-mark">O</div>
-      </div>
-    </header>
-
-    <!-- Turn / Status Banner -->
-    <div class="turn-indicator" id="turn-indicator" aria-live="polite">
-      <span class="turn-mark" id="turn-mark">X</span>
-      <span class="turn-text" id="turn-text">Your turn</span>
-    </div>
-
-    <!-- Board -->
-    <div class="board-wrap">
-      <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe Board"></div>
-
-      <!-- Result Overlay (inside board-wrap for positioning) -->
-      <div id="result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true">
-        <div class="result-card glass-card">
-          <div class="result-emoji" id="result-emoji">🎉</div>
-          <h2 class="result-title" id="result-title">You Win!</h2>
-          <p class="result-subtitle" id="result-subtitle">Brilliant game!</p>
-
-          <div id="restart-actions" class="result-actions">
-            <button id="play-again-btn" class="btn btn-primary">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
-              Play Again
-            </button>
-            <button id="leave-btn" class="btn btn-ghost">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-              Leave
-            </button>
-          </div>
-
-          <div id="restart-waiting" class="restart-waiting hidden">
-            <span>⌛ Waiting for opponent to agree…</span>
-            <button id="cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
-          </div>
-
-          <div id="disconnect-actions" class="result-actions hidden">
-            <button id="leave-btn-disc" class="btn btn-primary">Back to Home</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Room info + footer -->
-    <footer class="game-footer">
-      <span class="room-info">Room: <strong id="room-badge">------</strong></span>
-      <button id="leave-game-btn" class="btn btn-ghost-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-        Leave
-      </button>
-    </footer>
-  </div>
-
-  <!-- Confetti -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-  <!-- Socket.io client (served by server automatically) -->
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="script.js"></script>
+  <script src="config.js"></script>
+  <script src="vendor/socket.io.min.js"></script>
+  <script type="module" src="scripts/main.js"></script>
 </body>
 </html>

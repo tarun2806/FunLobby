@@ -1,0 +1,588 @@
+const crypto = require('crypto');
+const { ROOM_STATUS } = require('../../core/constants/room-status');
+const { normalizeRoomCode, isValidRoomCode } = require('../../core/validation/payloads');
+const { createRoomRepository } = require('./room.repository');
+
+function createRoomManager({
+  gameRegistry,
+  sessionManager,
+  roomRepository = createRoomRepository(),
+  waitingRoomTtlMs = 10 * 60 * 1000,
+  reconnectGraceMs = 60 * 1000,
+} = {}) {
+  const rooms = roomRepository.rooms;
+
+  function clearPlayerTimers(room) {
+    if (room.expireTimer) {
+      clearTimeout(room.expireTimer);
+      room.expireTimer = null;
+    }
+    for (const player of room.players) {
+      if (player.reconnectTimer) {
+        clearTimeout(player.reconnectTimer);
+        player.reconnectTimer = null;
+      }
+    }
+  }
+
+  function cleanupRoom(room) {
+    clearPlayerTimers(room);
+    room.roomStatus = ROOM_STATUS.CLOSED;
+    roomRepository.delete(room.code);
+    for (const player of room.players) {
+      sessionManager.clearActiveRoom(player.playerId, room.code);
+    }
+  }
+
+  function syncLobbyStatus(room) {
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return;
+    }
+    const enoughPlayers = room.players.length >= room.minPlayers;
+    const allReady = room.players.every(p => p.ready && p.connected);
+    room.roomStatus = (enoughPlayers && allReady) ? ROOM_STATUS.READY : ROOM_STATUS.WAITING;
+  }
+
+  function beginGame(room) {
+    const engine = gameRegistry.get(room.gameId);
+    if (room.expireTimer) {
+      clearTimeout(room.expireTimer);
+      room.expireTimer = null;
+    }
+    room.gameState = engine.createInitialState(room.players, room.gameConfig);
+    room.roomStatus = ROOM_STATUS.PLAYING;
+    room.lastActivity = Date.now();
+    return room;
+  }
+
+  function createRoom({ playerId, playerName, gameId = 'tic-tac-toe', config = {}, onExpire } = {}) {
+    const engine = gameRegistry.get(gameId);
+    if (!engine) {
+      return { ok: false, code: 'UNSUPPORTED_GAME', message: 'Unsupported game type.' };
+    }
+
+    const session = sessionManager.getSessionById(playerId);
+    if (!session) {
+      return { ok: false, code: 'INVALID_SESSION', message: 'Invalid client session.' };
+    }
+    if (session.activeRoomCode && roomRepository.has(session.activeRoomCode)) {
+      return { ok: false, code: 'ALREADY_IN_ROOM', message: 'Leave your current game before creating a new one.' };
+    }
+    if (session.activeRoomCode) {
+      sessionManager.clearActiveRoom(playerId);
+    }
+
+    let validatedConfig = {};
+    if (typeof engine.validateConfiguration === 'function') {
+      const cfgResult = engine.validateConfiguration(config);
+      if (!cfgResult.ok) return cfgResult;
+      validatedConfig = cfgResult.config || {};
+    }
+
+    const minPlayers = engine.metadata.minPlayers;
+    const maxPlayers = validatedConfig.maxPlayers ?? engine.metadata.maxPlayers;
+    const autoStart = config?.autoStart !== undefined
+      ? Boolean(config.autoStart)
+      : (minPlayers === maxPlayers);
+
+    const code = roomRepository.generateUniqueRoomCode();
+    const instanceId = crypto.randomUUID();
+    const now = Date.now();
+    const roles = Array.isArray(engine.metadata.roles) ? engine.metadata.roles : [];
+
+    const room = {
+      instanceId,
+      code,
+      gameId: engine.id,
+      gameConfig: validatedConfig,
+      minPlayers,
+      maxPlayers,
+      autoStart,
+      roomStatus: ROOM_STATUS.WAITING,
+      hostPlayerId: playerId,
+      players: [
+        {
+          playerId,
+          name: playerName,
+          mark: roles[0] || 'P1',
+          ready: true,
+          connected: true,
+          joinedAt: now,
+          disconnectedAt: null,
+          disconnectEpoch: 0,
+          reconnectTimer: null,
+        },
+      ],
+      scores: {
+        byPlayerId: { [playerId]: 0 },
+        draws: 0,
+      },
+      restartVotes: new Set(),
+      restartRequestedBy: null,
+      gameState: null,
+      createdAt: now,
+      lastActivity: now,
+      expireTimer: null,
+    };
+
+    const expireTimer = setTimeout(() => {
+      const current = roomRepository.get(code);
+      if (!current || current.instanceId !== instanceId ||
+          (current.roomStatus !== ROOM_STATUS.WAITING && current.roomStatus !== ROOM_STATUS.READY)) {
+        return;
+      }
+      cleanupRoom(current);
+      if (typeof onExpire === 'function') {
+        onExpire(current);
+      }
+    }, waitingRoomTtlMs);
+    if (typeof expireTimer.unref === 'function') expireTimer.unref();
+    room.expireTimer = expireTimer;
+
+    roomRepository.set(code, room);
+    sessionManager.setActiveRoom(playerId, code);
+
+    return { ok: true, room, player: room.players[0] };
+  }
+
+  function joinRoom({ roomCode, playerId, playerName } = {}) {
+    const code = normalizeRoomCode(roomCode);
+    if (!isValidRoomCode(code)) {
+      return { ok: false, code: 'INVALID_ROOM_CODE', message: 'Room not found. Check the code and try again.' };
+    }
+
+    const room = roomRepository.get(code);
+    if (!room || room.roomStatus === ROOM_STATUS.CLOSED) {
+      return { ok: false, code: 'ROOM_NOT_FOUND', message: 'Room not found. Check the code and try again.' };
+    }
+
+    const session = sessionManager.getSessionById(playerId);
+    if (!session) {
+      return { ok: false, code: 'INVALID_SESSION', message: 'Invalid player session. Please refresh and try again.' };
+    }
+
+    if (room.players.some(p => p.playerId === playerId)) {
+      return { ok: false, code: 'DUPLICATE_JOIN', message: 'You are already in this room.' };
+    }
+
+    if (session.activeRoomCode && session.activeRoomCode !== code && roomRepository.has(session.activeRoomCode)) {
+      return { ok: false, code: 'ALREADY_IN_ROOM', message: 'Leave your current game before joining another one.' };
+    }
+
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return { ok: false, code: 'GAME_ALREADY_STARTED', message: 'This game has already started or finished.' };
+    }
+
+    if (room.players.length >= room.maxPlayers) {
+      return { ok: false, code: 'ROOM_FULL', message: 'Room is full.' };
+    }
+
+    const host = room.players.find(p => p.playerId === room.hostPlayerId);
+    if (!host || !host.connected) {
+      return { ok: false, code: 'HOST_DISCONNECTED', message: 'The host is disconnected right now.' };
+    }
+
+    const engine = gameRegistry.get(room.gameId);
+    const roles = Array.isArray(engine?.metadata?.roles) ? engine.metadata.roles : [];
+    const seatIdx = room.players.length;
+    const now = Date.now();
+
+    const guest = {
+      playerId,
+      name: playerName,
+      mark: roles[seatIdx] || `P${seatIdx + 1}`,
+      ready: true,
+      connected: true,
+      joinedAt: now,
+      disconnectedAt: null,
+      disconnectEpoch: 0,
+      reconnectTimer: null,
+    };
+
+    room.players.push(guest);
+    room.scores.byPlayerId[playerId] = 0;
+    room.lastActivity = now;
+    sessionManager.setActiveRoom(playerId, code);
+
+    syncLobbyStatus(room);
+
+    let started = false;
+    if (room.autoStart && room.players.length >= room.maxPlayers && room.roomStatus === ROOM_STATUS.READY) {
+      beginGame(room);
+      started = true;
+    }
+
+    return { ok: true, room, host, guest, started };
+  }
+
+  function toggleReady({ roomCode, playerId, ready } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return { ok: false, code: 'INVALID_STATE', message: 'Cannot change ready state after game starts.' };
+    }
+
+    player.ready = typeof ready === 'boolean' ? ready : !player.ready;
+    room.lastActivity = Date.now();
+    syncLobbyStatus(room);
+
+    return { ok: true, room, player };
+  }
+
+  function startGame({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (room.hostPlayerId !== playerId) {
+      return { ok: false, code: 'NOT_HOST', message: 'Only the host can start the game.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return { ok: false, code: 'INVALID_STATE', message: 'Game has already started.' };
+    }
+    if (room.players.length < room.minPlayers) {
+      return { ok: false, code: 'NOT_ENOUGH_PLAYERS', message: `Need at least ${room.minPlayers} players to start.` };
+    }
+    if (!room.players.every(p => p.connected)) {
+      return { ok: false, code: 'PLAYER_DISCONNECTED', message: 'All players must be connected to start.' };
+    }
+    if (!room.players.every(p => p.ready)) {
+      return { ok: false, code: 'PLAYERS_NOT_READY', message: 'All players must be ready to start.' };
+    }
+
+    beginGame(room);
+    return { ok: true, room };
+  }
+
+  function getRoom(roomCode) {
+    const code = normalizeRoomCode(roomCode);
+    if (!isValidRoomCode(code)) return null;
+    return roomRepository.get(code);
+  }
+
+  function getMembership(roomCode, playerId) {
+    const room = getRoom(roomCode);
+    if (!room || room.roomStatus === ROOM_STATUS.CLOSED) return { room: null, player: null };
+    const player = room.players.find(p => p.playerId === playerId) || null;
+    if (!player) return { room: null, player: null };
+    return { room, player };
+  }
+
+  function submitMove({ roomCode, playerId, move } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (!player.connected) {
+      return { ok: false, code: 'PLAYER_DISCONNECTED', message: 'Reconnecting to room...' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.PLAYING || !room.gameState) {
+      return { ok: false, code: 'GAME_NOT_PLAYING', message: 'Game is not in progress.' };
+    }
+
+    const engine = gameRegistry.get(room.gameId);
+    const result = engine.applyMove(room.gameState, playerId, move);
+    if (!result.ok) {
+      return result;
+    }
+
+    room.lastActivity = Date.now();
+    const gameStatus = engine.getGameStatus(room.gameState);
+    if (gameStatus === 'finished') {
+      room.roomStatus = ROOM_STATUS.FINISHED;
+      room.restartVotes.clear();
+      room.restartRequestedBy = null;
+
+      const gameResult = engine.getResult(room.gameState);
+      if (gameResult.winnerPlayerId) {
+        room.scores.byPlayerId[gameResult.winnerPlayerId] =
+          (room.scores.byPlayerId[gameResult.winnerPlayerId] || 0) + 1;
+      } else if (gameResult.winner === null) {
+        room.scores.draws += 1;
+      }
+    }
+
+    return {
+      ok: true,
+      outcome: result.outcome || result.result || (gameStatus === 'finished' ? 'finished' : 'continue'),
+      gameStatus,
+      room,
+      player,
+      lastMove: result.lastMove || null,
+      details: result,
+    };
+  }
+
+  function requestRestart({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.FINISHED && room.roomStatus !== ROOM_STATUS.RESTART_PENDING) {
+      return { ok: false, code: 'INVALID_STATE', message: 'You can only restart after the game ends.' };
+    }
+    if (room.players.length < room.minPlayers) {
+      return { ok: false, code: 'MISSING_OPPONENT', message: 'Need enough players to restart.' };
+    }
+    if (room.restartVotes.has(playerId)) {
+      return { ok: false, code: 'ALREADY_VOTED', message: 'Waiting for other players to agree.' };
+    }
+
+    room.restartVotes.add(playerId);
+    room.lastActivity = Date.now();
+
+    if (room.restartVotes.size >= room.players.length) {
+      const engine = gameRegistry.get(room.gameId);
+      engine.reset(room.gameState, room.players);
+      room.roomStatus = ROOM_STATUS.PLAYING;
+      room.restartVotes.clear();
+      room.restartRequestedBy = null;
+      return { ok: true, outcome: 'restarted', room, player };
+    }
+
+    room.roomStatus = ROOM_STATUS.RESTART_PENDING;
+    if (!room.restartRequestedBy) room.restartRequestedBy = playerId;
+    return { ok: true, outcome: 'pending', room, player };
+  }
+
+  function cancelRestart({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.RESTART_PENDING) {
+      return { ok: false, code: 'NO_PENDING_RESTART', message: 'No rematch request is pending.' };
+    }
+    if (!room.restartVotes.has(playerId)) {
+      return { ok: false, code: 'NOT_REQUESTER', message: 'You have not requested a rematch.' };
+    }
+
+    room.restartVotes.delete(playerId);
+    if (room.restartVotes.size === 0) {
+      room.roomStatus = ROOM_STATUS.FINISHED;
+      room.restartRequestedBy = null;
+    }
+    room.lastActivity = Date.now();
+    return { ok: true, room, player };
+  }
+
+  function rejectRestart({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.RESTART_PENDING) {
+      return { ok: false, code: 'NO_PENDING_RESTART', message: 'No rematch request is pending.' };
+    }
+    if (room.restartVotes.has(playerId)) {
+      return { ok: false, code: 'CANNOT_REJECT_OWN', message: 'Use cancel to withdraw your own rematch request.' };
+    }
+
+    room.restartVotes.clear();
+    room.roomStatus = ROOM_STATUS.FINISHED;
+    room.restartRequestedBy = null;
+    room.lastActivity = Date.now();
+    return { ok: true, room, player };
+  }
+
+  function leaveRoom({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM', message: 'You are not in an active room.' };
+    }
+
+    const remainingPlayers = room.players.filter(p => p.playerId !== playerId);
+
+    // If a non-host leaves during WAITING/READY lobby, keep the lobby alive for remaining players
+    if ((room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY) &&
+        room.hostPlayerId !== playerId && remainingPlayers.length >= 1) {
+      if (player.reconnectTimer) {
+        clearTimeout(player.reconnectTimer);
+        player.reconnectTimer = null;
+      }
+      room.players = remainingPlayers;
+      delete room.scores.byPlayerId[playerId];
+      sessionManager.clearActiveRoom(playerId, room.code);
+      syncLobbyStatus(room);
+      room.lastActivity = Date.now();
+      return { ok: true, roomClosed: false, room, leavingPlayer: player, remainingPlayers };
+    }
+
+    cleanupRoom(room);
+    return { ok: true, roomClosed: true, room, leavingPlayer: player, remainingPlayers };
+  }
+
+  function handleDisconnect({ roomCode, playerId, graceMs = reconnectGraceMs, onGraceExpired } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'NOT_IN_ROOM' };
+    }
+
+    if (player.reconnectTimer) {
+      clearTimeout(player.reconnectTimer);
+      player.reconnectTimer = null;
+    }
+
+    player.connected = false;
+    player.disconnectedAt = Date.now();
+    player.disconnectEpoch += 1;
+
+    const capturedInstanceId = room.instanceId;
+    const capturedEpoch = player.disconnectEpoch;
+    const capturedCode = room.code;
+
+    const timer = setTimeout(() => {
+      const current = roomRepository.get(capturedCode);
+      if (!current || current.instanceId !== capturedInstanceId || current.roomStatus === ROOM_STATUS.CLOSED) {
+        return;
+      }
+      const targetPlayer = current.players.find(p => p.playerId === playerId);
+      if (!targetPlayer || targetPlayer.connected || targetPlayer.disconnectEpoch !== capturedEpoch) {
+        return;
+      }
+
+      const remainingPlayers = current.players.filter(p => p.playerId !== playerId);
+      cleanupRoom(current);
+      if (typeof onGraceExpired === 'function') {
+        onGraceExpired({ room: current, expiredPlayer: targetPlayer, remainingPlayers });
+      }
+    }, graceMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    player.reconnectTimer = timer;
+
+    const others = room.players.filter(p => p.playerId !== playerId);
+    return { ok: true, room, player, others };
+  }
+
+  function reconnectPlayer({ roomCode, playerId } = {}) {
+    const { room, player } = getMembership(roomCode, playerId);
+    if (!room || !player) {
+      return { ok: false, code: 'ROOM_UNAVAILABLE', message: 'Room is no longer available.' };
+    }
+
+    if (player.reconnectTimer) {
+      clearTimeout(player.reconnectTimer);
+      player.reconnectTimer = null;
+    }
+
+    player.connected = true;
+    player.disconnectedAt = null;
+    player.disconnectEpoch += 1;
+    room.lastActivity = Date.now();
+    syncLobbyStatus(room);
+
+    const others = room.players.filter(p => p.playerId !== playerId);
+    return { ok: true, room, player, others };
+  }
+
+  function buildPlayerSnapshot(room, playerId) {
+    const player = room.players.find(p => p.playerId === playerId);
+    if (!player) return null;
+
+    const engine = gameRegistry.get(room.gameId);
+    const others = room.players.filter(p => p.playerId !== playerId);
+    const primaryOpponent = others[0] || null;
+
+    const publicGameState = room.gameState && engine
+      ? engine.getPublicState(room.gameState, playerId)
+      : null;
+
+    const requester = room.restartRequestedBy
+      ? room.players.find(p => p.playerId === room.restartRequestedBy) || null
+      : null;
+
+    const myScore = room.scores.byPlayerId[player.playerId] || 0;
+    const oppScore = primaryOpponent ? (room.scores.byPlayerId[primaryOpponent.playerId] || 0) : 0;
+    const draws = room.scores.draws || 0;
+
+    return {
+      roomCode: room.code,
+      roomStatus: room.roomStatus,
+      gameId: room.gameId,
+      gameName: engine?.metadata?.name || room.gameId,
+      gameConfig: room.gameConfig,
+      minPlayers: room.minPlayers,
+      maxPlayers: room.maxPlayers,
+      playerId: player.playerId,
+      playerName: player.name,
+      assignedMark: player.mark,
+      isHost: room.hostPlayerId === player.playerId,
+      ready: player.ready,
+      canStart: room.hostPlayerId === player.playerId &&
+        room.players.length >= room.minPlayers &&
+        room.players.every(p => p.ready && p.connected) &&
+        (room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY),
+      players: room.players.map((p, seatIndex) => ({
+        seatIndex,
+        playerId: p.playerId,
+        name: p.name,
+        mark: p.mark,
+        ready: p.ready,
+        isHost: room.hostPlayerId === p.playerId,
+        connected: p.connected,
+        isYou: p.playerId === playerId,
+        score: room.scores.byPlayerId[p.playerId] || 0,
+      })),
+      opponent: primaryOpponent ? {
+        name: primaryOpponent.name,
+        mark: primaryOpponent.mark,
+        connected: primaryOpponent.connected,
+      } : null,
+      // Backwards-compatible flat fields (for Tic-Tac-Toe & generic consumers)
+      yourMark: player.mark,
+      yourName: player.name,
+      opponentName: primaryOpponent ? primaryOpponent.name : '',
+      opponentConnected: primaryOpponent ? primaryOpponent.connected : false,
+      board: publicGameState?.board ?? null,
+      currentTurn: publicGameState?.currentTurn ?? null,
+      status: publicGameState?.status ?? 'waiting',
+      version: publicGameState?.version ?? 0,
+      winner: publicGameState?.winner ?? null,
+      winnerName: publicGameState?.winnerName ?? null,
+      winCells: publicGameState?.winCells ?? [],
+      lastMove: publicGameState?.lastMove ?? null,
+      gameState: publicGameState,
+      scores: {
+        my: myScore,
+        opp: oppScore,
+        draw: draws,
+      },
+      restartPending: room.roomStatus === ROOM_STATUS.RESTART_PENDING,
+      restartRequestedBy: requester ? requester.name : null,
+      iAskedRestart: room.restartVotes.has(player.playerId),
+      restartVotesCount: room.restartVotes.size,
+    };
+  }
+
+  function clearAll() {
+    for (const room of roomRepository.values()) {
+      clearPlayerTimers(room);
+    }
+    roomRepository.clear();
+  }
+
+  return {
+    ROOM_STATUS,
+    rooms,
+    roomRepository,
+    createRoom,
+    joinRoom,
+    toggleReady,
+    startGame,
+    getRoom,
+    getMembership,
+    submitMove,
+    requestRestart,
+    cancelRestart,
+    rejectRestart,
+    leaveRoom,
+    handleDisconnect,
+    reconnectPlayer,
+    buildPlayerSnapshot,
+    clearAll,
+  };
+}
+
+module.exports = { createRoomManager, ROOM_STATUS };
