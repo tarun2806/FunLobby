@@ -23,11 +23,37 @@ const State = {
   roomCode:    '',
   board:       [],   // 3×3 2D array from server
   currentTurn: 'X',
-  status:      'IDLE', // IDLE | PLAYING | FINISHED
+  status:      'IDLE', // IDLE | WAITING | PLAYING | FINISHED
   scores:      { my: 0, opp: 0, draw: 0 },
   winCells:    [],
   iAskedRestart: false,
 };
+
+const ROOM_SESSION_KEY = 'ttt-room-code';
+const MARK_SESSION_KEY = 'ttt-player-mark';
+
+function saveGameSession(roomCode, mark) {
+  try {
+    sessionStorage.setItem(ROOM_SESSION_KEY, roomCode);
+    sessionStorage.setItem(MARK_SESSION_KEY, mark);
+  } catch {}
+}
+
+function clearGameSession() {
+  try {
+    sessionStorage.removeItem(ROOM_SESSION_KEY);
+    sessionStorage.removeItem(MARK_SESSION_KEY);
+  } catch {}
+}
+
+try {
+  const savedRoomCode = sessionStorage.getItem(ROOM_SESSION_KEY);
+  const savedMark     = sessionStorage.getItem(MARK_SESSION_KEY);
+  if (savedRoomCode && (savedMark === 'X' || savedMark === 'O')) {
+    State.roomCode = savedRoomCode;
+    State.myMark   = savedMark;
+  }
+} catch {}
 
 // =============================================
 // DOM REFS
@@ -97,11 +123,16 @@ function showScreen(name) {
 socket.on('connect', () => {
   connStatus.classList.add('connected');
   connLabel.textContent = 'Connected';
+
+  if (State.roomCode && State.myMark) {
+    socket.emit('rejoin-room', { roomCode: State.roomCode, mark: State.myMark });
+  }
 });
 
 socket.on('disconnect', () => {
   connStatus.classList.remove('connected');
   connLabel.textContent = 'Disconnected';
+  if (State.board.length) renderBoard();
 });
 
 // =============================================
@@ -111,6 +142,12 @@ createBtn.addEventListener('click', () => {
   const name = yourNameInput.value.trim() || 'Player 1';
   State.myName = name;
   joinError.textContent = '';
+
+  if (!socket.connected) {
+    joinError.textContent = 'Connection lost. Please wait for reconnect.';
+    return;
+  }
+
   socket.emit('create-game', { playerName: name });
 });
 
@@ -131,6 +168,12 @@ function sendJoin() {
   }
 
   State.myName = name;
+
+  if (!socket.connected) {
+    joinError.textContent = 'Connection lost. Please wait for reconnect.';
+    return;
+  }
+
   socket.emit('join-game', { playerName: name, roomCode: code });
 }
 
@@ -141,6 +184,8 @@ socket.on('room-created', ({ roomCode, mark, playerName }) => {
   State.myMark   = mark;       // 'X'
   State.roomCode = roomCode;
   State.myName   = playerName;
+  State.status   = 'WAITING';
+  saveGameSession(roomCode, mark);
 
   roomCodeText.textContent = roomCode;
   lobbyMark.textContent    = mark;
@@ -181,45 +226,101 @@ async function copyRoomCode() {
 // LOBBY — Cancel
 // =============================================
 cancelLobbyBtn.addEventListener('click', () => {
-  socket.disconnect();
-  socket.connect();
+  socket.emit('leave-room');
+  State.myMark   = '';
+  State.roomCode = '';
+  State.status   = 'IDLE';
+  State.board    = [];
+  clearGameSession();
   showScreen('home');
 });
 
 // =============================================
-// SERVER → game-started  (both players get this)
+// ENTER GAME / RESTORE GAME STATE
 // =============================================
-socket.on('game-started', ({ yourMark, yourName, opponentName, currentTurn, board }) => {
-  State.myMark      = yourMark;
-  State.myName      = yourName;
-  State.oppName     = opponentName;
-  State.currentTurn = currentTurn;
-  State.board       = board;
-  State.status      = 'PLAYING';
-  State.scores      = { my: 0, opp: 0, draw: 0 };
+function enterGame({
+  roomCode,
+  yourMark,
+  yourName,
+  opponentName,
+  currentTurn,
+  board,
+  status = 'playing',
+  winner = null,
+  winnerName = null,
+  winCells = [],
+}, { resetScores = true } = {}) {
+  State.roomCode      = roomCode || State.roomCode;
+  State.myMark        = yourMark;
+  State.myName        = yourName;
+  State.oppName       = opponentName;
+  State.currentTurn   = currentTurn;
+  State.board         = board;
+  State.status        = status === 'finished' ? 'FINISHED' : status === 'playing' ? 'PLAYING' : 'WAITING';
+  State.winCells      = winCells || [];
   State.iAskedRestart = false;
+  saveGameSession(State.roomCode, yourMark);
 
-  // Set up score bar labels & marks
+  if (resetScores) State.scores = { my: 0, opp: 0, draw: 0 };
+
   const oppMark = yourMark === 'X' ? 'O' : 'X';
 
   myScoreMark.textContent    = yourMark;
   oppScoreMark.textContent   = oppMark;
   myNameDisplay.textContent  = yourName;
-  oppNameDisplay.textContent = opponentName;
-  myScoreEl.textContent      = '0';
-  oppScoreEl.textContent     = '0';
-  drawScoreEl.textContent    = '0';
+  oppNameDisplay.textContent = opponentName || 'Opponent';
+  myScoreEl.textContent      = State.scores.my;
+  oppScoreEl.textContent     = State.scores.opp;
+  drawScoreEl.textContent    = State.scores.draw;
   roomBadge.textContent      = State.roomCode;
+  roomCodeText.textContent   = State.roomCode;
+  lobbyMark.textContent      = yourMark;
+  lobbyMark.className        = 'mark-badge ' + yourMark.toLowerCase();
 
-  // Color class so CSS can style O on "my" side correctly
   myScoreCard.className  = 'score-card mark-' + yourMark.toLowerCase();
   oppScoreCard.className = 'score-card score-card-right mark-' + oppMark.toLowerCase();
+
+  if (State.status === 'WAITING') {
+    showScreen('lobby');
+    return;
+  }
 
   hideResult();
   renderBoard();
   updateTurnUI();
-
   showScreen('game');
+
+  if (State.status === 'FINISHED') {
+    setTimeout(() => {
+      highlightWinners(State.winCells);
+      setTimeout(() => showResult(winner, winnerName), 420);
+    }, 100);
+  }
+}
+
+socket.on('game-started', payload => enterGame(payload));
+socket.on('game-state', payload => enterGame(payload, { resetScores: false }));
+
+socket.on('rejoin-error', ({ message }) => {
+  joinError.textContent = message || 'Room is no longer available.';
+  State.myMark   = '';
+  State.roomCode = '';
+  State.status   = 'IDLE';
+  State.board    = [];
+  clearGameSession();
+  showScreen('home');
+});
+
+socket.on('opponent-reconnected', () => {
+  if (resultTitle.textContent === 'Opponent Left') {
+    hideResult();
+    renderBoard();
+    updateTurnUI();
+  }
+});
+
+socket.on('move-error', ({ message }) => {
+  turnText.textContent = message;
 });
 
 // =============================================
@@ -308,7 +409,7 @@ socket.on('opponent-disconnected', () => {
 function renderBoard(lastMove = null) {
   boardEl.innerHTML = '';
 
-  const isMyTurn = State.currentTurn === State.myMark && State.status === 'PLAYING';
+  const isMyTurn = socket.connected && State.currentTurn === State.myMark && State.status === 'PLAYING';
 
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
@@ -348,7 +449,7 @@ function renderBoard(lastMove = null) {
 // CELL CLICK → send move to server
 // =============================================
 function handleCellClick(e) {
-  if (State.status !== 'PLAYING') return;
+  if (!socket.connected || State.status !== 'PLAYING') return;
   if (State.currentTurn !== State.myMark) return;
 
   const row = parseInt(e.currentTarget.dataset.row);
@@ -437,10 +538,20 @@ leaveGameBtn.addEventListener('click', goHome);
 function goHome() {
   stopConfetti();
   hideResult();
+
+  if (State.roomCode || State.status !== 'IDLE') {
+    socket.emit('leave-room');
+  }
+
   // Reset state
   State.myMark = State.myName = State.oppName = State.roomCode = '';
   State.board  = []; State.scores = { my:0, opp:0, draw:0 };
   State.status = 'IDLE';
+  State.winCells = [];
+  State.iAskedRestart = false;
+  restartActions.style.display = '';
+  restartWaiting.classList.add('hidden');
+  clearGameSession();
   yourNameInput.value  = '';
   roomCodeInput.value  = '';
   joinError.textContent = '';

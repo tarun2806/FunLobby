@@ -72,6 +72,25 @@ function generateRoomCode() {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+function getGameState(room, player) {
+  const opponent = room.players.find(p => p !== player);
+  const winCells = checkWin(room.board);
+  const winner = room.status === 'finished' && winCells ? room.currentTurn : null;
+
+  return {
+    roomCode:      room.code,
+    yourMark:      player.mark,
+    yourName:      player.name,
+    opponentName:  opponent ? opponent.name : '',
+    currentTurn:   room.currentTurn,
+    board:         room.board,
+    status:        room.status,
+    winner,
+    winnerName:    winner ? room.players.find(p => p.mark === winner)?.name : null,
+    winCells:      winCells || [],
+  };
+}
+
 // ─────────────────────────────────────────────
 // SOCKET.IO — Event Handlers  (mirrors GameServlet)
 // ─────────────────────────────────────────────
@@ -132,23 +151,70 @@ io.on('connection', (socket) => {
 
     // Notify Player 1 (host)
     io.to(p1.id).emit('game-started', {
-      yourMark:     'X',
-      yourName:     p1.name,
-      opponentName: p2.name,
-      currentTurn:  'X',
-      board:        room.board,
+      roomCode:      code,
+      yourMark:      'X',
+      yourName:      p1.name,
+      opponentName:  p2.name,
+      currentTurn:   'X',
+      board:         room.board,
     });
 
     // Notify Player 2 (joiner)
     io.to(p2.id).emit('game-started', {
-      yourMark:     'O',
-      yourName:     p2.name,
-      opponentName: p1.name,
-      currentTurn:  'X',
-      board:        room.board,
+      roomCode:      code,
+      yourMark:      'O',
+      yourName:      p2.name,
+      opponentName:  p1.name,
+      currentTurn:   'X',
+      board:         room.board,
     });
 
     console.log(`[ROOM] ${code} — ${p1.name}(X) vs ${p2.name}(O) → PLAYING`);
+  });
+
+  // ── REJOIN ROOM ──────────────────────────────
+  socket.on('rejoin-room', ({ roomCode, mark }) => {
+    const code = (roomCode || '').trim().toUpperCase();
+    const room = rooms[code];
+
+    if (!room) {
+      socket.emit('rejoin-error', { message: 'Room is no longer available.' });
+      return;
+    }
+
+    const player = room.players.find(p => p.mark === mark);
+    if (!player) {
+      socket.emit('rejoin-error', { message: 'Player not found in this room.' });
+      return;
+    }
+
+    room.restartVotes.delete(player.id);
+    player.id = socket.id;
+    currentRoom = code;
+    playerMark  = player.mark;
+
+    socket.join(code);
+    socket.emit('game-state', getGameState(room, player));
+    socket.to(code).emit('opponent-reconnected', { name: player.name });
+
+    console.log(`[ROOM] ${code} — ${player.name} reconnected as ${player.mark}`);
+  });
+
+  // ── LEAVE ROOM ───────────────────────────────
+  socket.on('leave-room', () => {
+    if (!currentRoom) return;
+
+    const code = currentRoom;
+    const room = rooms[code];
+
+    if (room) {
+      socket.to(code).emit('opponent-disconnected');
+      delete rooms[code];
+      console.log(`[ROOM] ${code} — Player left, room closed`);
+    }
+
+    currentRoom = null;
+    playerMark  = null;
   });
 
   // ── MAKE MOVE ────────────────────────────────
@@ -232,12 +298,18 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     console.log(`[-] Disconnected: ${socket.id}`);
     if (currentRoom && rooms[currentRoom]) {
-      socket.to(currentRoom).emit('opponent-disconnected');
-      // Give 60s before cleaning up room (allows reconnect in future)
+      const roomCode = currentRoom;
+      socket.to(roomCode).emit('opponent-disconnected');
+
+      // Keep the room for 60s so the player can reconnect with the same socket session.
       setTimeout(() => {
-        if (rooms[currentRoom]) {
-          delete rooms[currentRoom];
-          console.log(`[ROOM] Cleaned up: ${currentRoom}`);
+        const room = rooms[roomCode];
+        if (!room) return;
+
+        const hasConnectedPlayer = room.players.some(p => io.sockets.sockets.has(p.id));
+        if (!hasConnectedPlayer) {
+          delete rooms[roomCode];
+          console.log(`[ROOM] Cleaned up: ${roomCode}`);
         }
       }, 60_000);
     }
