@@ -41,5 +41,15 @@ module.exports = {
       description: '2-4 player 4x4 speed word duel across 5 rounds — duplicate words cancel out.',
       accent: 'cyan',
     },
+    'speed-chess': {
+      id: 'speed-chess',
+      name: 'Speed Chess',
+      category: 'Strategy',
+      minPlayers: 2,
+      maxPlayers: 2,
+      defaultMaxPlayers: 2,
+      description: '2-player Blitz Speed Chess with live clocks, castling, en passant, and SAN move log.',
+      accent: 'emerald',
+    },
   },
 };

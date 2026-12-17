@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="games/uno/uno.css" />
   <link rel="stylesheet" href="games/connect-4/connect-4.css" />
   <link rel="stylesheet" href="games/word-duel/word-duel.css" />
+  <link rel="stylesheet" href="games/speed-chess/speed-chess.css" />
 </head>
 <body>
 
@@ -139,7 +140,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">4 Live Arenas</span>
+          <span class="section-count">5 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -293,23 +294,50 @@
               </div>
             </div>
           </article>
-        </div>
 
-        <section class="coming-soon-section" aria-label="Upcoming games">
-          <div class="section-header-row">
-            <h2 class="section-heading">Expanding Arena</h2>
-            <span class="section-count">In Development</span>
-          </div>
-          <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Speed Chess</div>
-                <div class="coming-soon-meta">2 Players · Blitz Timer</div>
-              </div>
-              <span class="badge-pill">Soon</span>
+          <!-- Speed Chess Card -->
+          <article class="game-card accent-emerald" data-game-id="speed-chess">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="34" y="10" width="80" height="80" rx="10" fill="#1e293b" stroke="rgba(16,185,129,0.55)" stroke-width="2"/>
+                <rect x="38" y="14" width="36" height="36" fill="#cbd5e1"/>
+                <rect x="74" y="14" width="36" height="36" fill="#475569"/>
+                <rect x="38" y="50" width="36" height="36" fill="#475569"/>
+                <rect x="74" y="50" width="36" height="36" fill="#cbd5e1"/>
+                <text x="56" y="42" text-anchor="middle" font-size="26" fill="#0f172a">♞</text>
+                <text x="92" y="78" text-anchor="middle" font-size="26" fill="#ffffff">♔</text>
+              </svg>
+              <span class="badge-pill">Blitz</span>
             </div>
-          </div>
-        </section>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Speed Chess</h3>
+                  <span class="badge-pill">1–5 min</span>
+                </div>
+                <p class="game-card-desc">2-player Blitz chess with live clocks, castling, en passant, and SAN move history.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2 Players</span>
+                  <span class="badge-pill">Live Clocks</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="sc-time-control">Time Control</label>
+                  <select id="sc-time-control">
+                    <option value="1+0">1+0 Bullet</option>
+                    <option value="3+0" selected>3+0 Blitz</option>
+                    <option value="3+2">3+2 Blitz</option>
+                    <option value="5+0">5+0 Rapid</option>
+                  </select>
+                </div>
+                <button type="button" id="create-sc-btn" class="btn btn-primary create-game-btn" data-game-id="speed-chess">
+                  <span class="btn-label">Create Speed Chess</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -351,6 +379,7 @@
                 <button type="button" id="leader-game-uno" class="leader-game-btn">UNO</button>
                 <button type="button" id="leader-game-c4" class="leader-game-btn">Connect 4</button>
                 <button type="button" id="leader-game-wd" class="leader-game-btn">Word Duel</button>
+                <button type="button" id="leader-game-sc" class="leader-game-btn">Speed Chess</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -712,6 +741,72 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ── SPEED CHESS VIEW ── -->
+      <div id="sc-view" class="game-view sc-shell hidden">
+        <div class="sc-board-col">
+          <div class="sc-player-bar" id="sc-bar-top">
+            <div class="sc-player-info">
+              <div class="sc-player-name" id="sc-name-top">Opponent</div>
+              <div class="sc-captured" id="sc-captured-top"></div>
+            </div>
+            <div class="sc-clock" id="sc-clock-top">03:00</div>
+          </div>
+
+          <div class="sc-board-wrap">
+            <div class="sc-board" id="sc-board" role="grid" aria-label="Speed Chess Board"></div>
+
+            <div id="sc-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sc-result-title">
+              <div class="result-card glass-card">
+                <div class="result-emoji" id="sc-result-emoji" aria-hidden="true">👑</div>
+                <h2 class="result-title" id="sc-result-title">You Win!</h2>
+                <p class="result-subtitle" id="sc-result-subtitle">Victory by Checkmate.</p>
+                <div id="sc-restart-actions" class="result-actions">
+                  <button type="button" id="sc-play-again-btn" class="btn btn-primary">
+                    <span class="btn-label">Play Again</span>
+                  </button>
+                  <button type="button" id="sc-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                  <button type="button" id="sc-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                  <button type="button" id="sc-leave-btn" class="btn btn-ghost">Leave</button>
+                </div>
+                <div id="sc-restart-waiting" class="restart-waiting hidden">
+                  <span>⌛ Waiting for opponent to agree…</span>
+                  <button id="sc-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+                </div>
+                <div id="sc-disconnect-actions" class="result-actions hidden">
+                  <button type="button" id="sc-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sc-player-bar" id="sc-bar-bottom">
+            <div class="sc-player-info">
+              <div class="sc-player-name" id="sc-name-bottom">You</div>
+              <div class="sc-captured" id="sc-captured-bottom"></div>
+            </div>
+            <div class="sc-clock" id="sc-clock-bottom">03:00</div>
+          </div>
+        </div>
+
+        <aside class="glass-card sc-side-panel" aria-label="Blitz Controls and Move Log">
+          <div class="sc-side-head">
+            <h2>⚡ BLITZ CHESS</h2>
+            <span class="badge-pill" id="sc-tc-badge">3+0</span>
+          </div>
+          <div id="sc-status-banner" class="game-feedback" role="status" aria-live="polite">Your turn</div>
+          <div id="sc-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+          <div id="sc-history" class="sc-history" aria-label="Move history"></div>
+          <div class="sc-controls">
+            <button type="button" id="sc-resign-btn" class="btn btn-ghost-sm">Resign</button>
+            <button type="button" id="sc-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+          </div>
+          <footer class="game-footer">
+            <span class="room-info">Room: <strong id="sc-room-badge">------</strong></span>
+            <button type="button" id="sc-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </footer>
+        </aside>
       </div>
 
     </section>

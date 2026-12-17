@@ -12,6 +12,8 @@ const createTttBtn = $('create-btn');
 const createUnoBtn = $('create-uno-btn');
 const createC4Btn = $('create-c4-btn');
 const createWdBtn = $('create-wd-btn');
+const createScBtn = $('create-sc-btn');
+const scTimeControlSelect = $('sc-time-control');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -35,6 +37,8 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   createUnoBtn.disabled = busy;
   if (createC4Btn) createC4Btn.disabled = busy;
   if (createWdBtn) createWdBtn.disabled = busy;
+  if (createScBtn) createScBtn.disabled = busy;
+  if (scTimeControlSelect) scTimeControlSelect.disabled = busy;
   if (createPartyBtn) createPartyBtn.disabled = busy;
   joinBtn.disabled = busy;
   yourNameInput.disabled = busy;
@@ -48,6 +52,9 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   }
   if (createWdBtn) {
     setButtonLabel(createWdBtn, busy && activeBtn === createWdBtn ? activeLabel : 'Create Word Duel');
+  }
+  if (createScBtn) {
+    setButtonLabel(createScBtn, busy && activeBtn === createScBtn ? activeLabel : 'Create Speed Chess');
   }
   if (createPartyBtn) {
     setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
@@ -99,6 +106,11 @@ export function initHomePage() {
   if (createWdBtn) {
     createWdBtn.addEventListener('click', () => sendCreate('word-duel', createWdBtn));
   }
+  if (createScBtn) {
+    createScBtn.addEventListener('click', () => sendCreate('speed-chess', createScBtn, {
+      timeControl: scTimeControlSelect?.value || '3+0',
+    }));
+  }
   if (createPartyBtn) {
     createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 6 }));
   }
@@ -137,6 +149,9 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   }
   if (extraConfig.autoStart !== undefined) {
     payload.autoStart = extraConfig.autoStart;
+  }
+  if (extraConfig.timeControl) {
+    payload.config = { timeControl: extraConfig.timeControl };
   }
 
   const res = await emitWithAck('create-room', payload);

@@ -10,6 +10,7 @@ require('./modules/games/tic-tac-toe');
 require('./modules/games/uno');
 require('./modules/games/connect-4');
 require('./modules/games/word-duel');
+require('./modules/games/speed-chess');
 
 const { createSessionManager } = require('./modules/identity/session.service');
 const { createRoomManager } = require('./modules/rooms/room.manager');
