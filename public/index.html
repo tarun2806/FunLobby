@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="games/speed-chess/speed-chess.css" />
   <link rel="stylesheet" href="games/quiz-battle/quiz-battle.css" />
   <link rel="stylesheet" href="games/ludo/ludo.css" />
+  <link rel="stylesheet" href="games/draw-guess/draw-guess.css" />
 </head>
 <body>
 
@@ -142,7 +143,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">7 Live Arenas</span>
+          <span class="section-count">8 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -419,21 +420,52 @@
               </div>
             </div>
           </article>
+
+          <!-- Draw & Guess Card -->
+          <article class="game-card accent-cyan" data-game-id="draw-guess">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="24" y="14" width="132" height="72" rx="12" fill="#ffffff" stroke="#111827" stroke-width="2.5"/>
+                <path d="M40 64C54 34 72 34 86 58C98 76 116 32 138 40" stroke="#6366f1" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="138" cy="40" r="6" fill="#ec4899"/>
+              </svg>
+              <span class="badge-pill">Party</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Draw &amp; Guess</h3>
+                  <span class="badge-pill">~8 min</span>
+                </div>
+                <p class="game-card-desc">3–8 player live Pictionary with normalized canvas strokes, progressive hints, and close-guess alerts.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">3–8 Players</span>
+                  <span class="badge-pill">Live Canvas</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="dg-max-players">Max Players</label>
+                  <select id="dg-max-players">
+                    <option value="4">4 Players</option>
+                    <option value="6">6 Players</option>
+                    <option value="8" selected>8 Players</option>
+                  </select>
+                </div>
+                <button type="button" id="create-dg-btn" class="btn btn-primary create-game-btn" data-game-id="draw-guess">
+                  <span class="btn-label">Create Draw &amp; Guess</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
           <div class="section-header-row">
             <h2 class="section-heading">Expanding Arena · Coming Soon</h2>
-            <span class="section-count">4 Games on Roadmap</span>
+            <span class="section-count">3 Games on Roadmap</span>
           </div>
           <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Draw &amp; Guess</div>
-                <div class="coming-soon-meta">3–8 Players · Live Pictionary</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Battleship</div>
@@ -501,6 +533,7 @@
                 <button type="button" id="leader-game-sc" class="leader-game-btn">Speed Chess · 2p</button>
                 <button type="button" id="leader-game-qb" class="leader-game-btn">Quiz Battle · 2–8p</button>
                 <button type="button" id="leader-game-ludo" class="leader-game-btn">Ludo · 2–4p</button>
+                <button type="button" id="leader-game-dg" class="leader-game-btn">Draw &amp; Guess · 3–8p</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -1027,6 +1060,84 @@
             <span class="room-info">Room: <strong id="ludo-room-badge">------</strong></span>
             <button type="button" id="ludo-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
           </footer>
+        </aside>
+      </div>
+
+      <!-- ── DRAW & GUESS VIEW ── -->
+      <div id="dg-view" class="game-view dg-shell hidden">
+        <aside class="dg-panel" aria-label="Leaderboard">
+          <div class="dg-panel-title">Leaderboard</div>
+          <div id="dg-leaderboard" class="dg-leaderboard"></div>
+          <div class="sc-controls">
+            <button type="button" id="dg-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+          </div>
+          <footer class="game-footer">
+            <span class="room-info">Room: <strong id="dg-room-badge">------</strong></span>
+            <button type="button" id="dg-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </footer>
+        </aside>
+
+        <div class="dg-center">
+          <div class="dg-topbar">
+            <span class="badge-pill" id="dg-round-pill">Round 1/3</span>
+            <div id="dg-word-display" class="dg-word-display">_ _ _ _ _</div>
+            <span class="dg-timer-pill" id="dg-timer-pill">80s</span>
+          </div>
+
+          <div class="dg-canvas-stage">
+            <canvas id="dg-canvas" aria-label="Draw & Guess Canvas"></canvas>
+            <div id="dg-word-modal" class="dg-word-modal hidden">
+              <h2 id="dg-word-modal-title">Choose a word to draw</h2>
+              <div id="dg-word-choices" class="dg-word-choices"></div>
+            </div>
+            <div id="dg-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dg-result-title">
+              <div class="result-card glass-card">
+                <div class="result-emoji" id="dg-result-emoji" aria-hidden="true">🎨</div>
+                <h2 class="result-title" id="dg-result-title">Sketch Champion!</h2>
+                <p class="result-subtitle" id="dg-result-subtitle">Final Pictionary Standings</p>
+                <div id="dg-restart-actions" class="result-actions">
+                  <button type="button" id="dg-play-again-btn" class="btn btn-primary">
+                    <span class="btn-label">Play Again</span>
+                  </button>
+                  <button type="button" id="dg-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                  <button type="button" id="dg-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                  <button type="button" id="dg-leave-btn" class="btn btn-ghost">Leave</button>
+                </div>
+                <div id="dg-restart-waiting" class="restart-waiting hidden">
+                  <span>⌛ Waiting for players to agree…</span>
+                  <button id="dg-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+                </div>
+                <div id="dg-disconnect-actions" class="result-actions hidden">
+                  <button type="button" id="dg-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="dg-toolbar" class="dg-toolbar hidden">
+            <div id="dg-colors" class="dg-colors"></div>
+            <div class="dg-tools-actions">
+              <select id="dg-size-select" aria-label="Brush size">
+                <option value="4">Thin</option>
+                <option value="8" selected>Medium</option>
+                <option value="14">Thick</option>
+                <option value="22">Bold</option>
+              </select>
+              <button type="button" id="dg-undo-btn" class="btn btn-ghost-sm">Undo</button>
+              <button type="button" id="dg-clear-btn" class="btn btn-ghost-sm">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="dg-panel" aria-label="Guess Feed">
+          <div class="dg-panel-title">Guesses &amp; Events</div>
+          <div id="dg-feed" class="dg-feed" role="log" aria-live="polite"></div>
+          <div id="dg-close-toast" class="dg-close-toast hidden" role="status"></div>
+          <div id="dg-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+          <form id="dg-guess-form" class="dg-guess-form">
+            <input type="text" id="dg-guess-input" placeholder="Type your guess…" autocomplete="off" maxlength="64" />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
         </aside>
       </div>
 

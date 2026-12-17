@@ -71,5 +71,15 @@ module.exports = {
       description: '2-4 player classic Ludo with safe zones, stacked blocks, captures, and three-sixes rule.',
       accent: 'amber',
     },
+    'draw-guess': {
+      id: 'draw-guess',
+      name: 'Draw & Guess',
+      category: 'Party',
+      minPlayers: 3,
+      maxPlayers: 8,
+      defaultMaxPlayers: 8,
+      description: '3-8 player live Pictionary with normalized canvas strokes, progressive hints, and close-guess alerts.',
+      accent: 'cyan',
+    },
   },
 };

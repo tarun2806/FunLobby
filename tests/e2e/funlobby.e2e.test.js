@@ -546,3 +546,60 @@ test('Ludo E2E: 2 players create Ludo, roll dice, verify board & turn banner, an
     await ctx2.close();
   }
 });
+
+test('Draw & Guess E2E: 3 players create Draw & Guess, drawer picks word, guesser sees canvas & masked word, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+  const { page: p3, errors: e3 } = await openPlayerPage(ctx3);
+
+  try {
+    await p1.fill('#your-name', 'DrawerHost');
+    await p1.click('#create-dg-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    for (const [page, name] of [[p2, 'GuesserA'], [p3, 'GuesserB']]) {
+      await page.fill('#your-name', name);
+      await page.fill('#room-code-input', roomCode);
+      await page.click('#join-btn');
+      await page.waitForSelector('#lobby-screen.active');
+    }
+
+    await p1.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await p1.click('#start-game-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#dg-view:not(.hidden)'),
+      p2.waitForSelector('#dg-view:not(.hidden)'),
+      p3.waitForSelector('#dg-view:not(.hidden)'),
+    ]);
+
+    // Drawer sees 3 word choices and selects the first
+    await p1.waitForSelector('#dg-word-choices button');
+    await p1.locator('#dg-word-choices button').first().click();
+
+    await p1.waitForSelector('#dg-toolbar:not(.hidden)');
+    await p2.waitForFunction(() => document.getElementById('dg-word-display')?.textContent.includes('_'));
+
+    await p1.click('#dg-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+      p3.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+    assert.deepEqual(e3, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+    await ctx3.close();
+  }
+});

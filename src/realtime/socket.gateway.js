@@ -167,6 +167,61 @@ function createSocketGateway({
     room.quizBattleTimer = timer;
   }
 
+  function scheduleDrawGuessPhase(room) {
+    if (!room || room.gameId !== 'draw-guess' || !room.gameState) return;
+    if (room.drawGuessTimer) {
+      clearTimeout(room.drawGuessTimer);
+      room.drawGuessTimer = null;
+    }
+    const engine = gameRegistry.get('draw-guess');
+    if (!engine) return;
+
+    const gs = room.gameState;
+    const now = Date.now();
+    const totalDelay = Math.max(20, (gs.stateEndsAt || now) - now);
+    let nextWake = totalDelay;
+    let isHintWake = false;
+
+    if (gs.phase === 'DRAWING' && gs.hintsGiven < 2) {
+      const targetRem = gs.hintsGiven === 0 ? gs.durations.drawMs * 0.5 : gs.durations.drawMs * 0.25;
+      const hintDelay = Math.max(20, totalDelay - targetRem);
+      if (hintDelay < totalDelay) {
+        nextWake = hintDelay;
+        isHintWake = true;
+      }
+    }
+
+    const timer = setTimeout(() => {
+      if (room.roomStatus !== roomManager.ROOM_STATUS.PLAYING || room.gameId !== 'draw-guess') return;
+      if (!room.gameState || room.gameState.status === 'finished') return;
+
+      if (isHintWake && room.gameState.phase === 'DRAWING') {
+        if (engine.maybeTriggerProgressiveHint(room.gameState)) {
+          emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
+        }
+        scheduleDrawGuessPhase(room);
+        return;
+      }
+
+      engine.advancePhase(room.gameState);
+      if (room.gameState.status === 'finished') {
+        room.roomStatus = roomManager.ROOM_STATUS.FINISHED;
+        if (room.gameState.winnerPlayerId) {
+          room.scores.byPlayerId[room.gameState.winnerPlayerId] =
+            (room.scores.byPlayerId[room.gameState.winnerPlayerId] || 0) + 1;
+        }
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER);
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED);
+        return;
+      }
+
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
+      scheduleDrawGuessPhase(room);
+    }, nextWake);
+    if (typeof timer.unref === 'function') timer.unref();
+    room.drawGuessTimer = timer;
+  }
+
   function safeHandler(handlerName, fn) {
     return (rawPayload, maybeAck) => {
       const ack = typeof rawPayload === 'function' ? rawPayload : maybeAck;
@@ -214,6 +269,7 @@ function createSocketGateway({
       emitSnapshotsToRoom,
       scheduleWordDuelRound,
       scheduleQuizBattlePhase,
+      scheduleDrawGuessPhase,
       respond,
       safeHandler,
       reconnectGraceOverride,

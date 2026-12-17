@@ -18,6 +18,8 @@ const createQbBtn = $('create-qb-btn');
 const qbRoundsSelect = $('qb-rounds-select');
 const createLudoBtn = $('create-ludo-btn');
 const ludoMaxPlayersSelect = $('ludo-max-players');
+const createDgBtn = $('create-dg-btn');
+const dgMaxPlayersSelect = $('dg-max-players');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -124,6 +126,11 @@ export function initHomePage() {
   if (createLudoBtn) {
     createLudoBtn.addEventListener('click', () => sendCreate('ludo', createLudoBtn, {
       maxPlayers: Number(ludoMaxPlayersSelect?.value) || 4,
+    }));
+  }
+  if (createDgBtn) {
+    createDgBtn.addEventListener('click', () => sendCreate('draw-guess', createDgBtn, {
+      maxPlayers: Number(dgMaxPlayersSelect?.value) || 8,
     }));
   }
   if (createPartyBtn) {

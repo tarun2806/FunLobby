@@ -76,6 +76,14 @@ import {
   showLudoClosedOverlay,
   setLudoFeedback,
 } from '../games/ludo/ludo.ui.js';
+import {
+  initDgUI,
+  showDgView,
+  renderDg,
+  syncDgRestartOverlay,
+  showDgClosedOverlay,
+  setDgFeedback,
+} from '../games/draw-guess/draw-guess.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -176,6 +184,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showScView(false);
     showQbView(false);
     showLudoView(false);
+    showDgView(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -237,9 +246,21 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showWdView(false);
     showScView(false);
     showQbView(false);
+    showDgView(false);
     showLudoView(true);
     if (isRestart) stopConfetti();
     renderLudo();
+  } else if (State.gameId === 'draw-guess') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showQbView(false);
+    showLudoView(false);
+    showDgView(true);
+    if (isRestart) stopConfetti();
+    renderDg();
   } else {
     showUnoView(false);
     showC4View(false);
@@ -247,6 +268,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showScView(false);
     showQbView(false);
     showLudoView(false);
+    showDgView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -305,6 +327,7 @@ initWdUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initScUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initQbUI({ onLeaveRoom: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initLudoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initDgUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -406,6 +429,11 @@ socket.on('game-update', (payload) => {
     renderLudo();
     return;
   }
+  if (State.gameId === 'draw-guess') {
+    State.gameState = payload.gameState || State.gameState;
+    renderDg();
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -449,6 +477,11 @@ socket.on('game-over', (payload) => {
     renderLudo();
     return;
   }
+  if (State.gameId === 'draw-guess') {
+    State.gameState = payload.gameState || State.gameState;
+    renderDg();
+    return;
+  }
 
   State.board = payload.board;
   State.winCells = payload.winCells || [];
@@ -485,6 +518,7 @@ socket.on('restart-requested', ({ fromName }) => {
   else if (State.gameId === 'speed-chess') syncScRestartOverlay();
   else if (State.gameId === 'quiz-battle') syncQbRestartOverlay();
   else if (State.gameId === 'ludo') syncLudoRestartOverlay();
+  else if (State.gameId === 'draw-guess') syncDgRestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -500,6 +534,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   else if (State.gameId === 'speed-chess') syncScRestartOverlay(msg);
   else if (State.gameId === 'quiz-battle') syncQbRestartOverlay(msg);
   else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
+  else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -515,6 +550,7 @@ socket.on('restart-rejected', ({ byName }) => {
   else if (State.gameId === 'speed-chess') syncScRestartOverlay(msg);
   else if (State.gameId === 'quiz-battle') syncQbRestartOverlay(msg);
   else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
+  else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -525,6 +561,7 @@ socket.on('restart-error', ({ message }) => {
   else if (State.gameId === 'speed-chess') setScFeedback(message, true);
   else if (State.gameId === 'quiz-battle') setQbFeedback(message, true);
   else if (State.gameId === 'ludo') setLudoFeedback(message, true);
+  else if (State.gameId === 'draw-guess') setDgFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -564,5 +601,6 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   else if (State.gameId === 'speed-chess') showScClosedOverlay(title, msg);
   else if (State.gameId === 'quiz-battle') showQbClosedOverlay(title, msg);
   else if (State.gameId === 'ludo') showLudoClosedOverlay(title, msg);
+  else if (State.gameId === 'draw-guess') showDgClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });

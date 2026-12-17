@@ -48,6 +48,12 @@ function registerGameHandlers({ socket, io, ctx }) {
       }
     }
 
+    if (room.gameId === 'draw-guess' && room.gameState && gameStatus !== 'finished') {
+      if (moveResult.phaseChanged && typeof ctx.scheduleDrawGuessPhase === 'function') {
+        ctx.scheduleDrawGuessPhase(room);
+      }
+    }
+
     if (gameStatus === 'finished') {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED, () => ({ lastMove }));
@@ -93,6 +99,9 @@ function registerGameHandlers({ socket, io, ctx }) {
       }
       if (typeof ctx.scheduleQuizBattlePhase === 'function') {
         ctx.scheduleQuizBattlePhase(room);
+      }
+      if (typeof ctx.scheduleDrawGuessPhase === 'function') {
+        ctx.scheduleDrawGuessPhase(room);
       }
       logger.info(`Room ${room.code} (${room.gameId}) restarted`);
     } else {

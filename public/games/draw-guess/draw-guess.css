@@ -1,0 +1,239 @@
+/* ── DRAW & GUESS ARENA ── */
+.dg-shell {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 290px;
+  gap: 16px;
+  align-items: start;
+}
+
+.dg-panel {
+  background: rgba(13, 18, 38, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dg-panel-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  font-weight: 800;
+}
+
+.dg-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dg-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(5, 8, 20, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-player-row.guessed {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.dg-player-row.drawer {
+  border-color: rgba(99, 102, 241, 0.6);
+}
+
+.dg-center {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dg-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(13, 18, 38, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  flex-wrap: wrap;
+}
+
+.dg-word-display {
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+  letter-spacing: 0.25em;
+  color: #f8fafc;
+  text-align: center;
+  flex: 1;
+}
+
+.dg-timer-pill {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  color: #e0e7ff;
+}
+
+.dg-timer-pill.urgent {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(245, 158, 11, 0.6);
+  color: #fde68a;
+}
+
+.dg-canvas-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 2px solid #111827;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.48);
+}
+
+#dg-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.dg-word-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 20, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  z-index: 6;
+  text-align: center;
+}
+
+.dg-word-choices {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(13, 18, 38, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  flex-wrap: wrap;
+}
+
+.dg-colors {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dg-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease;
+}
+
+.dg-swatch.active {
+  transform: scale(1.2);
+  border-color: #22d3ee;
+}
+
+.dg-tools-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dg-feed {
+  height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(5, 8, 20, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.84rem;
+}
+
+.dg-feed-item.correct {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.dg-feed-item.reveal {
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.dg-feed-item.system {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.dg-guess-form {
+  display: flex;
+  gap: 8px;
+}
+
+.dg-guess-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dg-close-toast {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fde68a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (max-width: 1020px) {
+  .dg-shell {
+    grid-template-columns: 1fr;
+    max-width: 680px;
+  }
+  .dg-feed {
+    height: 180px;
+  }
+}
