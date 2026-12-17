@@ -3,25 +3,36 @@ const { CLIENT_EVENTS, SERVER_EVENTS } = require('../socket.events');
 
 function createVoiceRegistry() {
   const rooms = new Map(); // roomCode -> Map<playerId, { playerId, name, muted, deafened }>
+  const socketIndex = new Map(); // socketId -> { roomCode, playerId }
 
   function getRoomMap(roomCode) {
     if (!rooms.has(roomCode)) rooms.set(roomCode, new Map());
     return rooms.get(roomCode);
   }
 
-  function join(roomCode, peer) {
+  function join(roomCode, peer, socketId) {
     const map = getRoomMap(roomCode);
     const existing = Array.from(map.values()).filter(p => p.playerId !== peer.playerId);
     map.set(peer.playerId, peer);
+    if (socketId) socketIndex.set(socketId, { roomCode, playerId: peer.playerId });
     return existing;
   }
 
-  function leave(roomCode, playerId) {
+  function leave(roomCode, playerId, socketId) {
+    if (socketId) socketIndex.delete(socketId);
     const map = rooms.get(roomCode);
     if (!map) return false;
     const removed = map.delete(playerId);
     if (map.size === 0) rooms.delete(roomCode);
     return removed;
+  }
+
+  function leaveBySocket(socketId) {
+    const meta = socketIndex.get(socketId);
+    if (!meta) return null;
+    socketIndex.delete(socketId);
+    const removed = leave(meta.roomCode, meta.playerId);
+    return removed ? meta : null;
   }
 
   function updateState(roomCode, playerId, patch) {
@@ -33,11 +44,11 @@ function createVoiceRegistry() {
     return peer;
   }
 
-  return { join, leave, updateState };
+  return { join, leave, leaveBySocket, updateState };
 }
 
 function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
-  const { sessionManager, roomManager, respond, safeHandler, emitError } = ctx;
+  const { config, sessionManager, roomManager, respond, safeHandler, emitError } = ctx;
 
   function getActiveMembership() {
     const session = sessionManager.getSessionBySocket(socket.id);
@@ -64,7 +75,7 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
       deafened: Boolean(payload.deafened),
     };
 
-    const existingPeers = voiceRegistry.join(room.code, peer);
+    const existingPeers = voiceRegistry.join(room.code, peer, socket.id);
     socket.emit(SERVER_EVENTS.VOICE_PEERS, {
       roomCode: room.code,
       peers: existingPeers,
@@ -74,7 +85,11 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
       peer,
     });
 
-    respond(ack, { ok: true, peers: existingPeers });
+    respond(ack, {
+      ok: true,
+      peers: existingPeers,
+      iceServers: config?.voiceIceServers || [],
+    });
   }
 
   function handleVoiceLeave(payload, ack) {
@@ -84,7 +99,7 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
       return;
     }
 
-    const removed = voiceRegistry.leave(session.activeRoomCode, session.playerId);
+    const removed = voiceRegistry.leave(session.activeRoomCode, session.playerId, socket.id);
     if (removed) {
       socket.to(session.activeRoomCode).emit(SERVER_EVENTS.VOICE_PEER_LEFT, {
         roomCode: session.activeRoomCode,
@@ -147,16 +162,12 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
   }
 
   function cleanupOnLeaveOrDisconnect() {
-    const session = sessionManager.getSessionBySocket(socket.id);
-    if (!session?.activeRoomCode) return;
-    const roomCode = session.activeRoomCode;
-    const removed = voiceRegistry.leave(roomCode, session.playerId);
-    if (removed) {
-      socket.to(roomCode).emit(SERVER_EVENTS.VOICE_PEER_LEFT, {
-        roomCode,
-        playerId: session.playerId,
-      });
-    }
+    const left = voiceRegistry.leaveBySocket(socket.id);
+    if (!left) return;
+    socket.to(left.roomCode).emit(SERVER_EVENTS.VOICE_PEER_LEFT, {
+      roomCode: left.roomCode,
+      playerId: left.playerId,
+    });
   }
 
   socket.on(CLIENT_EVENTS.VOICE_JOIN, safeHandler(CLIENT_EVENTS.VOICE_JOIN, { socket, run: handleVoiceJoin }));

@@ -272,3 +272,28 @@ test('18. party lobby leader can switch game and send ready-check to seated play
   assert.equal(check.room.players[1].ready, false);
   roomManager.clearAll();
 });
+
+test('19. returnToLobby re-arms waiting room TTL expiration timer', async () => {
+  const { roomManager, sessionManager } = setup({ waitingRoomTtlMs: 80 });
+  let expiredCode = null;
+  const s1 = newPlayer(sessionManager, 'Host');
+  const s2 = newPlayer(sessionManager, 'Guest');
+
+  const created = roomManager.createRoom({
+    playerId: s1.playerId,
+    playerName: 'Host',
+    gameId: 'tic-tac-toe',
+    onExpire(r) { expiredCode = r.code; },
+  });
+  roomManager.joinRoom({ roomCode: created.room.code, playerId: s2.playerId, playerName: 'Guest' });
+  assert.equal(created.room.roomStatus, ROOM_STATUS.PLAYING);
+
+  const ret = roomManager.returnToLobby({ roomCode: created.room.code, playerId: s1.playerId });
+  assert.equal(ret.ok, true);
+  assert.equal(ret.room.roomStatus, ROOM_STATUS.READY);
+
+  await new Promise(resolve => setTimeout(resolve, 130));
+  assert.equal(expiredCode, created.room.code);
+  assert.equal(roomManager.getRoom(created.room.code), null);
+  roomManager.clearAll();
+});

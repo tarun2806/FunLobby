@@ -55,6 +55,26 @@ function createRoomManager({
     return room;
   }
 
+  function scheduleWaitingRoomExpiry(room, onExpire) {
+    if (room.expireTimer) {
+      clearTimeout(room.expireTimer);
+      room.expireTimer = null;
+    }
+    const expireTimer = setTimeout(() => {
+      const current = roomRepository.get(room.code);
+      if (!current || current.instanceId !== room.instanceId ||
+          (current.roomStatus !== ROOM_STATUS.WAITING && current.roomStatus !== ROOM_STATUS.READY)) {
+        return;
+      }
+      cleanupRoom(current);
+      if (typeof onExpire === 'function') {
+        onExpire(current);
+      }
+    }, waitingRoomTtlMs);
+    if (typeof expireTimer.unref === 'function') expireTimer.unref();
+    room.expireTimer = expireTimer;
+  }
+
   function createRoom({ playerId, playerName, gameId = 'tic-tac-toe', config = {}, onExpire } = {}) {
     const engine = gameRegistry.get(gameId);
     if (!engine) {
@@ -123,21 +143,10 @@ function createRoomManager({
       createdAt: now,
       lastActivity: now,
       expireTimer: null,
+      onExpire,
     };
 
-    const expireTimer = setTimeout(() => {
-      const current = roomRepository.get(code);
-      if (!current || current.instanceId !== instanceId ||
-          (current.roomStatus !== ROOM_STATUS.WAITING && current.roomStatus !== ROOM_STATUS.READY)) {
-        return;
-      }
-      cleanupRoom(current);
-      if (typeof onExpire === 'function') {
-        onExpire(current);
-      }
-    }, waitingRoomTtlMs);
-    if (typeof expireTimer.unref === 'function') expireTimer.unref();
-    room.expireTimer = expireTimer;
+    scheduleWaitingRoomExpiry(room, onExpire);
 
     roomRepository.set(code, room);
     sessionManager.setActiveRoom(playerId, code);
@@ -659,6 +668,7 @@ function createRoomManager({
       p.ready = true;
     });
     syncLobbyStatus(room);
+    scheduleWaitingRoomExpiry(room, room.onExpire);
 
     return { ok: true, room };
   }

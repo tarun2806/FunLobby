@@ -25,8 +25,11 @@ let vadTimer = null;
 let inVoice = false;
 let isMuted = false;
 let isDeafened = false;
+let wasInVoiceBeforeDisconnect = false;
+let serverIceServers = null;
 
 function getIceServers() {
+  if (Array.isArray(serverIceServers) && serverIceServers.length) return serverIceServers;
   const custom = window.__FUNLOBBY_CONFIG__?.iceServers;
   return Array.isArray(custom) && custom.length ? custom : DEFAULT_ICE_SERVERS;
 }
@@ -261,6 +264,9 @@ export async function joinVoice() {
     return;
   }
 
+  if (Array.isArray(res.iceServers) && res.iceServers.length) {
+    serverIceServers = res.iceServers;
+  }
   renderVoiceHud();
 }
 
@@ -375,7 +381,15 @@ export function initVoiceService() {
 
   socket.on('disconnect', () => {
     if (inVoice) {
+      wasInVoiceBeforeDisconnect = true;
       leaveVoice({ silent: true });
+    }
+  });
+
+  socket.on('session-recovered', () => {
+    if (wasInVoiceBeforeDisconnect) {
+      wasInVoiceBeforeDisconnect = false;
+      joinVoice();
     }
   });
 }

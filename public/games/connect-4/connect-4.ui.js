@@ -327,6 +327,24 @@ export function initC4UI({ onLeave, onReturnToLobby = () => {} }) {
     resultLobbyBtn.addEventListener('click', () => returnToLobbyCallback(resultLobbyBtn));
   }
 
+  boardEl.addEventListener('keydown', (e) => {
+    const target = e.target.closest('.c4-cell');
+    if (!target) return;
+    const row = Number(target.dataset.row);
+    const col = Number(target.dataset.col);
+    let nextRow = row;
+    let nextCol = col;
+    if (e.key === 'ArrowRight') nextCol = (col + 1) % COLS;
+    else if (e.key === 'ArrowLeft') nextCol = (col + COLS - 1) % COLS;
+    else if (e.key === 'ArrowDown') nextRow = (row + 1) % ROWS;
+    else if (e.key === 'ArrowUp') nextRow = (row + ROWS - 1) % ROWS;
+    else return;
+    e.preventDefault();
+    hoveredCol = nextCol;
+    updateHoverPreview();
+    boardEl.querySelector(`.c4-cell[data-row="${nextRow}"][data-col="${nextCol}"]`)?.focus();
+  });
+
   playAgainBtn.addEventListener('click', async () => {
     if (State.iAskedRestart || !socket.connected) return;
     playAgainBtn.disabled = true;

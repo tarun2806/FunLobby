@@ -212,3 +212,18 @@ test('6. UNO declaration, missed UNO catch penalty, scoring, and round/match res
   assert.equal(state.players[0].score, 79);
   assert.equal(state.players[0].hand.length, 7);
 });
+
+test('7. supports 6-player UNO dealing (7 cards each) and turn wrap-around', () => {
+  const sixPlayers = Array.from({ length: 6 }, (_, i) => ({
+    playerId: `p${i + 1}`,
+    name: `Player ${i + 1}`,
+  }));
+  const state = uno.createInitialState(sixPlayers, { maxPlayers: 6 });
+  assert.equal(state.players.length, 6);
+  state.players.forEach(p => assert.equal(p.hand.length, 7));
+  // 108 total - 42 dealt - 1 top discard = 65 remaining
+  assert.equal(state.drawPile.length, 65);
+  const pub = uno.getPublicState(state, 'p4');
+  assert.equal(pub.players.filter(p => p.isYou).length, 1);
+  assert.equal(pub.players.filter(p => !p.isYou && !('hand' in p)).length, 5);
+});

@@ -32,6 +32,17 @@ function loadConfig(env = process.env) {
   const publicSocketUrl = env.PUBLIC_SOCKET_URL ? String(env.PUBLIC_SOCKET_URL).trim() : '';
   const logLevel = env.LOG_LEVEL || (nodeEnv === 'test' ? 'warn' : 'info');
 
+  const voiceIceServers = [
+    { urls: env.STUN_URL ? String(env.STUN_URL).trim() : 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ];
+  if (env.TURN_URL && String(env.TURN_URL).trim()) {
+    const turnEntry = { urls: String(env.TURN_URL).trim() };
+    if (env.TURN_USERNAME) turnEntry.username = String(env.TURN_USERNAME).trim();
+    if (env.TURN_CREDENTIAL) turnEntry.credential = String(env.TURN_CREDENTIAL).trim();
+    voiceIceServers.push(turnEntry);
+  }
+
   if (nodeEnv === 'production' && allowedOrigins.includes('*')) {
     throw new Error('ALLOWED_ORIGINS must not contain "*" in production.');
   }
@@ -55,6 +66,7 @@ function loadConfig(env = process.env) {
     trustProxy,
     publicSocketUrl,
     logLevel,
+    voiceIceServers,
   };
 }
 

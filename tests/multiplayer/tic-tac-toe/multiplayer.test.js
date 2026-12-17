@@ -306,6 +306,15 @@ test('18. WebRTC voice signaling relays join, offer, mute state, and leave stric
     await emitAck(s2, 'voice-leave', {});
     const leftEvt = await leftPromise;
     assert.equal(leftEvt.playerId, joined.playerId);
+
+    // Abrupt disconnect while in voice also emits voice-peer-left
+    const s3 = await connect();
+    const s3Joined = await emitAck(s3, 'join-room', { roomCode: created.roomCode, playerName: 'Carol' });
+    await emitAck(s3, 'voice-join', { muted: false, deafened: false });
+    const discLeftPromise = waitFor(s1, 'voice-peer-left');
+    s3.disconnect();
+    const discLeftEvt = await discLeftPromise;
+    assert.equal(discLeftEvt.playerId, s3Joined.playerId);
   } finally {
     closeAll(s1, s2);
   }
