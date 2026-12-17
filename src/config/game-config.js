@@ -81,5 +81,15 @@ module.exports = {
       description: '3-8 player live Pictionary with normalized canvas strokes, progressive hints, and close-guess alerts.',
       accent: 'cyan',
     },
+    werewolf: {
+      id: 'werewolf',
+      name: 'Werewolf / Mafia',
+      category: 'Social Deduction',
+      minPlayers: 5,
+      maxPlayers: 12,
+      defaultMaxPlayers: 12,
+      description: '5-12 player hidden-role deduction with Night Priority Queue, Seer, Doctor, Witch, Hunter, and Jester.',
+      accent: 'red',
+    },
   },
 };

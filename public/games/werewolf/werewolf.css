@@ -1,0 +1,179 @@
+/* ── WEREWOLF / MAFIA ARENA ── */
+.ww-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ww-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-bottom: 3px solid #4f46e5;
+  flex-wrap: wrap;
+}
+
+.ww-banner.day-mode {
+  border-bottom-color: #d97706;
+}
+
+.ww-phase-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f3f4f6;
+}
+
+.ww-alive-meta {
+  font-size: 0.85rem;
+  color: #9ca3af;
+}
+
+.ww-timer {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #f3f4f6;
+}
+
+.ww-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 16px;
+  align-items: start;
+}
+
+.ww-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.ww-player-card {
+  position: relative;
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: #161b22;
+  border: 2px solid #30363d;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.ww-player-card:hover:not(.dead) {
+  transform: translateY(-2px);
+  border-color: #6366f1;
+}
+
+.ww-player-card.selected {
+  border-color: #d97706;
+  background: #262018;
+}
+
+.ww-player-card.dead {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: default;
+}
+
+.ww-player-card.dead .ww-player-name {
+  text-decoration: line-through;
+}
+
+.ww-player-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #f3f4f6;
+}
+
+.ww-role-tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #21262d;
+  color: #9ca3af;
+}
+
+.ww-role-tag.TOWN { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.ww-role-tag.MAFIA { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.ww-role-tag.NEUTRAL { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+
+.ww-vote-pill {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #d97706;
+  color: #0d1117;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ww-sidebar {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ww-secret-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: #21262d;
+  border: 1px dashed #64748b;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ww-log-box,
+.ww-chat-box {
+  height: 150px;
+  overflow-y: auto;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.84rem;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ww-wolf-msg {
+  color: #f87171;
+}
+
+.ww-action-drawer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #21262d;
+  border: 1px solid #30363d;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .ww-main-grid {
+    grid-template-columns: 1fr;
+  }
+}

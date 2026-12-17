@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="games/quiz-battle/quiz-battle.css" />
   <link rel="stylesheet" href="games/ludo/ludo.css" />
   <link rel="stylesheet" href="games/draw-guess/draw-guess.css" />
+  <link rel="stylesheet" href="games/werewolf/werewolf.css" />
 </head>
 <body>
 
@@ -143,7 +144,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">8 Live Arenas</span>
+          <span class="section-count">9 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -458,25 +459,57 @@
               </div>
             </div>
           </article>
+
+          <!-- Werewolf / Mafia Card -->
+          <article class="game-card accent-red" data-game-id="werewolf">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <circle cx="90" cy="50" r="34" fill="#1e1b4b" stroke="#f87171" stroke-width="2.5"/>
+                <circle cx="102" cy="36" r="14" fill="#fde68a"/>
+                <path d="M68 68L78 48L90 60L102 48L112 68Z" fill="#ef4444"/>
+              </svg>
+              <span class="badge-pill">Social Deduction</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Werewolf / Mafia</h3>
+                  <span class="badge-pill">~15 min</span>
+                </div>
+                <p class="game-card-desc">5–12 player hidden-role deduction with Night Priority Queue, Seer, Doctor, Witch, Hunter, and Jester.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">5–12 Players</span>
+                  <span class="badge-pill">Hidden Roles</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="ww-max-players">Max Players</label>
+                  <select id="ww-max-players">
+                    <option value="6">6 Players</option>
+                    <option value="8">8 Players</option>
+                    <option value="10">10 Players</option>
+                    <option value="12" selected>12 Players</option>
+                  </select>
+                </div>
+                <button type="button" id="create-ww-btn" class="btn btn-primary create-game-btn" data-game-id="werewolf">
+                  <span class="btn-label">Create Werewolf Room</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
           <div class="section-header-row">
             <h2 class="section-heading">Expanding Arena · Coming Soon</h2>
-            <span class="section-count">3 Games on Roadmap</span>
+            <span class="section-count">2 Games on Roadmap</span>
           </div>
           <div class="coming-soon-grid">
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Battleship</div>
                 <div class="coming-soon-meta">2 Players · Secret Fleet Grid</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Werewolf / Mafia</div>
-                <div class="coming-soon-meta">5–12 Players · Hidden Roles</div>
               </div>
               <span class="badge-pill">Soon</span>
             </div>
@@ -534,6 +567,7 @@
                 <button type="button" id="leader-game-qb" class="leader-game-btn">Quiz Battle · 2–8p</button>
                 <button type="button" id="leader-game-ludo" class="leader-game-btn">Ludo · 2–4p</button>
                 <button type="button" id="leader-game-dg" class="leader-game-btn">Draw &amp; Guess · 3–8p</button>
+                <button type="button" id="leader-game-ww" class="leader-game-btn">Werewolf · 5–12p</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -1139,6 +1173,72 @@
             <button type="submit" class="btn btn-primary">Send</button>
           </form>
         </aside>
+      </div>
+
+      <!-- ── WEREWOLF / MAFIA VIEW ── -->
+      <div id="ww-view" class="game-view ww-shell hidden">
+        <header id="ww-banner" class="ww-banner">
+          <div>
+            <div id="ww-phase-title" class="ww-phase-title">NIGHT · DAY 1</div>
+            <div id="ww-alive-meta" class="ww-alive-meta">5 / 5 Players Alive</div>
+          </div>
+          <div id="ww-timer" class="ww-timer">00:35</div>
+        </header>
+
+        <div id="ww-seer-banner" class="dg-close-toast hidden" role="status"></div>
+
+        <div class="ww-main-grid">
+          <div id="ww-players-grid" class="ww-players-grid"></div>
+
+          <aside class="ww-sidebar">
+            <div id="ww-role-card" class="ww-secret-card" title="Hold to reveal your role">
+              <div style="font-size: 0.72rem; color: #9ca3af; font-weight: 700;">HOLD TO REVEAL SECRET ROLE</div>
+              <div id="ww-role-text" style="font-weight: 800; margin-top: 4px;">••••••••</div>
+            </div>
+            <div id="ww-event-log" class="ww-log-box"></div>
+            <div id="ww-chat-log" class="ww-chat-box"></div>
+            <form id="ww-chat-form" class="dg-guess-form">
+              <input type="text" id="ww-chat-input" placeholder="Discuss or scheme…" autocomplete="off" maxlength="140" />
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+            <div id="ww-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+            <footer class="game-footer">
+              <span class="room-info">Room: <strong id="ww-room-badge">------</strong></span>
+              <div>
+                <button type="button" id="ww-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+                <button type="button" id="ww-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+              </div>
+            </footer>
+          </aside>
+        </div>
+
+        <footer class="ww-action-drawer">
+          <div id="ww-action-prompt">Select a target and confirm your action.</div>
+          <div id="ww-action-buttons" style="display: flex; gap: 8px;"></div>
+        </footer>
+
+        <div id="ww-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ww-result-title">
+          <div class="result-card glass-card">
+            <div class="result-emoji" id="ww-result-emoji" aria-hidden="true">🐺</div>
+            <h2 class="result-title" id="ww-result-title">Village Wins!</h2>
+            <p class="result-subtitle" id="ww-result-subtitle">All Werewolves eliminated.</p>
+            <div id="ww-restart-actions" class="result-actions">
+              <button type="button" id="ww-play-again-btn" class="btn btn-primary">
+                <span class="btn-label">Play Again</span>
+              </button>
+              <button type="button" id="ww-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+              <button type="button" id="ww-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+              <button type="button" id="ww-leave-btn" class="btn btn-ghost">Leave</button>
+            </div>
+            <div id="ww-restart-waiting" class="restart-waiting hidden">
+              <span>⌛ Waiting for players to agree…</span>
+              <button id="ww-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+            </div>
+            <div id="ww-disconnect-actions" class="result-actions hidden">
+              <button type="button" id="ww-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+            </div>
+          </div>
+        </div>
       </div>
 
     </section>

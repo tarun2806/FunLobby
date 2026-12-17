@@ -53,6 +53,11 @@ function registerGameHandlers({ socket, io, ctx }) {
         ctx.scheduleDrawGuessPhase(room);
       }
     }
+    if (room.gameId === 'werewolf' && room.gameState && gameStatus !== 'finished') {
+      if (moveResult.phaseChanged && typeof ctx.scheduleWerewolfPhase === 'function') {
+        ctx.scheduleWerewolfPhase(room);
+      }
+    }
 
     if (gameStatus === 'finished') {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
@@ -102,6 +107,9 @@ function registerGameHandlers({ socket, io, ctx }) {
       }
       if (typeof ctx.scheduleDrawGuessPhase === 'function') {
         ctx.scheduleDrawGuessPhase(room);
+      }
+      if (typeof ctx.scheduleWerewolfPhase === 'function') {
+        ctx.scheduleWerewolfPhase(room);
       }
       logger.info(`Room ${room.code} (${room.gameId}) restarted`);
     } else {

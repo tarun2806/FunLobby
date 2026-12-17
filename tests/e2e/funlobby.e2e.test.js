@@ -603,3 +603,50 @@ test('Draw & Guess E2E: 3 players create Draw & Guess, drawer picks word, guesse
     await ctx3.close();
   }
 });
+
+test('Werewolf E2E: 5 players create Werewolf room, start Night 1, verify player grid, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const contexts = await Promise.all([
+    browser.newContext({ viewport: { width: 1280, height: 800 } }),
+    browser.newContext({ viewport: { width: 390, height: 844 } }),
+    browser.newContext({ viewport: { width: 390, height: 844 } }),
+    browser.newContext({ viewport: { width: 390, height: 844 } }),
+    browser.newContext({ viewport: { width: 390, height: 844 } }),
+  ]);
+  const opened = await Promise.all(contexts.map(c => openPlayerPage(c)));
+  const [p1, p2, p3, p4, p5] = opened.map(o => o.page);
+
+  try {
+    await p1.fill('#your-name', 'HostAlpha');
+    await p1.click('#create-ww-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    for (const [page, name] of [[p2, 'P2'], [p3, 'P3'], [p4, 'P4'], [p5, 'P5']]) {
+      await page.fill('#your-name', name);
+      await page.fill('#room-code-input', roomCode);
+      await page.click('#join-btn');
+      await page.waitForSelector('#lobby-screen.active');
+    }
+
+    await p1.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await p1.click('#start-game-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#ww-view:not(.hidden)'),
+      p2.waitForSelector('#ww-view:not(.hidden)'),
+    ]);
+    assert.equal(await p1.locator('#ww-players-grid .ww-player-card').count(), 5);
+
+    await p1.click('#ww-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    for (const o of opened) assert.deepEqual(o.errors, []);
+  } finally {
+    await Promise.all(contexts.map(c => c.close()));
+  }
+});

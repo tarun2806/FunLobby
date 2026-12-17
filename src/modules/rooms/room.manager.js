@@ -106,14 +106,14 @@ function createRoomManager({
       if (!cfgResult.ok) return cfgResult;
       validatedConfig = cfgResult.config || {};
     } else if (isNeutralParty && config?.maxPlayers !== undefined) {
-      if (!Number.isInteger(config.maxPlayers) || config.maxPlayers < 2 || config.maxPlayers > 8) {
-        return { ok: false, code: 'INVALID_CONFIG', message: 'Party rooms support 2 to 8 players.' };
+      if (!Number.isInteger(config.maxPlayers) || config.maxPlayers < 2 || config.maxPlayers > 12) {
+        return { ok: false, code: 'INVALID_CONFIG', message: 'Party rooms support 2 to 12 players.' };
       }
       validatedConfig = { maxPlayers: config.maxPlayers };
     }
 
     const minPlayers = engine ? engine.metadata.minPlayers : 2;
-    const maxPlayers = validatedConfig.maxPlayers ?? (engine ? engine.metadata.maxPlayers : 8);
+    const maxPlayers = validatedConfig.maxPlayers ?? (engine ? engine.metadata.maxPlayers : 12);
     const autoStart = config?.autoStart !== undefined
       ? config.autoStart
       : (engine ? minPlayers === maxPlayers : false);
