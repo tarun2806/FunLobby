@@ -250,11 +250,11 @@ test('17. HTTP APIs (/health, /api/games, /api/rooms/:code), security headers, a
     assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
     const healthJson = await healthRes.json();
     assert.equal(healthJson.ok, true);
-    assert.deepEqual(healthJson.games.sort(), ['connect-4', 'tic-tac-toe', 'uno']);
+    assert.deepEqual(healthJson.games.sort(), ['connect-4', 'tic-tac-toe', 'uno', 'word-duel']);
 
     const gamesRes = await fetch(`${url}/api/games`);
     const gamesJson = await gamesRes.json();
-    assert.equal(gamesJson.games.length, 3);
+    assert.equal(gamesJson.games.length, 4);
 
     const roomCheck = await fetch(`${url}/api/rooms/${created.roomCode}`);
     const roomJson = await roomCheck.json();

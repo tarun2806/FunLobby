@@ -93,6 +93,47 @@ function createSocketGateway({
     }
   }
 
+  function scheduleWordDuelRound(room) {
+    if (!room || room.gameId !== 'word-duel' || !room.gameState) return;
+    if (room.wordDuelTimer) {
+      clearTimeout(room.wordDuelTimer);
+      room.wordDuelTimer = null;
+    }
+    const engine = gameRegistry.get('word-duel');
+    if (!engine) return;
+
+    const delay = Math.max(50, (room.gameState.roundEndsAt || Date.now()) - Date.now());
+    const timer = setTimeout(() => {
+      if (room.roomStatus !== roomManager.ROOM_STATUS.PLAYING || room.gameId !== 'word-duel') return;
+      if (!room.gameState || room.gameState.phase !== 'active-round') return;
+
+      engine.resolveRound(room.gameState);
+      if (room.gameState.status === 'finished') {
+        room.roomStatus = roomManager.ROOM_STATUS.FINISHED;
+        if (room.gameState.winnerPlayerId) {
+          room.scores.byPlayerId[room.gameState.winnerPlayerId] =
+            (room.scores.byPlayerId[room.gameState.winnerPlayerId] || 0) + 1;
+        }
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER);
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED);
+        return;
+      }
+
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
+      const revealTimer = setTimeout(() => {
+        if (room.roomStatus !== roomManager.ROOM_STATUS.PLAYING || room.gameId !== 'word-duel') return;
+        if (!room.gameState || room.gameState.phase !== 'round-results') return;
+        engine.startNextRound(room.gameState);
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
+        scheduleWordDuelRound(room);
+      }, room.gameState.revealDurationMs || 7000);
+      if (typeof revealTimer.unref === 'function') revealTimer.unref();
+      room.wordDuelTimer = revealTimer;
+    }, delay);
+    if (typeof timer.unref === 'function') timer.unref();
+    room.wordDuelTimer = timer;
+  }
+
   function safeHandler(handlerName, fn) {
     return (rawPayload, maybeAck) => {
       const ack = typeof rawPayload === 'function' ? rawPayload : maybeAck;
@@ -138,6 +179,7 @@ function createSocketGateway({
       checkIpRateLimit,
       emitError,
       emitSnapshotsToRoom,
+      scheduleWordDuelRound,
       respond,
       safeHandler,
       reconnectGraceOverride,

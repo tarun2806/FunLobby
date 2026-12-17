@@ -75,6 +75,9 @@ function registerGameHandlers({ socket, io, ctx }) {
         }
       }
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_RESTARTED);
+      if (typeof ctx.scheduleWordDuelRound === 'function') {
+        ctx.scheduleWordDuelRound(room);
+      }
       logger.info(`Room ${room.code} (${room.gameId}) restarted`);
     } else {
       for (const other of room.players) {

@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="games/tic-tac-toe/tic-tac-toe.css" />
   <link rel="stylesheet" href="games/uno/uno.css" />
   <link rel="stylesheet" href="games/connect-4/connect-4.css" />
+  <link rel="stylesheet" href="games/word-duel/word-duel.css" />
 </head>
 <body>
 
@@ -138,7 +139,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">3 Live Arenas</span>
+          <span class="section-count">4 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -256,6 +257,42 @@
               </div>
             </div>
           </article>
+
+          <!-- Word Duel Card -->
+          <article class="game-card accent-emerald" data-game-id="word-duel">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="24" y="14" width="36" height="36" rx="8" fill="#f8fafc"/>
+                <text x="42" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">W</text>
+                <rect x="66" y="14" width="36" height="36" rx="8" fill="#38bdf8"/>
+                <text x="84" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">O</text>
+                <rect x="108" y="14" width="36" height="36" rx="8" fill="#f8fafc"/>
+                <text x="126" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">R</text>
+                <rect x="66" y="54" width="36" height="36" rx="8" fill="#10b981"/>
+                <text x="84" y="79" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">D</text>
+                <path d="M42 32H126M84 32V72" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+              <span class="badge-pill">Word Game</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Word Duel</h3>
+                  <span class="badge-pill">~4 min</span>
+                </div>
+                <p class="game-card-desc">4×4 speed word duel across 5 rounds — swipe tiles fast; duplicate words cancel out.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2–4 Players</span>
+                  <span class="badge-pill">Fast Rounds</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <button type="button" id="create-wd-btn" class="btn btn-primary create-game-btn" data-game-id="word-duel">
+                  <span class="btn-label">Create Word Duel</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
@@ -264,13 +301,6 @@
             <span class="section-count">In Development</span>
           </div>
           <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Word Duel</div>
-                <div class="coming-soon-meta">2–4 Players · Fast Rounds</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Speed Chess</div>
@@ -320,6 +350,7 @@
                 <button type="button" id="leader-game-ttt" class="leader-game-btn">Tic Tac Toe</button>
                 <button type="button" id="leader-game-uno" class="leader-game-btn">UNO</button>
                 <button type="button" id="leader-game-c4" class="leader-game-btn">Connect 4</button>
+                <button type="button" id="leader-game-wd" class="leader-game-btn">Word Duel</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -626,6 +657,61 @@
           <button type="button" id="c4-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
           <button type="button" id="c4-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
         </footer>
+      </div>
+
+      <!-- ── WORD DUEL VIEW ── -->
+      <div id="wd-view" class="game-view wd-shell hidden">
+        <header class="glass-card wd-topbar">
+          <div class="uno-topbar-left">
+            <span class="badge-pill" id="wd-round-badge">Round 1 / 5</span>
+            <span class="room-info">Room: <strong id="wd-room-badge">------</strong></span>
+          </div>
+          <div id="wd-timer" class="wd-timer" aria-live="polite">45</div>
+          <div class="uno-topbar-actions">
+            <button type="button" id="wd-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+            <button type="button" id="wd-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </div>
+        </header>
+
+        <div id="wd-players" class="wd-players" aria-label="Players"></div>
+        <div id="wd-preview-pill" class="wd-preview-pill" aria-live="polite">SWIPE OR TAP TILES</div>
+        <div id="wd-feedback" class="game-feedback" role="alert" aria-live="assertive"></div>
+
+        <div id="wd-board-wrap" class="wd-board-wrap">
+          <svg id="wd-connector-svg" class="wd-connector-svg" aria-hidden="true"></svg>
+          <div id="wd-grid" class="wd-grid" role="grid" aria-label="Word Duel 4x4 Grid"></div>
+        </div>
+
+        <div class="wd-action-row">
+          <button type="button" id="wd-clear-btn" class="btn btn-ghost-sm" disabled>Clear</button>
+          <button type="button" id="wd-submit-btn" class="btn btn-primary" disabled>Submit Word</button>
+        </div>
+
+        <div id="wd-word-feed" class="wd-word-feed" aria-label="Your found words"></div>
+
+        <div id="wd-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wd-result-title">
+          <div class="result-card glass-card" style="max-width:560px">
+            <div class="result-emoji" id="wd-result-emoji" aria-hidden="true">⚔️</div>
+            <h2 class="result-title" id="wd-result-title">Round Breakdown</h2>
+            <p class="result-subtitle" id="wd-result-subtitle"></p>
+            <div id="wd-results-grid" class="wd-results-grid"></div>
+            <div id="wd-restart-actions" class="result-actions">
+              <button type="button" id="wd-play-again-btn" class="btn btn-primary">
+                <span class="btn-label">Play Again</span>
+              </button>
+              <button type="button" id="wd-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+              <button type="button" id="wd-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+              <button type="button" id="wd-leave-btn" class="btn btn-ghost">Leave</button>
+            </div>
+            <div id="wd-restart-waiting" class="restart-waiting hidden">
+              <span>⌛ Waiting for players to agree…</span>
+              <button id="wd-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+            </div>
+            <div id="wd-disconnect-actions" class="result-actions hidden">
+              <button type="button" id="wd-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+            </div>
+          </div>
+        </div>
       </div>
 
     </section>

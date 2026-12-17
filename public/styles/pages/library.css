@@ -200,7 +200,7 @@
 /* ─── Game World Poster Cards ────────────── */
 .game-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
@@ -234,6 +234,10 @@
   border-color: rgba(239, 68, 68, 0.52);
   box-shadow: 0 24px 56px rgba(239, 68, 68, 0.16);
 }
+.game-card.accent-emerald:hover {
+  border-color: rgba(16, 185, 129, 0.52);
+  box-shadow: 0 24px 56px rgba(16, 185, 129, 0.16);
+}
 
 .game-card-banner {
   position: relative;
@@ -262,6 +266,12 @@
     radial-gradient(circle at 80% 30%, rgba(239, 68, 68, 0.3), transparent 55%),
     radial-gradient(circle at 20% 80%, rgba(37, 99, 235, 0.32), transparent 60%),
     linear-gradient(160deg, #0d1633, #1d1226);
+}
+.game-card.accent-emerald .game-card-banner {
+  background:
+    radial-gradient(circle at 80% 30%, rgba(16, 185, 129, 0.28), transparent 55%),
+    radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.26), transparent 60%),
+    linear-gradient(160deg, #0b1c26, #101936);
 }
 
 .game-card-artwork {

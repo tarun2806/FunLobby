@@ -42,6 +42,15 @@ import {
   hideC4Result,
   resetC4Controls,
 } from '../games/connect-4/connect-4.ui.js';
+import {
+  initWdUI,
+  showWdView,
+  renderWd,
+  syncWdRestartOverlay,
+  showWdClosedOverlay,
+  setWdFeedback,
+  hideWdResult,
+} from '../games/word-duel/word-duel.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -133,9 +142,11 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     hideTttResult();
     hideUnoResult();
     hideC4Result();
+    hideWdResult();
     showTttView(false);
     showUnoView(false);
     showC4View(false);
+    showWdView(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -144,17 +155,27 @@ function applySnapshot(payload, { isRestart = false } = {}) {
   if (State.gameId === 'uno') {
     showTttView(false);
     showC4View(false);
+    showWdView(false);
     showUnoView(true);
     if (isRestart) stopConfetti();
     renderUno();
   } else if (State.gameId === 'connect-4') {
     showTttView(false);
     showUnoView(false);
+    showWdView(false);
     showC4View(true);
     renderC4Full(payload, { isRestart });
+  } else if (State.gameId === 'word-duel') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(true);
+    if (isRestart) stopConfetti();
+    renderWd();
   } else {
     showUnoView(false);
     showC4View(false);
+    showWdView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -167,6 +188,7 @@ function handleSessionLost(message) {
   resetTttControls();
   resetC4Controls();
   hideUnoResult();
+  hideWdResult();
   resetState();
   setHomeError(message || '');
   showScreen('home');
@@ -184,6 +206,7 @@ async function leaveAndGoHome(triggerBtn = null) {
   resetTttControls();
   resetC4Controls();
   hideUnoResult();
+  hideWdResult();
   resetState();
   resetHomeInputs({ keepName: true });
   showScreen('home');
@@ -205,6 +228,7 @@ initLobbyPage({ onLeaveComplete: () => leaveAndGoHome() });
 initTttUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initUnoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initC4UI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initWdUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -286,6 +310,11 @@ socket.on('game-update', (payload) => {
     renderUno();
     return;
   }
+  if (State.gameId === 'word-duel') {
+    State.gameState = payload.gameState || State.gameState;
+    renderWd();
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -307,6 +336,11 @@ socket.on('game-over', (payload) => {
   if (State.gameId === 'uno') {
     State.gameState = payload.gameState || State.gameState;
     renderUno();
+    return;
+  }
+  if (State.gameId === 'word-duel') {
+    State.gameState = payload.gameState || State.gameState;
+    renderWd();
     return;
   }
 
@@ -341,6 +375,7 @@ socket.on('restart-requested', ({ fromName }) => {
   State.restartRequestedBy = fromName;
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished');
   else if (State.gameId === 'connect-4') syncC4RestartOverlay();
+  else if (State.gameId === 'word-duel') syncWdRestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -352,6 +387,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   const msg = byName ? `${byName} cancelled the rematch request.` : State.resultSubtitle;
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
   else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
+  else if (State.gameId === 'word-duel') syncWdRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -363,12 +399,14 @@ socket.on('restart-rejected', ({ byName }) => {
   const msg = byName ? `${byName} declined the rematch.` : 'Rematch declined.';
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
   else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
+  else if (State.gameId === 'word-duel') syncWdRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
 socket.on('restart-error', ({ message }) => {
   if (State.gameId === 'uno') setUnoError(message);
   else if (State.gameId === 'connect-4') setC4Feedback(message, true);
+  else if (State.gameId === 'word-duel') setWdFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -404,5 +442,6 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   resetState();
   if (State.gameId === 'uno') showUnoClosedOverlay(title, msg);
   else if (State.gameId === 'connect-4') showC4ClosedOverlay(title, msg);
+  else if (State.gameId === 'word-duel') showWdClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });

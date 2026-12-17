@@ -31,5 +31,15 @@ module.exports = {
       description: '2-player 6x7 Tactical Drop duel — connect 4 discs in a row to win.',
       accent: 'red',
     },
+    'word-duel': {
+      id: 'word-duel',
+      name: 'Word Duel',
+      category: 'Word Game',
+      minPlayers: 2,
+      maxPlayers: 4,
+      defaultMaxPlayers: 4,
+      description: '2-4 player 4x4 speed word duel across 5 rounds — duplicate words cancel out.',
+      accent: 'cyan',
+    },
   },
 };

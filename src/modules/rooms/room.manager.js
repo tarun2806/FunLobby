@@ -17,6 +17,10 @@ function createRoomManager({
       clearTimeout(room.expireTimer);
       room.expireTimer = null;
     }
+    if (room.wordDuelTimer) {
+      clearTimeout(room.wordDuelTimer);
+      room.wordDuelTimer = null;
+    }
     for (const player of room.players) {
       if (player.reconnectTimer) {
         clearTimeout(player.reconnectTimer);
@@ -657,6 +661,10 @@ function createRoomManager({
       return { ok: false, code: 'ROOM_CLOSED', message: 'Room is closed.' };
     }
 
+    if (room.wordDuelTimer) {
+      clearTimeout(room.wordDuelTimer);
+      room.wordDuelTimer = null;
+    }
     room.gameState = null;
     room.autoStart = false;
     room.restartVotes.clear();

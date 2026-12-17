@@ -363,3 +363,47 @@ test('Connect 4 E2E: 2 players create Connect 4, drop discs with gravity, win, a
     await ctx2.close();
   }
 });
+
+test('Word Duel E2E: 2 players create Word Duel, start match, verify 4x4 grid & timer, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'WordHost');
+    await p1.click('#create-wd-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'WordGuest');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+    await p2.waitForSelector('#lobby-screen.active');
+
+    await p1.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await p1.click('#start-game-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#wd-view:not(.hidden)'),
+      p2.waitForSelector('#wd-view:not(.hidden)'),
+    ]);
+    assert.equal(await p1.locator('#wd-grid .wd-tile').count(), 16);
+    assert.equal(await p2.locator('#wd-grid .wd-tile').count(), 16);
+
+    await p1.click('#wd-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});

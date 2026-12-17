@@ -9,6 +9,7 @@ const gameRegistry = require('./modules/games/game-registry/game.registry');
 require('./modules/games/tic-tac-toe');
 require('./modules/games/uno');
 require('./modules/games/connect-4');
+require('./modules/games/word-duel');
 
 const { createSessionManager } = require('./modules/identity/session.service');
 const { createRoomManager } = require('./modules/rooms/room.manager');

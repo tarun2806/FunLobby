@@ -329,6 +329,9 @@ function registerRoomHandlers({ socket, io, ctx }) {
     }
 
     emitSnapshotsToRoom(res.room, SERVER_EVENTS.GAME_STARTED);
+    if (typeof ctx.scheduleWordDuelRound === 'function') {
+      ctx.scheduleWordDuelRound(res.room);
+    }
     respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
     logger.info(`Room ${res.room.code} (${res.room.gameId}) started by host`);
   }
