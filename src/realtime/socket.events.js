@@ -20,6 +20,10 @@ const CLIENT_EVENTS = Object.freeze({
   REQUEST_RESTART: 'request-restart',
   CANCEL_RESTART: 'cancel-restart',
   REJECT_RESTART: 'reject-restart',
+  VOICE_JOIN: 'voice-join',
+  VOICE_LEAVE: 'voice-leave',
+  VOICE_SIGNAL: 'voice-signal',
+  VOICE_STATE: 'voice-state',
 });
 
 const SERVER_EVENTS = Object.freeze({
@@ -54,6 +58,11 @@ const SERVER_EVENTS = Object.freeze({
   MOVE_ERROR: 'move-error',
   RESTART_ERROR: 'restart-error',
   REJOIN_ERROR: 'rejoin-error',
+  VOICE_PEERS: 'voice-peers',
+  VOICE_PEER_JOINED: 'voice-peer-joined',
+  VOICE_PEER_LEFT: 'voice-peer-left',
+  VOICE_SIGNAL: 'voice-signal',
+  VOICE_PEER_STATE: 'voice-peer-state',
 });
 
 module.exports = { CLIENT_EVENTS, SERVER_EVENTS };

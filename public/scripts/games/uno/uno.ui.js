@@ -180,6 +180,7 @@ export function renderUno() {
   opponents.forEach((p, idx) => {
     const seat = document.createElement('div');
     seat.className = `uno-seat${p.isCurrent ? ' active-turn' : ''}`;
+    if (p.playerId) seat.dataset.playerId = p.playerId;
     if (posMap) {
       seat.dataset.pos = posMap[idx] || 'top';
     } else if (idx === 0) {

@@ -2,6 +2,7 @@ import { $ } from './core/dom.js';
 import { stopConfetti } from './core/confetti.js';
 import { State, saveGameSession, restoreSavedSession, resetState } from './state/store.js';
 import { socket, emitWithAck } from './services/socket.service.js';
+import { initVoiceService, leaveVoice, syncVoiceHudVisibility } from './services/voice.service.js';
 import { setConnectionStatus } from './components/status-pill.js';
 import { initHomePage, setHomeBusy, setHomeError, resetHomeInputs, focusHomeName } from './pages/home.page.js';
 import { initLobbyPage, renderLobby, focusLobbyCopy } from './pages/lobby.page.js';
@@ -52,6 +53,7 @@ function showScreen(name) {
       el.setAttribute('aria-hidden', 'true');
     }
   });
+  syncVoiceHudVisibility();
 }
 
 function applySnapshot(payload, { isRestart = false } = {}) {
@@ -138,6 +140,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
 }
 
 function handleSessionLost(message) {
+  leaveVoice({ silent: true });
   stopConfetti();
   resetTttControls();
   hideUnoResult();
@@ -147,6 +150,7 @@ function handleSessionLost(message) {
 }
 
 async function leaveAndGoHome(triggerBtn = null) {
+  leaveVoice();
   if (triggerBtn) triggerBtn.disabled = true;
   if (socket.connected && (State.roomCode || State.status !== 'IDLE')) {
     await emitWithAck('leave-room', {});
@@ -171,6 +175,7 @@ async function returnToLobby(triggerBtn = null) {
 
 // ── Initialize UI Modules ───────────────────────
 restoreSavedSession();
+initVoiceService();
 initHomePage();
 initLobbyPage({ onLeaveComplete: () => leaveAndGoHome() });
 initTttUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });

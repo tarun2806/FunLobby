@@ -105,6 +105,94 @@
   50% { transform: scale(1.35); opacity: 0.55; }
 }
 
+/* ─── Voice Chat HUD ─────────────────────── */
+.voice-hud {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(13, 17, 36, 0.85);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.voice-hud.speaking {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.28);
+}
+
+.voice-active-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.voice-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-hv);
+}
+.voice-btn-join {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+.voice-btn.active-off {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+.voice-btn-leave {
+  padding: 4px 8px;
+  color: var(--text-secondary);
+}
+.voice-btn-leave:hover {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.voice-count-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 4px;
+}
+
+.voice-error {
+  font-size: 0.7rem;
+  color: #fecaca;
+  padding-right: 4px;
+}
+
+.speaking {
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.75), 0 0 18px rgba(52, 211, 153, 0.32) !important;
+}
+
+@media (max-width: 600px) {
+  .voice-count-pill,
+  .voice-btn-text {
+    display: none;
+  }
+}
+
 /* ─── Buttons ─────────────────────────────── */
 .btn {
   display: inline-flex;

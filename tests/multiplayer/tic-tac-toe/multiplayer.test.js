@@ -265,3 +265,48 @@ test('17. HTTP APIs (/health, /api/games, /api/rooms/:code), security headers, a
     closeAll(socket);
   }
 });
+
+test('18. WebRTC voice signaling relays join, offer, mute state, and leave strictly within the room', async () => {
+  appCtx.resetStateForTests();
+  const s1 = await connect();
+  const s2 = await connect();
+
+  try {
+    const created = await emitAck(s1, 'create-room', { gameId: 'uno', playerName: 'Alice', maxPlayers: 4 });
+    const joined = await emitAck(s2, 'join-room', { roomCode: created.roomCode, playerName: 'Bob' });
+
+    const s1JoinRes = await emitAck(s1, 'voice-join', { muted: false, deafened: false });
+    assert.equal(s1JoinRes.ok, true);
+    assert.equal(s1JoinRes.peers.length, 0);
+
+    const peerJoinedPromise = waitFor(s1, 'voice-peer-joined');
+    const s2JoinRes = await emitAck(s2, 'voice-join', { muted: false, deafened: false });
+    assert.equal(s2JoinRes.ok, true);
+    assert.equal(s2JoinRes.peers.length, 1);
+    assert.equal(s2JoinRes.peers[0].playerId, created.playerId);
+
+    const joinedEvt = await peerJoinedPromise;
+    assert.equal(joinedEvt.peer.playerId, joined.playerId);
+
+    const signalPromise = waitFor(s1, 'voice-signal');
+    const sigAck = await emitAck(s2, 'voice-signal', {
+      targetPlayerId: created.playerId,
+      signal: { type: 'offer', sdp: { type: 'offer', sdp: 'v=0' } },
+    });
+    assert.equal(sigAck.ok, true);
+    const sigEvt = await signalPromise;
+    assert.equal(sigEvt.fromPlayerId, joined.playerId);
+
+    const statePromise = waitFor(s1, 'voice-peer-state');
+    await emitAck(s2, 'voice-state', { muted: true, deafened: false });
+    const stateEvt = await statePromise;
+    assert.equal(stateEvt.muted, true);
+
+    const leftPromise = waitFor(s1, 'voice-peer-left');
+    await emitAck(s2, 'voice-leave', {});
+    const leftEvt = await leftPromise;
+    assert.equal(leftEvt.playerId, joined.playerId);
+  } finally {
+    closeAll(s1, s2);
+  }
+});

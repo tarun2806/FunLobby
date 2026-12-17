@@ -46,6 +46,26 @@
       <span>FunLobby</span>
     </div>
 
+    <div id="voice-hud" class="voice-hud hidden" aria-label="Voice chat controls">
+      <button type="button" id="voice-join-btn" class="voice-btn voice-btn-join">
+        <span aria-hidden="true">🎙</span>
+        <span>Join Voice</span>
+      </button>
+      <div id="voice-active-controls" class="voice-active-controls hidden">
+        <button type="button" id="voice-mute-btn" class="voice-btn" aria-pressed="false">
+          <span aria-hidden="true">🎙</span>
+          <span class="voice-btn-text">Mic On</span>
+        </button>
+        <button type="button" id="voice-deafen-btn" class="voice-btn" aria-pressed="false">
+          <span aria-hidden="true">🔊</span>
+          <span class="voice-btn-text">Audio</span>
+        </button>
+        <span class="voice-count-pill" title="Players in voice"><span id="voice-count">1</span> in voice</span>
+        <button type="button" id="voice-leave-btn" class="voice-btn voice-btn-leave" title="Leave voice chat">✕</button>
+      </div>
+      <span id="voice-error" class="voice-error hidden" role="alert"></span>
+    </div>
+
     <div id="conn-status" class="conn-status" role="status" aria-live="polite">
       <span class="conn-dot" aria-hidden="true"></span>
       <span class="conn-label">Connecting…</span>

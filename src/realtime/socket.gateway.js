@@ -4,6 +4,7 @@ const { SERVER_EVENTS } = require('./socket.events');
 const { registerRoomHandlers } = require('./handlers/room.handler');
 const { registerPlayerHandlers } = require('./handlers/player.handler');
 const { registerGameHandlers } = require('./handlers/game.handler');
+const { createVoiceRegistry, registerVoiceHandlers } = require('./handlers/voice.handler');
 
 function createSocketGateway({
   server,
@@ -19,6 +20,7 @@ function createSocketGateway({
   pingTimeoutOverride,
 }) {
   const corsOrigin = config.allowedOrigins.length ? config.allowedOrigins : false;
+  const voiceRegistry = createVoiceRegistry();
 
   const io = new Server(server, {
     cors: {
@@ -144,6 +146,7 @@ function createSocketGateway({
     registerRoomHandlers({ socket, io, ctx });
     registerPlayerHandlers({ socket, io, ctx });
     registerGameHandlers({ socket, io, ctx });
+    registerVoiceHandlers({ socket, io, ctx, voiceRegistry });
   });
 
   return io;

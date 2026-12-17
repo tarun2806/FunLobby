@@ -62,6 +62,7 @@ export function renderLobby() {
   for (const player of State.players) {
     const row = document.createElement('div');
     row.className = 'lobby-player-row';
+    if (player.playerId) row.dataset.playerId = player.playerId;
 
     const identity = document.createElement('div');
     identity.className = 'lobby-player-identity';
