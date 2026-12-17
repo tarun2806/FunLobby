@@ -58,134 +58,167 @@
     ══════════════════════════════════════════ -->
     <section id="home-screen" class="screen active" aria-labelledby="home-title">
       <div class="card glass-card library-shell">
-        <header class="brand-header">
-          <div class="brand-lockup">
-            <div class="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 64 64" fill="none">
-                <defs>
-                  <linearGradient id="hero-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#22d3ee"/>
-                    <stop offset="55%" stop-color="#6366f1"/>
-                    <stop offset="100%" stop-color="#ec4899"/>
-                  </linearGradient>
-                </defs>
-                <path d="M16 14H46V22H25V29H40V37H25V50H16V14Z" fill="url(#hero-grad)"/>
-                <path d="M33 33H41V41H49V50H33V33Z" fill="#fbbf24"/>
-                <circle cx="47" cy="18" r="5" fill="#22d3ee"/>
-              </svg>
+        <div class="hub-hero">
+          <header class="brand-header">
+            <div class="brand-lockup">
+              <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <defs>
+                    <linearGradient id="hero-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#22d3ee"/>
+                      <stop offset="55%" stop-color="#6366f1"/>
+                      <stop offset="100%" stop-color="#ec4899"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M16 14H46V22H25V29H40V37H25V50H16V14Z" fill="url(#hero-grad)"/>
+                  <path d="M33 33H41V41H49V50H33V33Z" fill="#fbbf24"/>
+                  <circle cx="47" cy="18" r="5" fill="#22d3ee"/>
+                </svg>
+              </div>
+              <h1 class="game-title" id="home-title">FunLobby</h1>
             </div>
-            <h1 class="game-title" id="home-title">FunLobby</h1>
-          </div>
-          <p class="game-subtitle">Instant Private Rooms · Real-Time Multiplayer</p>
-          <div class="brand-highlights" aria-hidden="true">
-            <span class="badge-pill">Zero Sign-Up</span>
-            <span class="badge-pill">6-Char Invite Code</span>
-            <span class="badge-pill">Live Sync</span>
-          </div>
-        </header>
+            <p class="game-subtitle">Social Multiplayer Arena — launch a private room in seconds, share a 6-character code, and play live with friends.</p>
+            <div class="brand-highlights" aria-hidden="true">
+              <span class="badge-pill">Zero Sign-Up</span>
+              <span class="badge-pill">Instant Invite</span>
+              <span class="badge-pill">Real-Time Sync</span>
+            </div>
+          </header>
 
-        <div class="identity-join-bar">
-          <div class="input-field">
-            <label for="your-name">Your Display Name</label>
-            <div class="name-input-wrap">
-              <span id="player-avatar-preview" class="player-avatar-preview" aria-hidden="true">P1</span>
-              <input type="text" id="your-name" placeholder="Enter your name…" maxlength="16" autocomplete="name" />
-            </div>
-          </div>
+          <div class="identity-join-panel">
+            <div class="identity-join-bar">
+              <div class="input-field">
+                <label for="your-name">Your Display Name</label>
+                <div class="name-input-wrap">
+                  <span id="player-avatar-preview" class="player-avatar-preview" aria-hidden="true">P1</span>
+                  <input type="text" id="your-name" placeholder="Enter your name…" maxlength="16" autocomplete="name" />
+                </div>
+              </div>
 
-          <div class="join-box">
-            <label for="room-code-input">Join Existing Room</label>
-            <div class="join-group">
-              <input type="text" id="room-code-input" placeholder="Code (e.g. A1B2C3)" maxlength="6"
-                autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="join-error" />
-              <button type="button" id="join-btn" class="btn btn-secondary">
-                <span class="btn-label">Join</span>
-              </button>
+              <div class="join-box">
+                <label for="room-code-input">Quick Join Room</label>
+                <div class="join-group">
+                  <input type="text" id="room-code-input" placeholder="A1B2C3" maxlength="6"
+                    autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="join-error" />
+                  <button type="button" id="join-btn" class="btn btn-secondary">
+                    <span class="btn-label">Join</span>
+                  </button>
+                </div>
+              </div>
             </div>
+            <div id="join-error" class="error-msg" role="alert" aria-live="polite"></div>
           </div>
         </div>
 
-        <div id="join-error" class="error-msg" role="alert" aria-live="polite"></div>
-
         <div class="section-header-row">
-          <h2 class="section-heading">Choose a Game to Host</h2>
-          <span class="section-count">2 Live Games</span>
+          <h2 class="section-heading">Featured Multiplayer Games</h2>
+          <span class="section-count">2 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
           <!-- Tic Tac Toe Card -->
           <article class="game-card accent-cyan" data-game-id="tic-tac-toe">
-            <div>
-              <div class="game-card-top">
-                <div class="game-card-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" fill="none">
-                    <path d="M14 5V35M26 5V35M5 14H35M5 26H35" stroke="rgba(148,163,184,0.35)" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M7.5 7.5L11.5 11.5M11.5 7.5L7.5 11.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-                    <circle cx="20" cy="20" r="3" stroke="#f472b6" stroke-width="2.4"/>
-                    <path d="M28.5 28.5L32.5 32.5M32.5 28.5L28.5 32.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <span class="badge-pill">Strategy</span>
-              </div>
-              <h3 class="game-card-title">Tic Tac Toe</h3>
-              <p class="game-card-desc">Classic 3×3 head-to-head strategy duel with instant rematch.</p>
-              <div class="game-card-meta">
-                <span class="badge-pill">2 Players</span>
-                <span class="badge-pill">Quick Match</span>
-              </div>
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="20" y="10" width="80" height="80" rx="14" fill="rgba(15,23,42,0.8)" stroke="rgba(56,189,248,0.35)" stroke-width="1.5"/>
+                <path d="M46 18V82M74 18V82M28 36H92M28 64H92" stroke="rgba(148,163,184,0.3)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M33 23L41 31M41 23L33 31" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="60" cy="50" r="6" stroke="#f472b6" stroke-width="3"/>
+                <path d="M79 69L87 77M87 69L79 77" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M31 21L89 79" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <span class="badge-pill">Strategy</span>
             </div>
-            <div class="game-card-controls">
-              <button type="button" id="create-btn" class="btn btn-primary create-game-btn" data-game-id="tic-tac-toe">
-                <span class="btn-label">Create Tic Tac Toe</span>
-              </button>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Tic Tac Toe</h3>
+                  <span class="badge-pill">~2 min</span>
+                </div>
+                <p class="game-card-desc">Classic 3×3 head-to-head strategy duel with live score tracking and instant rematch.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2 Players</span>
+                  <span class="badge-pill">Quick Match</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <button type="button" id="create-btn" class="btn btn-primary create-game-btn" data-game-id="tic-tac-toe">
+                  <span class="btn-label">Create Tic Tac Toe</span>
+                </button>
+              </div>
             </div>
           </article>
 
           <!-- UNO Card -->
           <article class="game-card accent-amber" data-game-id="uno">
-            <div>
-              <div class="game-card-top">
-                <div class="game-card-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" fill="none">
-                    <rect x="6" y="10" width="16" height="23" rx="3.5" transform="rotate(-10 6 10)" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
-                    <rect x="17" y="7" width="16" height="23" rx="3.5" transform="rotate(8 17 7)" fill="#eab308" stroke="#fff" stroke-width="1.5"/>
-                    <ellipse cx="24" cy="19" rx="5.5" ry="7.5" transform="rotate(8 24 19)" fill="rgba(15,23,42,0.35)"/>
-                    <text x="24" y="22.5" text-anchor="middle" font-size="8" font-family="monospace" font-weight="bold" fill="#fff" transform="rotate(8 24 19)">+4</text>
-                  </svg>
-                </div>
-                <span class="badge-pill">Card Game</span>
-              </div>
-              <h3 class="game-card-title">UNO</h3>
-              <p class="game-card-desc">Match colors or numbers, unleash action cards, and call UNO first.</p>
-              <div class="game-card-meta">
-                <span class="badge-pill">2–4 Players</span>
-                <span class="badge-pill">500 pts Target</span>
-              </div>
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="26" y="18" width="44" height="66" rx="9" transform="rotate(-12 26 18)" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+                <rect x="56" y="14" width="44" height="66" rx="9" transform="rotate(-2 56 14)" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+                <rect x="86" y="18" width="44" height="66" rx="9" transform="rotate(10 86 18)" fill="#eab308" stroke="#fff" stroke-width="2"/>
+                <ellipse cx="105" cy="52" rx="14" ry="20" transform="rotate(10 105 52)" fill="rgba(15,23,42,0.35)"/>
+                <text x="105" y="59" text-anchor="middle" font-size="18" font-family="monospace" font-weight="bold" fill="#fff" transform="rotate(10 105 52)">+4</text>
+              </svg>
+              <span class="badge-pill">Card Game</span>
             </div>
-            <div class="game-card-controls">
-              <div class="player-limit-row">
-                <label for="uno-max-players">Max Players</label>
-                <select id="uno-max-players">
-                  <option value="2">2 Players</option>
-                  <option value="3">3 Players</option>
-                  <option value="4" selected>4 Players</option>
-                </select>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">UNO</h3>
+                  <span class="badge-pill">~10 min</span>
+                </div>
+                <p class="game-card-desc">Match colors or numbers, unleash action cards, and race to empty your hand first.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2–4 Players</span>
+                  <span class="badge-pill">500 pts Target</span>
+                </div>
               </div>
-              <button type="button" id="create-uno-btn" class="btn btn-primary create-game-btn" data-game-id="uno">
-                <span class="btn-label">Create UNO Room</span>
-              </button>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="uno-max-players">Max Players</label>
+                  <select id="uno-max-players">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                  </select>
+                </div>
+                <button type="button" id="create-uno-btn" class="btn btn-primary create-game-btn" data-game-id="uno">
+                  <span class="btn-label">Create UNO Room</span>
+                </button>
+              </div>
             </div>
           </article>
         </div>
 
-        <footer class="coming-soon-strip" aria-label="Upcoming games">
-          <span class="coming-soon-label">Expanding Arena</span>
-          <div class="coming-soon-tags">
-            <span class="badge-pill">Connect 4 · Soon</span>
-            <span class="badge-pill">Word Duel · Soon</span>
-            <span class="badge-pill">Speed Chess · Soon</span>
+        <section class="coming-soon-section" aria-label="Upcoming games">
+          <div class="section-header-row">
+            <h2 class="section-heading">Expanding Arena</h2>
+            <span class="section-count">In Development</span>
           </div>
-        </footer>
+          <div class="coming-soon-grid">
+            <div class="coming-soon-card">
+              <div>
+                <div class="coming-soon-name">Connect 4</div>
+                <div class="coming-soon-meta">2 Players · Tactical Drop</div>
+              </div>
+              <span class="badge-pill">Soon</span>
+            </div>
+            <div class="coming-soon-card">
+              <div>
+                <div class="coming-soon-name">Word Duel</div>
+                <div class="coming-soon-meta">2–4 Players · Fast Rounds</div>
+              </div>
+              <span class="badge-pill">Soon</span>
+            </div>
+            <div class="coming-soon-card">
+              <div>
+                <div class="coming-soon-name">Speed Chess</div>
+                <div class="coming-soon-meta">2 Players · Blitz Timer</div>
+              </div>
+              <span class="badge-pill">Soon</span>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -194,47 +227,54 @@
     ══════════════════════════════════════════ -->
     <section id="lobby-screen" class="screen" aria-labelledby="lobby-title" inert aria-hidden="true">
       <div class="card glass-card lobby-card">
-        <div class="lobby-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="12" cy="12" r="9" stroke-opacity="0.25"/>
-            <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/>
-            <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>
-          </svg>
-        </div>
-        <div class="lobby-game-tag">
-          <span id="lobby-game-badge" class="badge-pill">Tic Tac Toe</span>
-          <span id="lobby-capacity-badge" class="badge-pill">1 / 2 Players</span>
-        </div>
-        <h2 class="lobby-title" id="lobby-title">Waiting for Players…</h2>
-        <p class="lobby-sub" id="lobby-status">Share this room code with friends</p>
+        <div class="lobby-grid">
+          <div class="lobby-left">
+            <div class="lobby-emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.25"/>
+                <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/>
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>
+              </svg>
+            </div>
+            <div class="lobby-game-tag">
+              <span id="lobby-game-badge" class="badge-pill">Tic Tac Toe</span>
+              <span id="lobby-capacity-badge" class="badge-pill">1 / 2 Players</span>
+            </div>
+            <h2 class="lobby-title" id="lobby-title">Waiting for Players…</h2>
+            <p class="lobby-sub" id="lobby-status">Share this room code with friends</p>
 
-        <div class="room-code-display" id="room-code-display">
-          <span id="room-code-text" aria-label="Room code">------</span>
-          <button type="button" class="copy-btn" id="copy-btn" aria-label="Copy room code">
-            <svg id="copy-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            <svg id="check-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="display:none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-          </button>
-        </div>
+            <div class="room-code-display" id="room-code-display">
+              <span id="room-code-text" aria-label="Room code">------</span>
+              <button type="button" class="copy-btn" id="copy-btn" aria-label="Copy room code">
+                <svg id="copy-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                <svg id="check-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="display:none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              </button>
+            </div>
 
-        <div id="copy-status" class="copy-feedback" role="status" aria-live="polite"></div>
+            <div id="copy-status" class="copy-feedback" role="status" aria-live="polite"></div>
 
-        <div id="lobby-players" class="lobby-players" aria-label="Players in room"></div>
+            <div class="pulse-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
 
-        <div class="pulse-dots" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </div>
+          <div class="lobby-right">
+            <h3 class="lobby-roster-heading">Player Seats</h3>
+            <div id="lobby-players" class="lobby-players" aria-label="Players in room"></div>
 
-        <div id="lobby-error" class="error-msg" role="alert" aria-live="polite"></div>
+            <div id="lobby-error" class="error-msg" role="alert" aria-live="polite"></div>
 
-        <div class="lobby-actions">
-          <button type="button" id="start-game-btn" class="btn btn-primary hidden">
-            <span class="btn-label">Start Game</span>
-          </button>
-          <button type="button" id="ready-btn" class="btn btn-secondary hidden">
-            <span class="btn-label">Ready</span>
-          </button>
-          <button type="button" id="copy-invite-btn" class="btn btn-ghost-sm">Copy Invite Link</button>
-          <button type="button" id="cancel-lobby-btn" class="btn btn-ghost-sm">Leave Room</button>
+            <div class="lobby-actions">
+              <button type="button" id="start-game-btn" class="btn btn-primary hidden">
+                <span class="btn-label">Start Game</span>
+              </button>
+              <button type="button" id="ready-btn" class="btn btn-secondary hidden">
+                <span class="btn-label">Ready</span>
+              </button>
+              <button type="button" id="copy-invite-btn" class="btn btn-ghost-sm">Copy Invite Link</button>
+              <button type="button" id="cancel-lobby-btn" class="btn btn-ghost-sm">Leave Room</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -276,10 +316,15 @@
           <span class="turn-text" id="turn-text">Your turn</span>
         </div>
 
+        <div id="ttt-session-history" class="ttt-history" aria-label="Session match history"></div>
+
         <div id="game-feedback" class="game-feedback" role="alert" aria-live="assertive"></div>
 
         <div class="board-wrap">
           <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe Board"></div>
+          <svg class="ttt-win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
+            <line id="ttt-win-line" class="ttt-win-line" x1="0" y1="0" x2="0" y2="0" style="opacity:0"/>
+          </svg>
 
           <div id="result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-subtitle">
             <div class="result-card glass-card">
@@ -317,40 +362,42 @@
       <div id="uno-view" class="game-view hidden">
         <div class="uno-shell">
           <header class="glass-card uno-topbar">
-            <div>
-              <span class="badge-pill">UNO</span>
-              <span class="room-info" style="margin-left:8px">Room: <strong id="uno-room-badge">------</strong></span>
+            <div class="uno-topbar-left">
+              <span class="badge-pill">UNO Arena</span>
+              <span class="room-info">Room: <strong id="uno-room-badge">------</strong></span>
             </div>
             <div id="uno-turn-banner" class="badge-pill" aria-live="polite">Your Turn</div>
             <button type="button" id="uno-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
           </header>
 
-          <div id="uno-opponents" class="uno-opponents" aria-label="Opponents"></div>
+          <div class="uno-arena-grid">
+            <div id="uno-opponents" class="uno-opponents" aria-label="Opponents"></div>
 
-          <section id="uno-table" class="glass-card uno-table" aria-label="UNO Table">
-            <div class="uno-status-row">
-              <span id="uno-color-pill" class="uno-color-pill red">RED</span>
-              <span id="uno-direction" class="badge-pill">↻ Clockwise</span>
-              <span id="uno-target-pill" class="badge-pill">Target: 500</span>
-            </div>
-
-            <div class="uno-piles">
-              <div class="uno-pile-slot">
-                <button type="button" id="uno-draw-btn" class="uno-card back" aria-label="Draw card from deck">
-                  <span class="uno-card-center">UNO</span>
-                </button>
-                <span id="uno-draw-count" class="uno-pile-label">Draw (0)</span>
+            <section id="uno-table" class="glass-card uno-table" aria-label="UNO Table">
+              <div class="uno-status-row">
+                <span id="uno-color-pill" class="uno-color-pill red">RED</span>
+                <span id="uno-direction" class="badge-pill">↻ Clockwise</span>
+                <span id="uno-target-pill" class="badge-pill">Target: 500</span>
               </div>
 
-              <div class="uno-pile-slot">
-                <div id="uno-discard-pile" aria-label="Discard pile"></div>
-                <span class="uno-pile-label">Discard</span>
-              </div>
-            </div>
+              <div class="uno-piles">
+                <div class="uno-pile-slot">
+                  <button type="button" id="uno-draw-btn" class="uno-card back" aria-label="Draw card from deck">
+                    <span class="uno-card-center">UNO</span>
+                  </button>
+                  <span id="uno-draw-count" class="uno-pile-label">Draw (0)</span>
+                </div>
 
-            <div id="uno-action-feed" class="game-feedback" role="status" aria-live="polite"></div>
-            <div id="uno-error" class="game-feedback error" role="alert" aria-live="assertive"></div>
-          </section>
+                <div class="uno-pile-slot">
+                  <div id="uno-discard-pile" aria-label="Discard pile"></div>
+                  <span class="uno-pile-label">Discard</span>
+                </div>
+              </div>
+
+              <div id="uno-action-feed" class="game-feedback" role="status" aria-live="polite"></div>
+              <div id="uno-error" class="game-feedback error" role="alert" aria-live="assertive"></div>
+            </section>
+          </div>
 
           <section class="glass-card uno-hand-panel" aria-label="Your Hand">
             <div class="uno-hand-header">

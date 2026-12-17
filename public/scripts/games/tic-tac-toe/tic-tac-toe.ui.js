@@ -31,9 +31,12 @@ const restartWaiting = $('restart-waiting');
 const cancelRestartBtn = $('cancel-restart-btn');
 const disconnectActions = $('disconnect-actions');
 const leaveBtnDisc = $('leave-btn-disc');
+const winLineEl = $('ttt-win-line');
+const historyEl = $('ttt-session-history');
 
 let resultTimers = [];
 let leaveCallback = () => {};
+let sessionHistory = [];
 
 export function clearTttTimers() {
   resultTimers.forEach(t => clearTimeout(t));
@@ -69,6 +72,11 @@ export function renderTttFull(payload, { isRestart = false } = {}) {
   oppScoreCard.className = 'score-card score-card-right mark-' + oppMark.toLowerCase();
 
   hideTttResult();
+  clearWinLine();
+  if (!isRestart && State.scores.my === 0 && State.scores.opp === 0 && State.scores.draw === 0) {
+    sessionHistory = [];
+    renderSessionHistory();
+  }
   renderTttBoard(payload?.lastMove || null);
   updateTttTurnUI();
   setTttFeedback(
@@ -103,6 +111,7 @@ export function renderTttGameOver(payload) {
 
   resultTimers.push(setTimeout(() => {
     highlightWinners(State.winCells);
+    recordSessionRound(payload.winner);
     resultTimers.push(setTimeout(() => showTttResult(payload.winner, payload.winnerName), 420));
   }, 100));
 }
@@ -168,11 +177,57 @@ export function updateTttTurnUI() {
   oppScoreCard.classList.toggle('active-turn', !isMyTurn);
 }
 
+function clearWinLine() {
+  if (!winLineEl) return;
+  winLineEl.classList.remove('animate');
+  winLineEl.setAttribute('x1', '0');
+  winLineEl.setAttribute('y1', '0');
+  winLineEl.setAttribute('x2', '0');
+  winLineEl.setAttribute('y2', '0');
+  winLineEl.style.opacity = '0';
+}
+
+function recordSessionRound(winner) {
+  if (winner === State.myMark) sessionHistory.push('win');
+  else if (winner) sessionHistory.push('loss');
+  else sessionHistory.push('draw');
+  renderSessionHistory();
+}
+
+function renderSessionHistory() {
+  if (!historyEl) return;
+  historyEl.innerHTML = '';
+  sessionHistory.slice(-6).forEach((outcome, idx) => {
+    const pill = document.createElement('span');
+    pill.className = `ttt-history-pill ${outcome}`;
+    pill.textContent = `R${idx + 1}: ${outcome === 'win' ? 'W' : outcome === 'loss' ? 'L' : 'D'}`;
+    historyEl.appendChild(pill);
+  });
+}
+
 function highlightWinners(winCells) {
   const cells = boardEl.querySelectorAll('.cell');
-  (winCells || []).forEach(([r, c]) => {
+  const list = winCells || [];
+  list.forEach(([r, c]) => {
     cells[r * 3 + c]?.classList.add('winner');
   });
+
+  if (winLineEl && list.length === 3) {
+    const [r1, c1] = list[0];
+    const [r3, c3] = list[2];
+    const coord = (idx) => 50 + idx * 100;
+    const winnerMark = State.board?.[r1]?.[c1];
+    winLineEl.style.color = winnerMark === 'O' ? '#f472b6' : '#38bdf8';
+    winLineEl.style.stroke = 'currentColor';
+    winLineEl.setAttribute('x1', String(coord(c1)));
+    winLineEl.setAttribute('y1', String(coord(r1)));
+    winLineEl.setAttribute('x2', String(coord(c3)));
+    winLineEl.setAttribute('y2', String(coord(r3)));
+    winLineEl.style.opacity = '1';
+    winLineEl.classList.remove('animate');
+    void winLineEl.getBoundingClientRect();
+    winLineEl.classList.add('animate');
+  }
 }
 
 export function syncTttRestartOverlay(customMessage = null) {
@@ -246,6 +301,9 @@ export function showTttClosedOverlay(title, subtitle) {
 
 export function resetTttControls() {
   clearTttTimers();
+  clearWinLine();
+  sessionHistory = [];
+  renderSessionHistory();
   hideTttResult();
   setTttFeedback('');
   restartActions.style.display = '';

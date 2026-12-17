@@ -1,45 +1,55 @@
 /* =============================================
-   HOME PAGE — FUNLOBBY MULTIPLAYER HUB
+   HOME PAGE — FUNLOBBY GAMING ARENA HUB
    ============================================= */
 .library-shell {
   width: 100%;
-  max-width: 860px;
-  padding: 30px 32px 26px;
+  max-width: 1200px;
+  padding: 28px 32px 26px;
+}
+
+/* ─── Hero & Quick-Join Split Header ─────── */
+.hub-hero {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
 }
 
 .brand-header {
-  text-align: center;
-  margin-bottom: 22px;
+  text-align: left;
+  margin-bottom: 0;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 6px;
+  gap: 14px;
+  margin-bottom: 10px;
 }
 
 .brand-mark {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, rgba(34, 211, 238, 0.16), rgba(99, 102, 241, 0.22));
+  background: linear-gradient(145deg, rgba(34, 211, 238, 0.16), rgba(99, 102, 241, 0.24));
   border: 1px solid rgba(99, 102, 241, 0.45);
-  box-shadow: 0 8px 28px rgba(99, 102, 241, 0.28);
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.28);
 }
 .brand-mark svg {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 
 .game-title {
-  font-size: 2.15rem;
+  font-size: 2.35rem;
   font-weight: 900;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   background: var(--accent-grad);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -49,33 +59,37 @@
 
 .game-subtitle {
   color: var(--text-secondary);
-  font-size: 0.78rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  font-weight: 600;
-  margin-top: 4px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  margin-top: 2px;
+  line-height: 1.45;
+  max-width: 460px;
 }
 
 .brand-highlights {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-/* ─── Identity & Join Bar ────────────────── */
+/* ─── Identity & Quick-Join Panel ────────── */
+.identity-join-panel {
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: rgba(7, 10, 22, 0.55);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .identity-join-bar {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 16px;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 14px;
   align-items: end;
-  margin-bottom: 20px;
-  padding: 16px 18px;
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
 }
 
 .name-input-wrap {
@@ -96,20 +110,20 @@
   font-size: 0.95rem;
   letter-spacing: 0.03em;
   color: #e0f2fe;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(99, 102, 241, 0.3));
-  border: 1px solid rgba(34, 211, 238, 0.38);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.24), rgba(99, 102, 241, 0.34));
+  border: 1px solid rgba(34, 211, 238, 0.42);
   transition: transform var(--transition), border-color var(--transition);
 }
 
 .join-group {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 .join-group input {
   flex: 1;
   min-width: 0;
   font-family: var(--mono);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -119,12 +133,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
-  margin-top: 10px;
+  margin-bottom: 14px;
 }
 
 .section-heading {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--text-secondary);
@@ -132,16 +145,16 @@
 }
 
 .section-count {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
-/* ─── Game Cards Grid ────────────────────── */
+/* ─── Featured Game Cards Grid ───────────── */
 .game-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .game-card {
@@ -150,10 +163,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px;
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(17, 22, 43, 0.65);
   border: 1px solid var(--border);
   transition:
     border-color var(--transition),
@@ -161,72 +172,81 @@
     background var(--transition),
     box-shadow var(--transition);
 }
-.game-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  opacity: 0.9;
-}
-.game-card.accent-cyan::before {
-  background: linear-gradient(90deg, #22d3ee, #6366f1);
-}
-.game-card.accent-amber::before {
-  background: linear-gradient(90deg, #fbbf24, #ef4444);
-}
+
 .game-card:hover {
   border-color: var(--border-hv);
-  background: rgba(255, 255, 255, 0.058);
-  transform: translateY(-3px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  background: rgba(24, 31, 58, 0.85);
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
 }
 .game-card.accent-cyan:hover {
-  border-color: rgba(34, 211, 238, 0.38);
-  box-shadow: 0 18px 40px rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 22px 48px rgba(34, 211, 238, 0.12);
 }
 .game-card.accent-amber:hover {
-  border-color: rgba(251, 191, 36, 0.42);
-  box-shadow: 0 18px 40px rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.45);
+  box-shadow: 0 22px 48px rgba(251, 191, 36, 0.12);
 }
 
-.game-card-top {
+.game-card-banner {
+  position: relative;
+  height: 126px;
+  padding: 16px 20px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.game-card.accent-cyan .game-card-banner {
+  background:
+    radial-gradient(circle at 85% 30%, rgba(34, 211, 238, 0.22), transparent 60%),
+    radial-gradient(circle at 15% 80%, rgba(99, 102, 241, 0.22), transparent 65%),
+    rgba(9, 13, 28, 0.85);
+}
+.game-card.accent-amber .game-card-banner {
+  background:
+    radial-gradient(circle at 85% 30%, rgba(251, 191, 36, 0.22), transparent 60%),
+    radial-gradient(circle at 15% 80%, rgba(239, 68, 68, 0.22), transparent 65%),
+    rgba(9, 13, 28, 0.85);
 }
 
-.game-card-emblem {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid var(--border);
+.game-card-artwork {
+  height: 92px;
+  width: auto;
   transition: transform var(--spring);
 }
-.game-card:hover .game-card-emblem {
-  transform: scale(1.06) rotate(-2deg);
+.game-card:hover .game-card-artwork {
+  transform: scale(1.06) translateY(-2px);
 }
-.game-card-emblem svg {
-  width: 34px;
-  height: 34px;
+
+.game-card-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 14px;
+}
+
+.game-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .game-card-title {
-  font-size: 1.24rem;
+  font-size: 1.32rem;
   font-weight: 800;
   color: var(--text-primary);
-  margin-top: 10px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .game-card-desc {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
-  line-height: 1.48;
-  margin-top: 4px;
+  line-height: 1.5;
+  margin-top: 6px;
 }
 .game-card-meta {
   display: flex;
@@ -247,16 +267,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--border);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
 }
-.player-limit-row label {
-  font-weight: 600;
-}
+.player-limit-row label { font-weight: 600; }
 .player-limit-row select {
   background: var(--bg-inset);
   border: 1px solid var(--border);
@@ -268,48 +286,59 @@
   font-weight: 600;
   cursor: pointer;
 }
-.player-limit-row select option {
-  background: #0d1124;
-  color: var(--text-primary);
+.player-limit-row select option { background: #0d1124; color: var(--text-primary); }
+
+/* ─── Expanding Arena (Coming Soon) ──────── */
+.coming-soon-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
 }
 
-/* ─── Coming Soon Strip ──────────────────── */
-.coming-soon-strip {
-  margin-top: 18px;
-  padding: 12px 16px;
+.coming-soon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.coming-soon-card {
+  padding: 14px 16px;
   border-radius: var(--radius-md);
-  border: 1px dashed rgba(148, 163, 184, 0.2);
+  border: 1px dashed rgba(148, 163, 184, 0.22);
   background: rgba(255, 255, 255, 0.02);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  gap: 10px;
 }
-.coming-soon-label {
+.coming-soon-name {
   font-weight: 700;
+  font-size: 0.9rem;
   color: var(--text-secondary);
 }
-.coming-soon-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.coming-soon-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 960px) {
+  .hub-hero {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .brand-header { text-align: center; }
+  .brand-highlights { justify-content: center; }
+  .game-subtitle { margin: 4px auto 0; }
 }
 
 @media (max-width: 720px) {
-  .library-shell { padding: 22px 18px 20px; }
-  .brand-header { margin-bottom: 16px; }
-  .game-title { font-size: 1.85rem; }
-  .identity-join-bar {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 14px;
-    margin-bottom: 16px;
-  }
-  .game-cards-grid { grid-template-columns: 1fr; gap: 12px; }
-  .game-card { padding: 16px; gap: 12px; }
+  .library-shell { padding: 20px 16px; }
+  .game-title { font-size: 1.9rem; }
+  .identity-join-bar { grid-template-columns: 1fr; gap: 12px; }
+  .game-cards-grid { grid-template-columns: 1fr; gap: 14px; }
+  .coming-soon-grid { grid-template-columns: 1fr; gap: 10px; }
+  .game-card-banner { height: 106px; }
 }
 
 @media (max-width: 360px) {

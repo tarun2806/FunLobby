@@ -44,7 +44,14 @@ const leaveBtnDisc = $('uno-leave-btn-disc');
 let pendingWildCardId = null;
 let leaveCallback = () => {};
 let lastTopCardId = null;
+let lastDirection = null;
 let seenHandCardIds = new Set();
+
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return String(name || 'P').slice(0, 2).toUpperCase();
+}
 
 function formatCardLabel(value) {
   switch (value) {
@@ -85,6 +92,7 @@ export function showUnoView(visible) {
   viewEl.classList.toggle('hidden', !visible);
   if (!visible) {
     lastTopCardId = null;
+    lastDirection = null;
     seenHandCardIds = new Set();
   }
 }
@@ -112,6 +120,14 @@ export function renderUno() {
   colorPill.textContent = (gs.currentColor || 'red').toUpperCase();
   colorPill.className = `uno-color-pill ${gs.currentColor || 'red'}`;
   directionEl.textContent = gs.direction === 1 ? '↻ Clockwise' : '↺ Counter-clockwise';
+  if (lastDirection !== null && lastDirection !== gs.direction && directionEl.animate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    directionEl.animate([
+      { transform: 'scale(0.88) rotate(-18deg)' },
+      { transform: 'scale(1.06) rotate(6deg)' },
+      { transform: 'scale(1) rotate(0deg)' },
+    ], { duration: 360, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+  }
+  lastDirection = gs.direction;
   targetPill.textContent = `Target: ${gs.targetScore || 500}`;
   drawCountEl.textContent = `Draw (${gs.drawCount ?? 0})`;
   drawBtn.disabled = !isMyTurn || gs.canPassDrawn || State.pendingMove;
@@ -129,19 +145,37 @@ export function renderUno() {
   actionFeedEl.textContent = gs.lastAction?.message || '';
   setUnoError('');
 
-  // Render opponents
+  // Render opponents around the table based on player count
   opponentsEl.innerHTML = '';
-  for (const p of gs.players) {
-    if (p.isYou) continue;
+  const opponents = gs.players.filter(p => !p.isYou);
+  const posMap = opponents.length === 1
+    ? ['top']
+    : opponents.length === 2
+      ? ['left', 'right']
+      : ['left', 'top', 'right'];
+
+  opponents.forEach((p, idx) => {
     const seat = document.createElement('div');
     seat.className = `uno-seat${p.isCurrent ? ' active-turn' : ''}`;
+    seat.dataset.pos = posMap[idx] || 'top';
 
     const head = document.createElement('div');
     head.className = 'uno-seat-head';
+
+    const identity = document.createElement('div');
+    identity.className = 'uno-seat-identity';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'uno-seat-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = getInitials(p.name);
+
     const nameEl = document.createElement('span');
     nameEl.className = 'uno-seat-name';
     nameEl.textContent = p.name;
-    head.appendChild(nameEl);
+
+    identity.append(avatar, nameEl);
+    head.appendChild(identity);
 
     if (p.declaredUno) {
       const unoBadge = document.createElement('span');
@@ -157,7 +191,7 @@ export function renderUno() {
 
     const meta = document.createElement('div');
     meta.className = 'uno-seat-meta';
-    const cardVisuals = Array.from({ length: Math.min(5, p.cardCount) }, () => '<span class="uno-mini-card"></span>').join('');
+    const cardVisuals = Array.from({ length: Math.min(7, p.cardCount) }, () => '<span class="uno-mini-card"></span>').join('');
     meta.innerHTML = `<span class="uno-mini-stack" aria-hidden="true">${cardVisuals}</span><span>${p.cardCount} ${p.cardCount === 1 ? 'card' : 'cards'}</span><span>${p.score} pts</span>`;
 
     seat.append(head, meta);
@@ -172,7 +206,7 @@ export function renderUno() {
     }
 
     opponentsEl.appendChild(seat);
-  }
+  });
 
   // Render your hand & controls
   const you = gs.players.find(p => p.isYou);
