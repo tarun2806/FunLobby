@@ -35,6 +35,19 @@ function registerGameHandlers({ socket, io, ctx }) {
 
     const { outcome, gameStatus, room, player, lastMove } = moveResult;
 
+    if (room.gameId === 'quiz-battle' && room.gameState && gameStatus !== 'finished') {
+      const gs = room.gameState;
+      const allVoted = gs.phase === 'VOTING' && gs.players.every(p => p.voteCategory !== null);
+      const allAnswered = gs.phase === 'ANSWERING' && gs.players.every(p => p.hasAnswered);
+      if (allVoted || allAnswered) {
+        const fastMs = allVoted ? 150 : Math.min(500, gs.durations?.answeringMs || 500);
+        gs.stateEndsAt = Math.min(gs.stateEndsAt || Date.now() + fastMs, Date.now() + fastMs);
+        if (typeof ctx.scheduleQuizBattlePhase === 'function') {
+          ctx.scheduleQuizBattlePhase(room);
+        }
+      }
+    }
+
     if (gameStatus === 'finished') {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED, () => ({ lastMove }));
@@ -77,6 +90,9 @@ function registerGameHandlers({ socket, io, ctx }) {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_RESTARTED);
       if (typeof ctx.scheduleWordDuelRound === 'function') {
         ctx.scheduleWordDuelRound(room);
+      }
+      if (typeof ctx.scheduleQuizBattlePhase === 'function') {
+        ctx.scheduleQuizBattlePhase(room);
       }
       logger.info(`Room ${room.code} (${room.gameId}) restarted`);
     } else {

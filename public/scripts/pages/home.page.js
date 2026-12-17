@@ -14,6 +14,10 @@ const createC4Btn = $('create-c4-btn');
 const createWdBtn = $('create-wd-btn');
 const createScBtn = $('create-sc-btn');
 const scTimeControlSelect = $('sc-time-control');
+const createQbBtn = $('create-qb-btn');
+const qbRoundsSelect = $('qb-rounds-select');
+const createLudoBtn = $('create-ludo-btn');
+const ludoMaxPlayersSelect = $('ludo-max-players');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -109,6 +113,17 @@ export function initHomePage() {
   if (createScBtn) {
     createScBtn.addEventListener('click', () => sendCreate('speed-chess', createScBtn, {
       timeControl: scTimeControlSelect?.value || '3+0',
+    }));
+  }
+  if (createQbBtn) {
+    createQbBtn.addEventListener('click', () => sendCreate('quiz-battle', createQbBtn, {
+      totalRounds: Number(qbRoundsSelect?.value) || 10,
+      maxPlayers: 8,
+    }));
+  }
+  if (createLudoBtn) {
+    createLudoBtn.addEventListener('click', () => sendCreate('ludo', createLudoBtn, {
+      maxPlayers: Number(ludoMaxPlayersSelect?.value) || 4,
     }));
   }
   if (createPartyBtn) {

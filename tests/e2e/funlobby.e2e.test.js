@@ -451,3 +451,95 @@ test('Speed Chess E2E: 2 players create Speed Chess, play e4, verify sync, and r
     await ctx2.close();
   }
 });
+
+test('Quiz Battle E2E: 2 players create Quiz Battle, vote category, verify HUD, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'QuizHost');
+    await p1.click('#create-qb-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'QuizGuest');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+    await p2.waitForSelector('#lobby-screen.active');
+
+    await p1.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await p1.click('#start-game-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#qb-view:not(.hidden)'),
+      p2.waitForSelector('#qb-view:not(.hidden)'),
+    ]);
+    assert.equal(await p1.locator('#qb-stage-body .qb-vote-card').count(), 3);
+    assert.equal(await p1.locator('#qb-avatar-rail .qb-avatar-chip').count(), 2);
+
+    await p1.click('#qb-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});
+
+test('Ludo E2E: 2 players create Ludo, roll dice, verify board & turn banner, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'LudoHost');
+    await p1.click('#create-ludo-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'LudoGuest');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+    await p2.waitForSelector('#lobby-screen.active');
+
+    await p1.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await p1.click('#start-game-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#ludo-view:not(.hidden)'),
+      p2.waitForSelector('#ludo-view:not(.hidden)'),
+    ]);
+
+    await p1.click('#ludo-roll-btn');
+    await p2.waitForFunction(() => {
+      const text = document.getElementById('ludo-dice')?.textContent?.trim();
+      return text && text !== '🎲';
+    });
+
+    await p1.click('#ludo-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});

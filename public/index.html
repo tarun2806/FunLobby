@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="games/connect-4/connect-4.css" />
   <link rel="stylesheet" href="games/word-duel/word-duel.css" />
   <link rel="stylesheet" href="games/speed-chess/speed-chess.css" />
+  <link rel="stylesheet" href="games/quiz-battle/quiz-battle.css" />
+  <link rel="stylesheet" href="games/ludo/ludo.css" />
 </head>
 <body>
 
@@ -337,28 +339,94 @@
               </div>
             </div>
           </article>
+
+          <!-- Quiz Battle Card -->
+          <article class="game-card accent-indigo" data-game-id="quiz-battle">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="24" y="14" width="132" height="72" rx="14" fill="rgba(99,102,241,0.18)" stroke="#6366f1" stroke-width="2"/>
+                <circle cx="54" cy="50" r="18" fill="#6366f1"/>
+                <text x="54" y="57" text-anchor="middle" font-size="22" font-weight="800" fill="#ffffff">?</text>
+                <rect x="84" y="30" width="56" height="12" rx="6" fill="#f59e0b"/>
+                <rect x="84" y="52" width="44" height="12" rx="6" fill="#10b981"/>
+              </svg>
+              <span class="badge-pill">Trivia</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Quiz Battle</h3>
+                  <span class="badge-pill">~5 min</span>
+                </div>
+                <p class="game-card-desc">Live 2–8 player trivia with category voting, speed bonuses, and streak multipliers.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2–8 Players</span>
+                  <span class="badge-pill">Streaks</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="qb-rounds-select">Match Length</label>
+                  <select id="qb-rounds-select">
+                    <option value="10" selected>10 Rounds</option>
+                    <option value="15">15 Rounds</option>
+                  </select>
+                </div>
+                <button type="button" id="create-qb-btn" class="btn btn-primary create-game-btn" data-game-id="quiz-battle">
+                  <span class="btn-label">Create Quiz Battle</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Ludo Card -->
+          <article class="game-card accent-amber" data-game-id="ludo">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="44" y="10" width="80" height="80" rx="10" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+                <rect x="46" y="12" width="32" height="32" rx="4" fill="#ef4444"/>
+                <rect x="90" y="12" width="32" height="32" rx="4" fill="#22c55e"/>
+                <rect x="46" y="56" width="32" height="32" rx="4" fill="#3b82f6"/>
+                <rect x="90" y="56" width="32" height="32" rx="4" fill="#eab308"/>
+                <circle cx="84" cy="50" r="8" fill="#0f172a"/>
+              </svg>
+              <span class="badge-pill">Board Game</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Ludo</h3>
+                  <span class="badge-pill">~10 min</span>
+                </div>
+                <p class="game-card-desc">Classic 2–4 player Ludo with safe zones, stacked blocks, captures, and three-sixes rule.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2–4 Players</span>
+                  <span class="badge-pill">Dice &amp; Strategy</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="ludo-max-players">Max Players</label>
+                  <select id="ludo-max-players">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                  </select>
+                </div>
+                <button type="button" id="create-ludo-btn" class="btn btn-primary create-game-btn" data-game-id="ludo">
+                  <span class="btn-label">Create Ludo Room</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
           <div class="section-header-row">
             <h2 class="section-heading">Expanding Arena · Coming Soon</h2>
-            <span class="section-count">6 Games on Roadmap</span>
+            <span class="section-count">4 Games on Roadmap</span>
           </div>
           <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Quiz Battle</div>
-                <div class="coming-soon-meta">2–8 Players · Timed Trivia &amp; Streaks</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Ludo</div>
-                <div class="coming-soon-meta">2–4 Players · Dice &amp; Safe Zones</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Draw &amp; Guess</div>
@@ -431,6 +499,8 @@
                 <button type="button" id="leader-game-c4" class="leader-game-btn">Connect 4</button>
                 <button type="button" id="leader-game-wd" class="leader-game-btn">Word Duel</button>
                 <button type="button" id="leader-game-sc" class="leader-game-btn">Speed Chess</button>
+                <button type="button" id="leader-game-qb" class="leader-game-btn">Quiz Battle</button>
+                <button type="button" id="leader-game-ludo" class="leader-game-btn">Ludo</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -856,6 +926,106 @@
           <footer class="game-footer">
             <span class="room-info">Room: <strong id="sc-room-badge">------</strong></span>
             <button type="button" id="sc-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </footer>
+        </aside>
+      </div>
+
+      <!-- ── QUIZ BATTLE VIEW ── -->
+      <div id="qb-view" class="game-view qb-shell hidden">
+        <div class="qb-hud">
+          <span class="qb-round-pill" id="qb-round-pill">Round 1/10</span>
+          <div class="qb-timer-wrap">
+            <div class="qb-timer-track">
+              <div class="qb-timer-fill" id="qb-timer-fill"></div>
+            </div>
+            <span class="qb-timer-text" id="qb-timer-text">12s</span>
+          </div>
+          <span class="qb-streak-pill" id="qb-streak-pill">🔥 0 (1.0x)</span>
+        </div>
+
+        <div class="qb-avatar-rail" id="qb-avatar-rail" aria-label="Players"></div>
+
+        <div class="qb-stage" id="qb-stage">
+          <div id="qb-stage-body"></div>
+          <div id="qb-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+
+          <div id="qb-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qb-result-title">
+            <div class="result-card glass-card">
+              <div class="result-emoji" id="qb-result-emoji" aria-hidden="true">🏆</div>
+              <h2 class="result-title" id="qb-result-title">Quiz Champion!</h2>
+              <p class="result-subtitle" id="qb-result-subtitle">Final Podium</p>
+              <div id="qb-standings-list" class="qb-leaderboard-list"></div>
+              <div id="qb-restart-actions" class="result-actions">
+                <button type="button" id="qb-play-again-btn" class="btn btn-primary">
+                  <span class="btn-label">Play Again</span>
+                </button>
+                <button type="button" id="qb-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                <button type="button" id="qb-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                <button type="button" id="qb-leave-btn" class="btn btn-ghost">Leave</button>
+              </div>
+              <div id="qb-restart-waiting" class="restart-waiting hidden">
+                <span>⌛ Waiting for players to agree…</span>
+                <button id="qb-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+              </div>
+              <div id="qb-disconnect-actions" class="result-actions hidden">
+                <button type="button" id="qb-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="game-footer qb-footer">
+          <span class="room-info">Room: <strong id="qb-room-badge">------</strong></span>
+          <div>
+            <button type="button" id="qb-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+            <button type="button" id="qb-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- ── LUDO VIEW ── -->
+      <div id="ludo-view" class="game-view ludo-shell hidden">
+        <div class="ludo-board-wrap">
+          <canvas id="ludo-board" width="600" height="600" aria-label="Ludo Board"></canvas>
+          <div id="ludo-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ludo-result-title">
+            <div class="result-card glass-card">
+              <div class="result-emoji" id="ludo-result-emoji" aria-hidden="true">🏆</div>
+              <h2 class="result-title" id="ludo-result-title">You Win Ludo!</h2>
+              <p class="result-subtitle" id="ludo-result-subtitle">All 4 tokens reached the center home!</p>
+              <div id="ludo-restart-actions" class="result-actions">
+                <button type="button" id="ludo-play-again-btn" class="btn btn-primary">
+                  <span class="btn-label">Play Again</span>
+                </button>
+                <button type="button" id="ludo-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                <button type="button" id="ludo-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                <button type="button" id="ludo-leave-btn" class="btn btn-ghost">Leave</button>
+              </div>
+              <div id="ludo-restart-waiting" class="restart-waiting hidden">
+                <span>⌛ Waiting for players to agree…</span>
+                <button id="ludo-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+              </div>
+              <div id="ludo-disconnect-actions" class="result-actions hidden">
+                <button type="button" id="ludo-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="glass-card ludo-side-panel" aria-label="Ludo Controls">
+          <div id="ludo-turn-banner" class="ludo-turn-banner">RED'S TURN</div>
+          <div class="ludo-dice-box">
+            <div id="ludo-dice" class="ludo-dice">🎲</div>
+            <button type="button" id="ludo-roll-btn" class="btn btn-primary" style="width: 100%;">ROLL DICE</button>
+          </div>
+          <div id="ludo-event-text" class="ludo-event-pill" role="status" aria-live="polite">Roll a 6 to deploy a token.</div>
+          <div id="ludo-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+          <div id="ludo-score-list" class="ludo-score-list"></div>
+          <div class="sc-controls">
+            <button type="button" id="ludo-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+          </div>
+          <footer class="game-footer">
+            <span class="room-info">Room: <strong id="ludo-room-badge">------</strong></span>
+            <button type="button" id="ludo-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
           </footer>
         </aside>
       </div>

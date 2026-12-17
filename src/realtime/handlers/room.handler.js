@@ -213,6 +213,9 @@ function registerRoomHandlers({ socket, io, ctx }) {
       if (typeof ctx.scheduleWordDuelRound === 'function') {
         ctx.scheduleWordDuelRound(room);
       }
+      if (typeof ctx.scheduleQuizBattlePhase === 'function') {
+        ctx.scheduleQuizBattlePhase(room);
+      }
       logger.info(`Room ${room.code} (${room.gameId}) auto-started with ${room.players.length} players`);
     } else {
       socket.emit(SERVER_EVENTS.ROOM_UPDATED, guestAuthPayload);
@@ -334,6 +337,9 @@ function registerRoomHandlers({ socket, io, ctx }) {
     emitSnapshotsToRoom(res.room, SERVER_EVENTS.GAME_STARTED);
     if (typeof ctx.scheduleWordDuelRound === 'function') {
       ctx.scheduleWordDuelRound(res.room);
+    }
+    if (typeof ctx.scheduleQuizBattlePhase === 'function') {
+      ctx.scheduleQuizBattlePhase(res.room);
     }
     respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
     logger.info(`Room ${res.room.code} (${res.room.gameId}) started by host`);

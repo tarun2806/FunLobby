@@ -60,6 +60,22 @@ import {
   setScFeedback,
   hideScResult,
 } from '../games/speed-chess/speed-chess.ui.js';
+import {
+  initQbUI,
+  showQbView,
+  renderQb,
+  syncQbRestartOverlay,
+  showQbClosedOverlay,
+  setQbFeedback,
+} from '../games/quiz-battle/quiz-battle.ui.js';
+import {
+  initLudoUI,
+  showLudoView,
+  renderLudo,
+  syncLudoRestartOverlay,
+  showLudoClosedOverlay,
+  setLudoFeedback,
+} from '../games/ludo/ludo.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -158,6 +174,8 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showC4View(false);
     showWdView(false);
     showScView(false);
+    showQbView(false);
+    showLudoView(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -168,6 +186,8 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showC4View(false);
     showWdView(false);
     showScView(false);
+    showQbView(false);
+    showLudoView(false);
     showUnoView(true);
     if (isRestart) stopConfetti();
     renderUno();
@@ -176,6 +196,8 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showUnoView(false);
     showWdView(false);
     showScView(false);
+    showQbView(false);
+    showLudoView(false);
     showC4View(true);
     renderC4Full(payload, { isRestart });
   } else if (State.gameId === 'word-duel') {
@@ -183,6 +205,8 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showUnoView(false);
     showC4View(false);
     showScView(false);
+    showQbView(false);
+    showLudoView(false);
     showWdView(true);
     if (isRestart) stopConfetti();
     renderWd();
@@ -191,14 +215,38 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showUnoView(false);
     showC4View(false);
     showWdView(false);
+    showQbView(false);
+    showLudoView(false);
     showScView(true);
     if (isRestart) stopConfetti();
     renderSc();
+  } else if (State.gameId === 'quiz-battle') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showLudoView(false);
+    showQbView(true);
+    if (isRestart) stopConfetti();
+    renderQb();
+  } else if (State.gameId === 'ludo') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showQbView(false);
+    showLudoView(true);
+    if (isRestart) stopConfetti();
+    renderLudo();
   } else {
     showUnoView(false);
     showC4View(false);
     showWdView(false);
     showScView(false);
+    showQbView(false);
+    showLudoView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -255,6 +303,8 @@ initUnoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initC4UI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initWdUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initScUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initQbUI({ onLeaveRoom: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initLudoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -346,6 +396,16 @@ socket.on('game-update', (payload) => {
     renderSc();
     return;
   }
+  if (State.gameId === 'quiz-battle') {
+    State.gameState = payload.gameState || State.gameState;
+    renderQb();
+    return;
+  }
+  if (State.gameId === 'ludo') {
+    State.gameState = payload.gameState || State.gameState;
+    renderLudo();
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -377,6 +437,16 @@ socket.on('game-over', (payload) => {
   if (State.gameId === 'speed-chess') {
     State.gameState = payload.gameState || State.gameState;
     renderSc();
+    return;
+  }
+  if (State.gameId === 'quiz-battle') {
+    State.gameState = payload.gameState || State.gameState;
+    renderQb();
+    return;
+  }
+  if (State.gameId === 'ludo') {
+    State.gameState = payload.gameState || State.gameState;
+    renderLudo();
     return;
   }
 
@@ -413,6 +483,8 @@ socket.on('restart-requested', ({ fromName }) => {
   else if (State.gameId === 'connect-4') syncC4RestartOverlay();
   else if (State.gameId === 'word-duel') syncWdRestartOverlay();
   else if (State.gameId === 'speed-chess') syncScRestartOverlay();
+  else if (State.gameId === 'quiz-battle') syncQbRestartOverlay();
+  else if (State.gameId === 'ludo') syncLudoRestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -426,6 +498,8 @@ socket.on('restart-cancelled', ({ byName }) => {
   else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
   else if (State.gameId === 'word-duel') syncWdRestartOverlay(msg);
   else if (State.gameId === 'speed-chess') syncScRestartOverlay(msg);
+  else if (State.gameId === 'quiz-battle') syncQbRestartOverlay(msg);
+  else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -439,6 +513,8 @@ socket.on('restart-rejected', ({ byName }) => {
   else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
   else if (State.gameId === 'word-duel') syncWdRestartOverlay(msg);
   else if (State.gameId === 'speed-chess') syncScRestartOverlay(msg);
+  else if (State.gameId === 'quiz-battle') syncQbRestartOverlay(msg);
+  else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -447,6 +523,8 @@ socket.on('restart-error', ({ message }) => {
   else if (State.gameId === 'connect-4') setC4Feedback(message, true);
   else if (State.gameId === 'word-duel') setWdFeedback(message, true);
   else if (State.gameId === 'speed-chess') setScFeedback(message, true);
+  else if (State.gameId === 'quiz-battle') setQbFeedback(message, true);
+  else if (State.gameId === 'ludo') setLudoFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -484,5 +562,7 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   else if (State.gameId === 'connect-4') showC4ClosedOverlay(title, msg);
   else if (State.gameId === 'word-duel') showWdClosedOverlay(title, msg);
   else if (State.gameId === 'speed-chess') showScClosedOverlay(title, msg);
+  else if (State.gameId === 'quiz-battle') showQbClosedOverlay(title, msg);
+  else if (State.gameId === 'ludo') showLudoClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });
