@@ -10,6 +10,6 @@ test('game registry loads tic-tac-toe and uno independently', () => {
   assert.equal(registry.has('uno'), true);
   assert.equal(registry.get('tic-tac-toe').metadata.maxPlayers, 2);
   assert.equal(registry.get('uno').metadata.minPlayers, 2);
-  assert.equal(registry.get('uno').metadata.maxPlayers, 4);
+  assert.equal(registry.get('uno').metadata.maxPlayers, 6);
   assert.notEqual(registry.get('tic-tac-toe'), registry.get('uno'));
 });

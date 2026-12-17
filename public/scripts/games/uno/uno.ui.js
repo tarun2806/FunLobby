@@ -22,6 +22,8 @@ const handEl = $('uno-hand');
 const passBtn = $('uno-pass-btn');
 const declareBtn = $('uno-declare-btn');
 const leaveGameBtn = $('uno-leave-game-btn');
+const unoReturnLobbyBtn = $('uno-return-lobby-btn');
+const unoResultLobbyBtn = $('uno-result-lobby-btn');
 
 const colorModal = $('uno-color-modal');
 const colorCancelBtn = $('uno-color-cancel');
@@ -43,6 +45,7 @@ const leaveBtnDisc = $('uno-leave-btn-disc');
 
 let pendingWildCardId = null;
 let leaveCallback = () => {};
+let returnToLobbyCallback = () => {};
 let lastTopCardId = null;
 let lastDirection = null;
 let seenHandCardIds = new Set();
@@ -106,6 +109,8 @@ export function renderUno() {
   if (!gs) return;
 
   roomBadge.textContent = State.roomCode;
+  if (unoReturnLobbyBtn) unoReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
+  if (unoResultLobbyBtn) unoResultLobbyBtn.classList.toggle('hidden', !State.isHost);
   const activePlayer = gs.players.find(p => p.playerId === gs.currentPlayerId);
   const isMyTurn = activePlayer?.isYou && gs.status === 'playing';
 
@@ -145,19 +150,36 @@ export function renderUno() {
   actionFeedEl.textContent = gs.lastAction?.message || '';
   setUnoError('');
 
-  // Render opponents around the table based on player count
+  // Render opponents around the table based on player count (supports 2-6 players)
   opponentsEl.innerHTML = '';
   const opponents = gs.players.filter(p => !p.isYou);
   const posMap = opponents.length === 1
     ? ['top']
     : opponents.length === 2
       ? ['left', 'right']
-      : ['left', 'top', 'right'];
+      : opponents.length === 3
+        ? ['left', 'top', 'right']
+        : null;
+
+  let topRowEl = null;
+  if (!posMap) {
+    topRowEl = document.createElement('div');
+    topRowEl.className = 'uno-top-multi';
+    opponentsEl.appendChild(topRowEl);
+  }
 
   opponents.forEach((p, idx) => {
     const seat = document.createElement('div');
     seat.className = `uno-seat${p.isCurrent ? ' active-turn' : ''}`;
-    seat.dataset.pos = posMap[idx] || 'top';
+    if (posMap) {
+      seat.dataset.pos = posMap[idx] || 'top';
+    } else if (idx === 0) {
+      seat.dataset.pos = 'left';
+    } else if (idx === opponents.length - 1) {
+      seat.dataset.pos = 'right';
+    } else {
+      seat.dataset.pos = 'top-item';
+    }
 
     const head = document.createElement('div');
     head.className = 'uno-seat-head';
@@ -205,7 +227,11 @@ export function renderUno() {
       seat.appendChild(catchBtn);
     }
 
-    opponentsEl.appendChild(seat);
+    if (topRowEl && seat.dataset.pos === 'top-item') {
+      topRowEl.appendChild(seat);
+    } else {
+      opponentsEl.appendChild(seat);
+    }
   });
 
   // Render your hand & controls
@@ -348,8 +374,16 @@ export function showUnoClosedOverlay(title, subtitle) {
   resultOverlay.classList.remove('hidden');
 }
 
-export function initUnoUI({ onLeave }) {
+export function initUnoUI({ onLeave, onReturnToLobby = () => {} }) {
   leaveCallback = onLeave;
+  returnToLobbyCallback = onReturnToLobby;
+
+  if (unoReturnLobbyBtn) {
+    unoReturnLobbyBtn.addEventListener('click', () => returnToLobbyCallback(unoReturnLobbyBtn));
+  }
+  if (unoResultLobbyBtn) {
+    unoResultLobbyBtn.addEventListener('click', () => returnToLobbyCallback(unoResultLobbyBtn));
+  }
 
   drawBtn.addEventListener('click', () => sendUnoMove({ type: 'draw' }));
   passBtn.addEventListener('click', () => sendUnoMove({ type: 'pass' }));

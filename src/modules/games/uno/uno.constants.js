@@ -20,7 +20,7 @@ const CARD_POINTS = Object.freeze({
 });
 const HAND_SIZE = 7;
 const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = 6;
 const TARGET_SCORE = 500;
 const UNO_PENALTY_CARDS = 2;
 

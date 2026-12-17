@@ -291,6 +291,27 @@ function registerRoomHandlers({ socket, io, ctx }) {
     respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
   }
 
+  function handleReturnToLobby(payload, ack) {
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const res = roomManager.returnToLobby({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+    });
+    if (!res.ok) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, res.code, res.message, ack);
+      return;
+    }
+
+    emitSnapshotsToRoom(res.room, SERVER_EVENTS.ROOM_UPDATED);
+    respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
+    logger.info(`Room ${res.room.code} returned to lobby by leader`);
+  }
+
   function handleStartGame(payload, ack) {
     const session = sessionManager.getSessionBySocket(socket.id);
     if (!session?.activeRoomCode) {
@@ -374,6 +395,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
   socket.on('player-ready', safeHandler('player-ready', { socket, run: handlePlayerReady }));
   socket.on('select-game', safeHandler('select-game', { socket, run: handleSelectGame }));
   socket.on('ready-check', safeHandler('ready-check', { socket, run: handleReadyCheck }));
+  socket.on('return-to-lobby', safeHandler('return-to-lobby', { socket, run: handleReturnToLobby }));
   socket.on('start-game', safeHandler('start-game', { socket, run: handleStartGame }));
   socket.on('leave-room', safeHandler('leave-room', { socket, run: handleLeaveRoom }));
 }

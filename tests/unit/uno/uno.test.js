@@ -46,8 +46,8 @@ test('2. deals 7 cards per player and hides opponents hands in getPublicState', 
 
 test('3. validates configuration and rejects invalid moves & wrong turn', () => {
   assert.equal(uno.validateConfiguration({ maxPlayers: 1 }).ok, false);
-  assert.equal(uno.validateConfiguration({ maxPlayers: 5 }).ok, false);
-  assert.equal(uno.validateConfiguration({ maxPlayers: 4 }).ok, true);
+  assert.equal(uno.validateConfiguration({ maxPlayers: 7 }).ok, false);
+  assert.equal(uno.validateConfiguration({ maxPlayers: 6 }).ok, true);
 
   const state = uno.createInitialState(PLAYERS_3);
   state.currentColor = 'red';

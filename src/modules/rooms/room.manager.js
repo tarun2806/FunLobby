@@ -638,6 +638,31 @@ function createRoomManager({
     return { ok: true, room };
   }
 
+  function returnToLobby({ roomCode, playerId } = {}) {
+    const room = roomRepository.get(normalizeRoomCode(roomCode));
+    if (!room) return { ok: false, code: 'ROOM_NOT_FOUND', message: 'Room not found.' };
+    if (room.hostPlayerId !== playerId) {
+      return { ok: false, code: 'UNAUTHORIZED', message: 'Only the room leader can return the squad to the lobby.' };
+    }
+    if (room.roomStatus === ROOM_STATUS.CLOSED) {
+      return { ok: false, code: 'ROOM_CLOSED', message: 'Room is closed.' };
+    }
+
+    room.gameState = null;
+    room.autoStart = false;
+    room.restartVotes.clear();
+    room.restartRequestedBy = null;
+    room.readyCheckAt = null;
+    room.roomStatus = ROOM_STATUS.WAITING;
+    room.lastActivity = Date.now();
+    room.players.forEach((p) => {
+      p.ready = true;
+    });
+    syncLobbyStatus(room);
+
+    return { ok: true, room };
+  }
+
   return {
     ROOM_STATUS,
     rooms,
@@ -647,6 +672,7 @@ function createRoomManager({
     toggleReady,
     selectGame,
     requestReadyCheck,
+    returnToLobby,
     startGame,
     getRoom,
     getMembership,

@@ -84,7 +84,7 @@ export function initHomePage() {
   createTttBtn.addEventListener('click', () => sendCreate('tic-tac-toe', createTttBtn));
   createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn));
   if (createPartyBtn) {
-    createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 4 }));
+    createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 6 }));
   }
   joinBtn.addEventListener('click', sendJoin);
   roomCodeInput.addEventListener('keydown', (e) => {

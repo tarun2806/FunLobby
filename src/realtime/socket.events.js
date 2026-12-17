@@ -6,6 +6,7 @@ const CLIENT_EVENTS = Object.freeze({
   PLAYER_READY: 'player-ready',
   SELECT_GAME: 'select-game',
   READY_CHECK: 'ready-check',
+  RETURN_TO_LOBBY: 'return-to-lobby',
   START_GAME: 'start-game',
   LEAVE_ROOM: 'leave-room',
   RECONNECT_ROOM: 'reconnect-room',

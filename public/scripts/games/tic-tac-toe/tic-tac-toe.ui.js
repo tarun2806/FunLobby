@@ -31,11 +31,14 @@ const restartWaiting = $('restart-waiting');
 const cancelRestartBtn = $('cancel-restart-btn');
 const disconnectActions = $('disconnect-actions');
 const leaveBtnDisc = $('leave-btn-disc');
+const tttReturnLobbyBtn = $('ttt-return-lobby-btn');
+const tttResultLobbyBtn = $('ttt-result-lobby-btn');
 const winLineEl = $('ttt-win-line');
 const historyEl = $('ttt-session-history');
 
 let resultTimers = [];
 let leaveCallback = () => {};
+let returnToLobbyCallback = () => {};
 let sessionHistory = [];
 
 export function clearTttTimers() {
@@ -70,6 +73,9 @@ export function renderTttFull(payload, { isRestart = false } = {}) {
 
   myScoreCard.className = 'score-card mark-' + myMark.toLowerCase();
   oppScoreCard.className = 'score-card score-card-right mark-' + oppMark.toLowerCase();
+
+  if (tttReturnLobbyBtn) tttReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
+  if (tttResultLobbyBtn) tttResultLobbyBtn.classList.toggle('hidden', !State.isHost);
 
   hideTttResult();
   clearWinLine();
@@ -340,8 +346,16 @@ async function handleCellClick(e) {
   }
 }
 
-export function initTttUI({ onLeave }) {
+export function initTttUI({ onLeave, onReturnToLobby = () => {} }) {
   leaveCallback = onLeave;
+  returnToLobbyCallback = onReturnToLobby;
+
+  if (tttReturnLobbyBtn) {
+    tttReturnLobbyBtn.addEventListener('click', () => returnToLobbyCallback(tttReturnLobbyBtn));
+  }
+  if (tttResultLobbyBtn) {
+    tttResultLobbyBtn.addEventListener('click', () => returnToLobbyCallback(tttResultLobbyBtn));
+  }
 
   boardEl.addEventListener('keydown', (e) => {
     const target = e.target.closest('.cell');

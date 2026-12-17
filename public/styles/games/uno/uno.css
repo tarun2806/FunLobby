@@ -27,6 +27,24 @@
   align-items: center;
   gap: 10px;
 }
+.uno-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.uno-top-multi {
+  grid-area: top;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.uno-top-multi .uno-seat {
+  flex: 1 1 180px;
+  max-width: 240px;
+}
 
 /* ─── Tabletop Arena Grid ────────────────── */
 .uno-arena-grid {

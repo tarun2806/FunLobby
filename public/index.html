@@ -174,7 +174,7 @@
                 </div>
                 <p class="game-card-desc">Match colors or numbers, unleash action cards, and race to empty your hand first.</p>
                 <div class="game-card-meta">
-                  <span class="badge-pill">2–4 Players</span>
+                  <span class="badge-pill">2–6 Players</span>
                   <span class="badge-pill">500 pts Target</span>
                 </div>
               </div>
@@ -185,6 +185,8 @@
                     <option value="2">2 Players</option>
                     <option value="3">3 Players</option>
                     <option value="4" selected>4 Players</option>
+                    <option value="5">5 Players</option>
+                    <option value="6">6 Players</option>
                   </select>
                 </div>
                 <button type="button" id="create-uno-btn" class="btn btn-primary create-game-btn" data-game-id="uno">
@@ -270,6 +272,8 @@
                   <option value="2">2 Players</option>
                   <option value="3">3 Players</option>
                   <option value="4" selected>4 Players</option>
+                  <option value="5">5 Players</option>
+                  <option value="6">6 Players</option>
                 </select>
               </div>
               <button type="button" id="ready-check-btn" class="btn btn-secondary">Ask Players to Ready</button>
@@ -359,6 +363,7 @@
                 <button type="button" id="play-again-btn" class="btn btn-primary">
                   <span class="btn-label">Play Again</span>
                 </button>
+                <button type="button" id="ttt-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
                 <button type="button" id="decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
                 <button type="button" id="leave-btn" class="btn btn-ghost">Leave</button>
               </div>
@@ -377,6 +382,7 @@
 
         <footer class="game-footer">
           <span class="room-info">Room: <strong id="room-badge">------</strong></span>
+          <button type="button" id="ttt-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
           <button type="button" id="leave-game-btn" class="btn btn-ghost-sm">Leave</button>
         </footer>
       </div>
@@ -390,7 +396,10 @@
               <span class="room-info">Room: <strong id="uno-room-badge">------</strong></span>
             </div>
             <div id="uno-turn-banner" class="badge-pill" aria-live="polite">Your Turn</div>
-            <button type="button" id="uno-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+            <div class="uno-topbar-actions">
+              <button type="button" id="uno-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+              <button type="button" id="uno-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+            </div>
           </header>
 
           <div class="uno-arena-grid">
@@ -466,6 +475,7 @@
                 <button type="button" id="uno-play-again-btn" class="btn btn-primary">
                   <span class="btn-label">Next Round</span>
                 </button>
+                <button type="button" id="uno-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
                 <button type="button" id="uno-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
                 <button type="button" id="uno-leave-btn" class="btn btn-ghost">Leave</button>
               </div>

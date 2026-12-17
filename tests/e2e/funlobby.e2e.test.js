@@ -291,6 +291,24 @@ test('Party Lobby E2E: create party lobby, leader switches game, asks ready, gue
       guest.waitForSelector('#ttt-view:not(.hidden)'),
     ]);
 
+    // Leader returns squad from active game back to Lobby without disconnecting, then switches to UNO
+    await leader.click('#ttt-return-lobby-btn');
+    await Promise.all([
+      leader.waitForSelector('#lobby-screen.active'),
+      guest.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    await leader.click('#leader-game-uno');
+    await guest.waitForFunction(() => document.getElementById('lobby-game-badge')?.textContent.includes('UNO'));
+    await guest.click('#ready-btn');
+    await leader.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await leader.click('#start-game-btn');
+
+    await Promise.all([
+      leader.waitForSelector('#uno-view:not(.hidden)'),
+      guest.waitForSelector('#uno-view:not(.hidden)'),
+    ]);
+
     assert.deepEqual(e1, []);
     assert.deepEqual(e2, []);
   } finally {

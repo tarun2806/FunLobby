@@ -16,6 +16,7 @@ import {
   syncTttRestartOverlay,
   showTttClosedOverlay,
   setTttFeedback,
+  hideTttResult,
   resetTttControls,
 } from './games/tic-tac-toe/tic-tac-toe.ui.js';
 import {
@@ -113,6 +114,9 @@ function applySnapshot(payload, { isRestart = false } = {}) {
   });
 
   if (State.roomStatus === 'WAITING' || State.roomStatus === 'READY' || State.status === 'WAITING') {
+    stopConfetti();
+    hideTttResult();
+    hideUnoResult();
     showTttView(false);
     showUnoView(false);
     renderLobby();
@@ -158,12 +162,19 @@ async function leaveAndGoHome(triggerBtn = null) {
   focusHomeName();
 }
 
+async function returnToLobby(triggerBtn = null) {
+  if (!socket.connected || !State.roomCode || !State.isHost) return;
+  if (triggerBtn) triggerBtn.disabled = true;
+  await emitWithAck('return-to-lobby', {});
+  if (triggerBtn) triggerBtn.disabled = false;
+}
+
 // ── Initialize UI Modules ───────────────────────
 restoreSavedSession();
 initHomePage();
 initLobbyPage({ onLeaveComplete: () => leaveAndGoHome() });
-initTttUI({ onLeave: leaveAndGoHome });
-initUnoUI({ onLeave: leaveAndGoHome });
+initTttUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initUnoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
