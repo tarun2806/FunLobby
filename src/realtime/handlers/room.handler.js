@@ -210,6 +210,9 @@ function registerRoomHandlers({ socket, io, ctx }) {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_STARTED, (player) => (
         player.playerId === guest.playerId && sessionToken ? { sessionToken } : {}
       ));
+      if (typeof ctx.scheduleWordDuelRound === 'function') {
+        ctx.scheduleWordDuelRound(room);
+      }
       logger.info(`Room ${room.code} (${room.gameId}) auto-started with ${room.players.length} players`);
     } else {
       socket.emit(SERVER_EVENTS.ROOM_UPDATED, guestAuthPayload);

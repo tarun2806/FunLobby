@@ -295,6 +295,7 @@ function normalizePlayers(players) {
 function createInitialState(players, config = {}) {
   const presetKey = TIME_PRESETS[config?.timeControl] ? config.timeControl : DEFAULT_TIME_CONTROL;
   const preset = TIME_PRESETS[presetKey];
+  const baseMs = Number.isInteger(config?.baseMs) ? config.baseMs : preset.baseMs;
   const normalized = normalizePlayers(players);
 
   return {
@@ -311,7 +312,8 @@ function createInitialState(players, config = {}) {
     captured: { w: [], b: [] },
     lastMove: null,
     timeControl: presetKey,
-    clocks: { w: preset.baseMs, b: preset.baseMs },
+    baseMs,
+    clocks: { w: baseMs, b: baseMs },
     incrementMs: preset.incrementMs,
     lastTurnStartedAt: Date.now(),
     status: 'playing',
@@ -325,7 +327,7 @@ function createInitialState(players, config = {}) {
 
 function reset(state, players) {
   const nextPlayers = players ? normalizePlayers(players) : state.players;
-  const fresh = createInitialState(nextPlayers, { timeControl: state.timeControl });
+  const fresh = createInitialState(nextPlayers, { timeControl: state.timeControl, baseMs: state.baseMs });
   fresh.version = (state && Number.isInteger(state.version)) ? state.version + 1 : 0;
   Object.assign(state, fresh);
   return state;

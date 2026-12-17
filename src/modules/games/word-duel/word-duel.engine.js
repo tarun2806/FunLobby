@@ -12,7 +12,26 @@ function validateConfiguration(config = {}) {
   if (!Number.isInteger(maxPlayers) || maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) {
     return { ok: false, code: 'INVALID_CONFIG', message: `Word Duel supports ${MIN_PLAYERS} to ${MAX_PLAYERS} players.` };
   }
-  return { ok: true, config: { maxPlayers } };
+  const normalized = { maxPlayers };
+  if (config?.maxRounds !== undefined) {
+    if (!Number.isInteger(config.maxRounds) || config.maxRounds < 1 || config.maxRounds > 10) {
+      return { ok: false, code: 'INVALID_CONFIG', message: 'maxRounds must be between 1 and 10.' };
+    }
+    normalized.maxRounds = config.maxRounds;
+  }
+  if (config?.roundDurationMs !== undefined) {
+    if (!Number.isInteger(config.roundDurationMs) || config.roundDurationMs < 50 || config.roundDurationMs > 300000) {
+      return { ok: false, code: 'INVALID_CONFIG', message: 'Invalid roundDurationMs.' };
+    }
+    normalized.roundDurationMs = config.roundDurationMs;
+  }
+  if (config?.revealDurationMs !== undefined) {
+    if (!Number.isInteger(config.revealDurationMs) || config.revealDurationMs < 20 || config.revealDurationMs > 60000) {
+      return { ok: false, code: 'INVALID_CONFIG', message: 'Invalid revealDurationMs.' };
+    }
+    normalized.revealDurationMs = config.revealDurationMs;
+  }
+  return { ok: true, config: normalized };
 }
 
 function validateMove(state, playerId, move) {

@@ -3,13 +3,32 @@ const assert = require('node:assert/strict');
 
 require('../../src/modules/games/tic-tac-toe');
 require('../../src/modules/games/uno');
+require('../../src/modules/games/connect-4');
+require('../../src/modules/games/word-duel');
+require('../../src/modules/games/speed-chess');
 const registry = require('../../src/modules/games/game-registry/game.registry');
 
-test('game registry loads tic-tac-toe and uno independently', () => {
-  assert.equal(registry.has('tic-tac-toe'), true);
-  assert.equal(registry.has('uno'), true);
-  assert.equal(registry.get('tic-tac-toe').metadata.maxPlayers, 2);
-  assert.equal(registry.get('uno').metadata.minPlayers, 2);
-  assert.equal(registry.get('uno').metadata.maxPlayers, 6);
-  assert.notEqual(registry.get('tic-tac-toe'), registry.get('uno'));
+test('game registry loads all 5 games independently and satisfies contract', () => {
+  const expected = [
+    { id: 'tic-tac-toe', min: 2, max: 2 },
+    { id: 'uno', min: 2, max: 6 },
+    { id: 'connect-4', min: 2, max: 2 },
+    { id: 'word-duel', min: 2, max: 4 },
+    { id: 'speed-chess', min: 2, max: 2 },
+  ];
+
+  for (const spec of expected) {
+    assert.equal(registry.has(spec.id), true, `Missing game: ${spec.id}`);
+    const mod = registry.get(spec.id);
+    assert.equal(mod.metadata.minPlayers, spec.min);
+    assert.equal(mod.metadata.maxPlayers, spec.max);
+    assert.equal(typeof mod.validateConfiguration, 'function');
+    assert.equal(typeof mod.createInitialState, 'function');
+    assert.equal(typeof mod.validateMove, 'function');
+    assert.equal(typeof mod.applyMove, 'function');
+    assert.equal(typeof mod.getPublicState, 'function');
+    assert.equal(typeof mod.reset, 'function');
+  }
+
+  assert.equal(registry.list().length, 5);
 });

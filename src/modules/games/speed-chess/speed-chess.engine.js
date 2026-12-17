@@ -23,7 +23,14 @@ function validateConfiguration(config = {}) {
   const timeControl = config?.timeControl && TIME_PRESETS[config.timeControl]
     ? config.timeControl
     : DEFAULT_TIME_CONTROL;
-  return { ok: true, config: { maxPlayers: 2, timeControl } };
+  const normalized = { maxPlayers: 2, timeControl };
+  if (config?.baseMs !== undefined) {
+    if (!Number.isInteger(config.baseMs) || config.baseMs < 50 || config.baseMs > 3600000) {
+      return { ok: false, code: 'INVALID_CONFIG', message: 'Invalid baseMs.' };
+    }
+    normalized.baseMs = config.baseMs;
+  }
+  return { ok: true, config: normalized };
 }
 
 function finishGame(state, winnerColor, reason) {
