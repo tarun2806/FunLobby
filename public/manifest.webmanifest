@@ -1,0 +1,17 @@
+{
+  "name": "FunLobby — Multiplayer Game Hub",
+  "short_name": "FunLobby",
+  "description": "Instant private rooms for real-time multiplayer games including Tic Tac Toe and UNO.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070913",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,13 +1,23 @@
 /* =============================================
-   FUNLOBBY — BASE TOKENS & RESET
+   FUNLOBBY — DESIGN SYSTEM TOKENS & RESET
    ============================================= */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  /* Brand Palette */
+  --brand-cyan:   #22d3ee;
+  --brand-indigo: #6366f1;
+  --brand-violet: #8b5cf6;
+  --brand-pink:   #f472b6;
+  --brand-amber:  #fbbf24;
+  --brand-green:  #34d399;
+  --brand-red:    #f87171;
+
+  /* Game Accents */
   --x-color:  #38bdf8;
-  --x-glow:   rgba(56, 189, 248, 0.35);
+  --x-glow:   rgba(56, 189, 248, 0.38);
   --o-color:  #f472b6;
-  --o-glow:   rgba(244, 114, 182, 0.35);
+  --o-glow:   rgba(244, 114, 182, 0.38);
 
   --uno-red:    #ef4444;
   --uno-blue:   #3b82f6;
@@ -15,46 +25,62 @@
   --uno-yellow: #eab308;
   --uno-wild:   #a855f7;
 
-  --bg:         #080818;
-  --bg-card:    rgba(255,255,255,0.045);
-  --bg-card-hv: rgba(255,255,255,0.08);
-  --border:     rgba(255,255,255,0.08);
-  --border-hv:  rgba(255,255,255,0.18);
+  /* Surfaces */
+  --bg:           #070913;
+  --bg-elevated:  #0d1124;
+  --bg-card:      rgba(17, 22, 43, 0.72);
+  --bg-card-hv:   rgba(26, 33, 62, 0.85);
+  --bg-inset:     rgba(7, 10, 22, 0.65);
+  --border:       rgba(148, 163, 184, 0.14);
+  --border-hv:    rgba(148, 163, 184, 0.3);
 
-  --text-primary:   #f0f4ff;
+  /* Typography */
+  --text-primary:   #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted:     #64748b;
 
-  --accent-grad: linear-gradient(135deg, #38bdf8, #a855f7);
-  --btn-grad:    linear-gradient(135deg, #6366f1, #a855f7);
-  --btn-grad-hv: linear-gradient(135deg, #818cf8, #c084fc);
-  --btn-sec:     rgba(255,255,255,0.08);
+  /* Gradients */
+  --accent-grad: linear-gradient(135deg, #22d3ee 0%, #6366f1 55%, #ec4899 100%);
+  --btn-grad:    linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --btn-grad-hv: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  --btn-sec:     rgba(255, 255, 255, 0.08);
 
+  /* Radii */
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 28px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
 
-  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --spring:     0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Motion */
+  --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  --spring:     0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --font:  'Outfit', sans-serif;
-  --mono:  'Space Mono', monospace;
+  /* Font Families */
+  --font: 'Outfit', system-ui, -apple-system, sans-serif;
+  --mono: 'Space Mono', ui-monospace, monospace;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
 
 body {
   font-family: var(--font);
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99, 102, 241, 0.18), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 90% 90%, rgba(34, 211, 238, 0.1), transparent 70%),
+    var(--bg);
   color: var(--text-primary);
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow-x: hidden;
   overflow-y: auto;
   position: relative;
+  -webkit-font-smoothing: antialiased;
 }
 
 .visually-hidden {
@@ -72,27 +98,77 @@ body {
 .hidden { display: none !important; }
 
 :where(button, input, select, a):focus-visible {
-  outline: 2px solid var(--x-color);
+  outline: 2px solid var(--brand-cyan);
   outline-offset: 2px;
 }
 
-/* ─── Background Orbs ─────────────────────── */
-.bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18; animation: orb-drift 16s ease-in-out infinite alternate; }
-.orb-1 { width: 480px; height: 480px; background: radial-gradient(circle, #6366f1, transparent 70%); top: -10%; left: -8%; animation-duration: 18s; }
-.orb-2 { width: 380px; height: 380px; background: radial-gradient(circle, #38bdf8, transparent 70%); bottom: -5%; right: -6%; animation-duration: 22s; animation-delay: -6s; }
-.orb-3 { width: 280px; height: 280px; background: radial-gradient(circle, #f472b6, transparent 70%); top: 50%; left: 55%; animation-duration: 14s; animation-delay: -10s; }
-@keyframes orb-drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-25px) scale(1.05); } 100% { transform: translate(-20px,30px) scale(0.95); } }
+/* ─── Ambient Background Orbs ─────────────── */
+.bg-orbs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.15;
+  animation: orb-drift 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.orb-1 {
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, #6366f1, transparent 70%);
+  top: -14%;
+  left: -10%;
+  animation-duration: 22s;
+}
+.orb-2 {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, #22d3ee, transparent 70%);
+  bottom: -10%;
+  right: -8%;
+  animation-duration: 26s;
+  animation-delay: -6s;
+}
+.orb-3 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, #ec4899, transparent 70%);
+  top: 48%;
+  left: 56%;
+  animation-duration: 18s;
+  animation-delay: -10s;
+}
 
-#confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 100; width: 100%; height: 100%; }
+@keyframes orb-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(28px, -22px, 0) scale(1.04); }
+  100% { transform: translate3d(-18px, 24px, 0) scale(0.96); }
+}
+
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  width: 100%;
+  height: 100%;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hv); }

@@ -33,9 +33,13 @@ const screens = {
   lobby: $('lobby-screen'),
   game: $('game-screen'),
 };
+const topbarBrand = $('topbar-brand');
 
 function showScreen(name) {
   State.activeScreen = name;
+  if (topbarBrand) {
+    topbarBrand.classList.toggle('visible', name !== 'home');
+  }
   Object.entries(screens).forEach(([key, el]) => {
     const isActive = key === name;
     el.classList.toggle('active', isActive);

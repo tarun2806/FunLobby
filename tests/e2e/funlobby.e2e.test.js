@@ -178,17 +178,20 @@ test('UNO E2E: 3 players create UNO room, start from lobby, verify private hands
 
   try {
     await p1.fill('#your-name', 'Alice');
+    assert.equal((await p1.textContent('#player-avatar-preview')).trim(), 'AL');
     await p1.selectOption('#uno-max-players', '3');
     await p1.click('#create-uno-btn');
     await p1.waitForSelector('#lobby-screen.active');
 
     const roomCode = (await p1.textContent('#room-code-text')).trim();
     assert.equal((await p1.textContent('#lobby-game-badge')).trim(), 'UNO');
+    assert.equal(await p1.locator('.lobby-player-row.empty-slot').count(), 2);
 
     await p2.fill('#your-name', 'Bob');
     await p2.fill('#room-code-input', roomCode);
     await p2.click('#join-btn');
     await p2.waitForSelector('#lobby-screen.active');
+    assert.equal((await p2.textContent('#lobby-title')).trim(), 'Room Ready!');
 
     await p3.fill('#your-name', 'Carol');
     await p3.fill('#room-code-input', roomCode);

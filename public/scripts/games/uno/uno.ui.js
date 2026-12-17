@@ -7,6 +7,7 @@ const viewEl = $('uno-view');
 const roomBadge = $('uno-room-badge');
 const turnBanner = $('uno-turn-banner');
 const opponentsEl = $('uno-opponents');
+const unoTable = $('uno-table');
 const colorPill = $('uno-color-pill');
 const directionEl = $('uno-direction');
 const targetPill = $('uno-target-pill');
@@ -42,6 +43,8 @@ const leaveBtnDisc = $('uno-leave-btn-disc');
 
 let pendingWildCardId = null;
 let leaveCallback = () => {};
+let lastTopCardId = null;
+let seenHandCardIds = new Set();
 
 function formatCardLabel(value) {
   switch (value) {
@@ -69,12 +72,21 @@ function createCardElement(card, { interactive = false, playable = false } = {})
   center.className = 'uno-card-center';
   center.textContent = label;
 
-  el.append(corner, center);
+  const cornerBr = document.createElement('span');
+  cornerBr.className = 'uno-card-corner-br';
+  cornerBr.setAttribute('aria-hidden', 'true');
+  cornerBr.textContent = label;
+
+  el.append(corner, center, cornerBr);
   return el;
 }
 
 export function showUnoView(visible) {
   viewEl.classList.toggle('hidden', !visible);
+  if (!visible) {
+    lastTopCardId = null;
+    seenHandCardIds = new Set();
+  }
 }
 
 export function setUnoError(message = '') {
@@ -94,6 +106,9 @@ export function renderUno() {
     : (isMyTurn ? 'Your Turn' : `${activePlayer?.name || 'Player'}'s Turn`);
   turnBanner.className = `badge-pill${isMyTurn ? ' ready' : ''}`;
 
+  if (unoTable) {
+    unoTable.dataset.color = gs.currentColor || 'red';
+  }
   colorPill.textContent = (gs.currentColor || 'red').toUpperCase();
   colorPill.className = `uno-color-pill ${gs.currentColor || 'red'}`;
   directionEl.textContent = gs.direction === 1 ? '↻ Clockwise' : '↺ Counter-clockwise';
@@ -103,7 +118,12 @@ export function renderUno() {
 
   discardPileEl.innerHTML = '';
   if (gs.topCard) {
-    discardPileEl.appendChild(createCardElement(gs.topCard));
+    const topEl = createCardElement(gs.topCard);
+    if (lastTopCardId && lastTopCardId !== gs.topCard.id) {
+      topEl.classList.add('uno-discard-pop');
+    }
+    lastTopCardId = gs.topCard.id;
+    discardPileEl.appendChild(topEl);
   }
 
   actionFeedEl.textContent = gs.lastAction?.message || '';
@@ -137,7 +157,8 @@ export function renderUno() {
 
     const meta = document.createElement('div');
     meta.className = 'uno-seat-meta';
-    meta.innerHTML = `<span>${p.cardCount} ${p.cardCount === 1 ? 'card' : 'cards'}</span><span>${p.score} pts</span>`;
+    const cardVisuals = Array.from({ length: Math.min(5, p.cardCount) }, () => '<span class="uno-mini-card"></span>').join('');
+    meta.innerHTML = `<span class="uno-mini-stack" aria-hidden="true">${cardVisuals}</span><span>${p.cardCount} ${p.cardCount === 1 ? 'card' : 'cards'}</span><span>${p.score} pts</span>`;
 
     seat.append(head, meta);
 
@@ -165,14 +186,22 @@ export function renderUno() {
 
   handEl.innerHTML = '';
   const playableSet = new Set(gs.playableCardIds || []);
-  for (const card of (you?.hand || [])) {
+  const nextSeen = new Set();
+  const hand = you?.hand || [];
+  hand.forEach((card, idx) => {
     const canPlay = isMyTurn && playableSet.has(card.id) && !State.pendingMove;
     const cardBtn = createCardElement(card, { interactive: true, playable: canPlay });
     cardBtn.disabled = !canPlay;
     cardBtn.dataset.cardId = card.id;
+    nextSeen.add(card.id);
+    if (!seenHandCardIds.has(card.id)) {
+      cardBtn.classList.add('uno-card-deal');
+      cardBtn.style.animationDelay = `${Math.min(idx, 8) * 35}ms`;
+    }
     cardBtn.addEventListener('click', () => onCardClicked(card));
     handEl.appendChild(cardBtn);
-  }
+  });
+  seenHandCardIds = nextSeen;
 
   // Round / Match finish overlay
   if (gs.status === 'finished') {

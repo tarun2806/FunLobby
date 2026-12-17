@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fl-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="fl-accent" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="55%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#fl-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#fl-accent)" stroke-opacity="0.55" stroke-width="2"/>
+  <!-- Stylized FL Arena Emblem -->
+  <path d="M18 18H44V25H26V30H39V37H26V46H18V18Z" fill="url(#fl-accent)"/>
+  <path d="M35 39H42V46H48V52H35V39Z" fill="#fbbf24" transform="translate(-2 -6)"/>
+  <circle cx="46" cy="21" r="4" fill="#22d3ee"/>
+</svg>

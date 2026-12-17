@@ -4,12 +4,27 @@ import { State, ClientIdentity } from '../state/store.js';
 import { socket, emitWithAck } from '../services/socket.service.js';
 
 const yourNameInput = $('your-name');
+const playerAvatarPreview = $('player-avatar-preview');
 const roomCodeInput = $('room-code-input');
 const joinBtn = $('join-btn');
 const joinError = $('join-error');
 const createTttBtn = $('create-btn');
 const createUnoBtn = $('create-uno-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
+
+function updateAvatarPreview() {
+  if (!playerAvatarPreview) return;
+  const raw = yourNameInput.value.trim();
+  if (!raw) {
+    playerAvatarPreview.textContent = 'P1';
+    return;
+  }
+  const parts = raw.split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? `${parts[0][0]}${parts[1][0]}`
+    : raw.slice(0, 2);
+  playerAvatarPreview.textContent = initials.toUpperCase();
+}
 
 export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   State.pendingAction = busy;
@@ -50,6 +65,9 @@ export function initHomePage() {
   } catch {
     // Ignore malformed query
   }
+
+  yourNameInput.addEventListener('input', updateAvatarPreview);
+  updateAvatarPreview();
 
   roomCodeInput.addEventListener('input', () => {
     const cleaned = normalizeCodeValue(roomCodeInput.value);
