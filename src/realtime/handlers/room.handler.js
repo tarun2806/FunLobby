@@ -240,6 +240,57 @@ function registerRoomHandlers({ socket, io, ctx }) {
     respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
   }
 
+  function handleSelectGame(payload, ack) {
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const res = roomManager.selectGame({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+      gameId: payload.gameId,
+      config: {
+        ...(payload.config && typeof payload.config === 'object' ? payload.config : {}),
+        ...(payload.maxPlayers !== undefined ? { maxPlayers: payload.maxPlayers } : {}),
+      },
+    });
+    if (!res.ok) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, res.code, res.message, ack);
+      return;
+    }
+
+    emitSnapshotsToRoom(res.room, SERVER_EVENTS.ROOM_UPDATED);
+    respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
+    logger.info(`Room ${res.room.code} game switched to ${res.room.gameId} (max ${res.room.maxPlayers})`);
+  }
+
+  function handleReadyCheck(payload, ack) {
+    const session = sessionManager.getSessionBySocket(socket.id);
+    if (!session?.activeRoomCode) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, 'NOT_IN_ROOM', 'You are not in an active room.', ack);
+      return;
+    }
+
+    const res = roomManager.requestReadyCheck({
+      roomCode: session.activeRoomCode,
+      playerId: session.playerId,
+    });
+    if (!res.ok) {
+      emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, res.code, res.message, ack);
+      return;
+    }
+
+    emitSnapshotsToRoom(res.room, SERVER_EVENTS.ROOM_UPDATED);
+    io.to(res.room.code).emit(SERVER_EVENTS.READY_CHECK_REQUESTED, {
+      roomCode: res.room.code,
+      gameId: res.room.gameId,
+      readyCheckAt: res.room.readyCheckAt,
+    });
+    respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
+  }
+
   function handleStartGame(payload, ack) {
     const session = sessionManager.getSessionBySocket(socket.id);
     if (!session?.activeRoomCode) {
@@ -321,6 +372,8 @@ function registerRoomHandlers({ socket, io, ctx }) {
   socket.on('join-room', safeHandler('join-room', { socket, run: handleJoinRoom }));
   socket.on('join-game', safeHandler('join-game', { socket, run: handleJoinRoom }));
   socket.on('player-ready', safeHandler('player-ready', { socket, run: handlePlayerReady }));
+  socket.on('select-game', safeHandler('select-game', { socket, run: handleSelectGame }));
+  socket.on('ready-check', safeHandler('ready-check', { socket, run: handleReadyCheck }));
   socket.on('start-game', safeHandler('start-game', { socket, run: handleStartGame }));
   socket.on('leave-room', safeHandler('leave-room', { socket, run: handleLeaveRoom }));
 }

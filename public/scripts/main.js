@@ -65,6 +65,8 @@ function applySnapshot(payload, { isRestart = false } = {}) {
   State.isHost = Boolean(payload.isHost);
   State.ready = payload.ready !== false;
   State.canStart = Boolean(payload.canStart);
+  State.autoStart = Boolean(payload.autoStart);
+  State.readyCheckAt = payload.readyCheckAt || null;
   State.players = Array.isArray(payload.players) ? payload.players : State.players;
 
   if (payload.playerId) State.playerId = payload.playerId;
@@ -206,6 +208,9 @@ socket.on('room-created', (payload) => {
 
 socket.on('room-joined', (payload) => applySnapshot(payload));
 socket.on('room-updated', (payload) => applySnapshot(payload));
+socket.on('ready-check-requested', () => {
+  renderLobby();
+});
 socket.on('game-started', (payload) => applySnapshot(payload));
 socket.on('session-recovered', (payload) => applySnapshot(payload));
 socket.on('game-restarted', (payload) => applySnapshot(payload, { isRestart: true }));

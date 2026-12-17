@@ -19,6 +19,13 @@ const lobbyStatus = $('lobby-status');
 const lobbyPlayersEl = $('lobby-players');
 const lobbyError = $('lobby-error');
 const pulseDots = document.querySelector('#lobby-screen .pulse-dots');
+const leaderControls = $('leader-controls');
+const leaderTttBtn = $('leader-game-ttt');
+const leaderUnoBtn = $('leader-game-uno');
+const leaderUnoRow = $('leader-uno-row');
+const leaderUnoMax = $('leader-uno-max');
+const readyCheckBtn = $('ready-check-btn');
+const lobbyReadyPrompt = $('lobby-ready-prompt');
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -117,15 +124,46 @@ export function renderLobby() {
     lobbyPlayersEl.appendChild(row);
   }
 
-  // Host start button (visible for games that require explicit start like UNO or multi-player)
-  const showStart = State.isHost && (State.gameId !== 'tic-tac-toe' || State.players.length >= State.minPlayers);
+  // Host start button (visible for games that require explicit start or when ready)
+  const showStart = State.isHost && (State.gameId !== 'tic-tac-toe' || !State.autoStart || State.players.length >= State.minPlayers);
   startGameBtn.classList.toggle('hidden', !showStart);
   startGameBtn.disabled = !State.canStart;
 
-  // Ready toggle button for non-host in multi-player lobby
-  const showReady = !State.isHost && State.maxPlayers > 2;
+  // Ready toggle button for any non-host player in the lobby
+  const showReady = !State.isHost;
   readyBtn.classList.toggle('hidden', !showReady);
-  setButtonLabel(readyBtn, State.ready ? 'Unready' : 'Ready');
+  setButtonLabel(readyBtn, State.ready ? 'Unready' : 'Ready Up');
+
+  // Leader match selector & ready-check controls
+  if (leaderControls) {
+    leaderControls.classList.toggle('hidden', !State.isHost);
+    if (leaderTttBtn) {
+      leaderTttBtn.classList.toggle('active', State.gameId === 'tic-tac-toe');
+      leaderTttBtn.disabled = State.players.length > 2;
+    }
+    if (leaderUnoBtn) {
+      leaderUnoBtn.classList.toggle('active', State.gameId === 'uno');
+    }
+    if (leaderUnoRow) {
+      leaderUnoRow.classList.toggle('hidden', State.gameId !== 'uno');
+    }
+    if (leaderUnoMax && State.gameId === 'uno') {
+      leaderUnoMax.value = String(State.maxPlayers || 4);
+    }
+    if (readyCheckBtn) {
+      readyCheckBtn.disabled = State.players.length < 2;
+    }
+  }
+
+  // Guest ready-check prompt when leader asks players to ready up
+  if (lobbyReadyPrompt) {
+    const showPrompt = !State.isHost && !State.ready;
+    lobbyReadyPrompt.classList.toggle('hidden', !showPrompt);
+    if (showPrompt) {
+      lobbyReadyPrompt.textContent = `Leader selected ${State.gameName || State.gameId} — click Ready Up to join the match!`;
+    }
+  }
+
   lobbyError.textContent = '';
 }
 
@@ -156,6 +194,41 @@ export function initLobbyPage({ onLeaveComplete }) {
     readyBtn.disabled = false;
     if (!res.ok) lobbyError.textContent = res.message || 'Could not update ready state.';
   });
+
+  if (leaderTttBtn) {
+    leaderTttBtn.addEventListener('click', async () => {
+      if (!socket.connected || !State.isHost) return;
+      const res = await emitWithAck('select-game', { gameId: 'tic-tac-toe' });
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
+    });
+  }
+
+  if (leaderUnoBtn) {
+    leaderUnoBtn.addEventListener('click', async () => {
+      if (!socket.connected || !State.isHost) return;
+      const maxPlayers = Number(leaderUnoMax?.value) || 4;
+      const res = await emitWithAck('select-game', { gameId: 'uno', maxPlayers });
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
+    });
+  }
+
+  if (leaderUnoMax) {
+    leaderUnoMax.addEventListener('change', async () => {
+      if (!socket.connected || !State.isHost || State.gameId !== 'uno') return;
+      const res = await emitWithAck('select-game', { gameId: 'uno', maxPlayers: Number(leaderUnoMax.value) || 4 });
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not update max players.';
+    });
+  }
+
+  if (readyCheckBtn) {
+    readyCheckBtn.addEventListener('click', async () => {
+      if (!socket.connected || !State.isHost) return;
+      readyCheckBtn.disabled = true;
+      const res = await emitWithAck('ready-check', {});
+      readyCheckBtn.disabled = State.players.length < 2;
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not send ready check.';
+    });
+  }
 
   startGameBtn.addEventListener('click', async () => {
     if (!socket.connected || !State.isHost) return;

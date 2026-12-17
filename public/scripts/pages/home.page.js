@@ -10,6 +10,7 @@ const joinBtn = $('join-btn');
 const joinError = $('join-error');
 const createTttBtn = $('create-btn');
 const createUnoBtn = $('create-uno-btn');
+const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
 function updateAvatarPreview() {
@@ -30,6 +31,7 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   State.pendingAction = busy;
   createTttBtn.disabled = busy;
   createUnoBtn.disabled = busy;
+  if (createPartyBtn) createPartyBtn.disabled = busy;
   joinBtn.disabled = busy;
   yourNameInput.disabled = busy;
   roomCodeInput.disabled = busy;
@@ -37,6 +39,9 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
 
   setButtonLabel(createTttBtn, busy && activeBtn === createTttBtn ? activeLabel : 'Create Tic Tac Toe');
   setButtonLabel(createUnoBtn, busy && activeBtn === createUnoBtn ? activeLabel : 'Create UNO Room');
+  if (createPartyBtn) {
+    setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
+  }
   setButtonLabel(joinBtn, busy && activeBtn === joinBtn ? activeLabel : 'Join');
 }
 
@@ -78,13 +83,16 @@ export function initHomePage() {
 
   createTttBtn.addEventListener('click', () => sendCreate('tic-tac-toe', createTttBtn));
   createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn));
+  if (createPartyBtn) {
+    createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 4 }));
+  }
   joinBtn.addEventListener('click', sendJoin);
   roomCodeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendJoin();
   });
 }
 
-async function sendCreate(gameId, triggerBtn) {
+async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   if (State.pendingAction) return;
   joinError.textContent = '';
 
@@ -109,7 +117,10 @@ async function sendCreate(gameId, triggerBtn) {
     installationId: ClientIdentity.clientId,
   };
   if (gameId === 'uno') {
-    payload.maxPlayers = Number(unoMaxPlayersSelect.value) || 4;
+    payload.maxPlayers = extraConfig.maxPlayers || Number(unoMaxPlayersSelect.value) || 4;
+  }
+  if (extraConfig.autoStart !== undefined) {
+    payload.autoStart = extraConfig.autoStart;
   }
 
   const res = await emitWithAck('create-room', payload);

@@ -510,6 +510,8 @@ function createRoomManager({
       assignedMark: player.mark,
       isHost: room.hostPlayerId === player.playerId,
       ready: player.ready,
+      readyCheckAt: room.readyCheckAt || null,
+      autoStart: Boolean(room.autoStart),
       canStart: room.hostPlayerId === player.playerId &&
         room.players.length >= room.minPlayers &&
         room.players.every(p => p.ready && p.connected) &&
@@ -563,6 +565,79 @@ function createRoomManager({
     roomRepository.clear();
   }
 
+  function selectGame({ roomCode, playerId, gameId, config = {} } = {}) {
+    const room = roomRepository.get(normalizeRoomCode(roomCode));
+    if (!room) return { ok: false, code: 'ROOM_NOT_FOUND', message: 'Room not found.' };
+    if (room.hostPlayerId !== playerId) {
+      return { ok: false, code: 'UNAUTHORIZED', message: 'Only the room leader can change the game.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return { ok: false, code: 'INVALID_STATE', message: 'Cannot change game after the match has started.' };
+    }
+    const engine = gameRegistry.get(gameId);
+    if (!engine) {
+      return { ok: false, code: 'UNSUPPORTED_GAME', message: 'Unsupported game type.' };
+    }
+
+    let validatedConfig = {};
+    if (typeof engine.validateConfiguration === 'function') {
+      const cfgResult = engine.validateConfiguration(config);
+      if (!cfgResult.ok) return cfgResult;
+      validatedConfig = cfgResult.config || {};
+    }
+
+    const minPlayers = engine.metadata.minPlayers;
+    const maxPlayers = validatedConfig.maxPlayers ?? engine.metadata.maxPlayers;
+    if (room.players.length > maxPlayers) {
+      return {
+        ok: false,
+        code: 'TOO_MANY_PLAYERS',
+        message: `${engine.metadata.name} supports at most ${maxPlayers} players (${room.players.length} currently seated).`,
+      };
+    }
+
+    const roles = Array.isArray(engine.metadata.roles) ? engine.metadata.roles : [];
+    room.gameId = engine.id;
+    room.gameConfig = validatedConfig;
+    room.minPlayers = minPlayers;
+    room.maxPlayers = maxPlayers;
+    room.autoStart = false;
+    room.readyCheckAt = Date.now();
+    room.lastActivity = Date.now();
+
+    room.players.forEach((p, idx) => {
+      p.mark = roles[idx] || `P${idx + 1}`;
+      p.ready = p.playerId === room.hostPlayerId;
+    });
+
+    syncLobbyStatus(room);
+    return { ok: true, room };
+  }
+
+  function requestReadyCheck({ roomCode, playerId } = {}) {
+    const room = roomRepository.get(normalizeRoomCode(roomCode));
+    if (!room) return { ok: false, code: 'ROOM_NOT_FOUND', message: 'Room not found.' };
+    if (room.hostPlayerId !== playerId) {
+      return { ok: false, code: 'UNAUTHORIZED', message: 'Only the room leader can send a ready check.' };
+    }
+    if (room.roomStatus !== ROOM_STATUS.WAITING && room.roomStatus !== ROOM_STATUS.READY) {
+      return { ok: false, code: 'INVALID_STATE', message: 'Ready check is only available in the lobby.' };
+    }
+
+    room.readyCheckAt = Date.now();
+    room.lastActivity = Date.now();
+    room.players.forEach((p) => {
+      if (p.playerId !== room.hostPlayerId) {
+        p.ready = false;
+      } else {
+        p.ready = true;
+      }
+    });
+
+    syncLobbyStatus(room);
+    return { ok: true, room };
+  }
+
   return {
     ROOM_STATUS,
     rooms,
@@ -570,6 +645,8 @@ function createRoomManager({
     createRoom,
     joinRoom,
     toggleReady,
+    selectGame,
+    requestReadyCheck,
     startGame,
     getRoom,
     getMembership,

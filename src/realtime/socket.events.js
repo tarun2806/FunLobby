@@ -4,6 +4,8 @@ const CLIENT_EVENTS = Object.freeze({
   JOIN_ROOM: 'join-room',
   JOIN_GAME: 'join-game', // backwards-compatible alias
   PLAYER_READY: 'player-ready',
+  SELECT_GAME: 'select-game',
+  READY_CHECK: 'ready-check',
   START_GAME: 'start-game',
   LEAVE_ROOM: 'leave-room',
   RECONNECT_ROOM: 'reconnect-room',
@@ -24,6 +26,7 @@ const SERVER_EVENTS = Object.freeze({
   ROOM_JOINED: 'room-joined',
   JOIN_SUCCESS: 'join-success',
   ROOM_UPDATED: 'room-updated',
+  READY_CHECK_REQUESTED: 'ready-check-requested',
   PLAYER_JOINED: 'player-joined',
   PLAYER_LEFT: 'player-left',
   PLAYER_DISCONNECTED: 'player-disconnected',

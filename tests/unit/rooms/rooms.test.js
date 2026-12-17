@@ -239,3 +239,36 @@ test('16-17. rejects unauthorized room actions and never leaks session tokens', 
     roomManager.clearAll();
   }
 });
+
+test('18. party lobby leader can switch game and send ready-check to seated players', () => {
+  const { roomManager, sessionManager } = setup();
+  const s1 = newPlayer(sessionManager, 'Leader');
+  const s2 = newPlayer(sessionManager, 'Guest');
+
+  const created = roomManager.createRoom({
+    playerId: s1.playerId,
+    playerName: 'Leader',
+    gameId: 'uno',
+    config: { maxPlayers: 4, autoStart: false },
+  });
+  assert.equal(created.ok, true);
+  roomManager.joinRoom({ roomCode: created.room.code, playerId: s2.playerId, playerName: 'Guest' });
+
+  const switched = roomManager.selectGame({
+    roomCode: created.room.code,
+    playerId: s1.playerId,
+    gameId: 'tic-tac-toe',
+  });
+  assert.equal(switched.ok, true);
+  assert.equal(switched.room.gameId, 'tic-tac-toe');
+  assert.equal(switched.room.maxPlayers, 2);
+  assert.equal(switched.room.players[1].ready, false);
+
+  roomManager.toggleReady({ roomCode: created.room.code, playerId: s2.playerId, ready: true });
+  assert.equal(roomManager.buildPlayerSnapshot(switched.room, s1.playerId).canStart, true);
+
+  const check = roomManager.requestReadyCheck({ roomCode: created.room.code, playerId: s1.playerId });
+  assert.equal(check.ok, true);
+  assert.equal(check.room.players[1].ready, false);
+  roomManager.clearAll();
+});

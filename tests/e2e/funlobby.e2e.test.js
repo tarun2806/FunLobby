@@ -254,3 +254,47 @@ test('UNO E2E: 3 players create UNO room, start from lobby, verify private hands
     await ctx3.close();
   }
 });
+
+test('Party Lobby E2E: create party lobby, leader switches game, asks ready, guest readies up, leader starts match', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: leader, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: guest, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await leader.fill('#your-name', 'Leader');
+    await leader.click('#create-party-btn');
+    await leader.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await leader.textContent('#room-code-text')).trim();
+    await guest.fill('#your-name', 'Guest');
+    await guest.fill('#room-code-input', roomCode);
+    await guest.click('#join-btn');
+    await guest.waitForSelector('#lobby-screen.active');
+
+    // Leader switches game to Tic Tac Toe & triggers ready check
+    await leader.click('#leader-game-ttt');
+    await guest.waitForFunction(() => document.getElementById('lobby-game-badge')?.textContent.includes('Tic Tac Toe'));
+    await leader.click('#ready-check-btn');
+
+    await guest.waitForSelector('#lobby-ready-prompt:not(.hidden)');
+    await guest.click('#ready-btn');
+
+    await leader.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await leader.click('#start-game-btn');
+
+    await Promise.all([
+      leader.waitForSelector('#ttt-view:not(.hidden)'),
+      guest.waitForSelector('#ttt-view:not(.hidden)'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});

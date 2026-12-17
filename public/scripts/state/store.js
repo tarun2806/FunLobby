@@ -31,6 +31,8 @@ export const State = {
   isHost: false,
   ready: true,
   canStart: false,
+  autoStart: false,
+  readyCheckAt: null,
   players: [],
   playerId: '',
   sessionToken: '',

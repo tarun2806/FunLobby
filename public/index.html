@@ -57,7 +57,7 @@
          SCREEN 1 — GAME LIBRARY (HOME)
     ══════════════════════════════════════════ -->
     <section id="home-screen" class="screen active" aria-labelledby="home-title">
-      <div class="card glass-card library-shell">
+      <div class="library-shell">
         <div class="hub-hero">
           <header class="brand-header">
             <div class="brand-lockup">
@@ -77,10 +77,11 @@
               </div>
               <h1 class="game-title" id="home-title">FunLobby</h1>
             </div>
-            <p class="game-subtitle">Social Multiplayer Arena — launch a private room in seconds, share a 6-character code, and play live with friends.</p>
+            <h2 class="hero-headline">Play Live. Gather Your Squad.</h2>
+            <p class="game-subtitle">Open a Party Lobby to invite friends, pick a match as Leader, run a Ready Check, and launch straight into real-time gameplay.</p>
             <div class="brand-highlights" aria-hidden="true">
               <span class="badge-pill">Zero Sign-Up</span>
-              <span class="badge-pill">Instant Invite</span>
+              <span class="badge-pill">Leader Match Control</span>
               <span class="badge-pill">Real-Time Sync</span>
             </div>
           </header>
@@ -96,7 +97,7 @@
               </div>
 
               <div class="join-box">
-                <label for="room-code-input">Quick Join Room</label>
+                <label for="room-code-input">Join Existing Room</label>
                 <div class="join-group">
                   <input type="text" id="room-code-input" placeholder="A1B2C3" maxlength="6"
                     autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="join-error" />
@@ -106,6 +107,10 @@
                 </div>
               </div>
             </div>
+            <div class="party-cta-divider"><span>or host a squad</span></div>
+            <button type="button" id="create-party-btn" class="btn btn-party">
+              <span class="btn-label">Create Party Lobby</span>
+            </button>
             <div id="join-error" class="error-msg" role="alert" aria-live="polite"></div>
           </div>
         </div>
@@ -253,12 +258,30 @@
 
             <div id="copy-status" class="copy-feedback" role="status" aria-live="polite"></div>
 
+            <div id="leader-controls" class="leader-controls hidden">
+              <span class="leader-controls-title">Leader Match Controls</span>
+              <div class="leader-game-pills">
+                <button type="button" id="leader-game-ttt" class="leader-game-btn">Tic Tac Toe</button>
+                <button type="button" id="leader-game-uno" class="leader-game-btn">UNO</button>
+              </div>
+              <div id="leader-uno-row" class="leader-uno-row">
+                <label for="leader-uno-max">Max Players</label>
+                <select id="leader-uno-max">
+                  <option value="2">2 Players</option>
+                  <option value="3">3 Players</option>
+                  <option value="4" selected>4 Players</option>
+                </select>
+              </div>
+              <button type="button" id="ready-check-btn" class="btn btn-secondary">Ask Players to Ready</button>
+            </div>
+
             <div class="pulse-dots" aria-hidden="true">
               <span></span><span></span><span></span>
             </div>
           </div>
 
           <div class="lobby-right">
+            <div id="lobby-ready-prompt" class="lobby-ready-prompt hidden" role="status" aria-live="polite"></div>
             <h3 class="lobby-roster-heading">Player Seats</h3>
             <div id="lobby-players" class="lobby-players" aria-label="Players in room"></div>
 

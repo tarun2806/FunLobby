@@ -1,45 +1,55 @@
 /* =============================================
-   HOME PAGE — FUNLOBBY GAMING ARENA HUB
+   HOME PAGE — FULL-BLEED GAMING ARENA HUB
    ============================================= */
 .library-shell {
   width: 100%;
-  max-width: 1200px;
-  padding: 28px 32px 26px;
+  max-width: 1260px;
+  padding: 12px 8px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
 }
 
-/* ─── Hero & Quick-Join Split Header ─────── */
+/* ─── Hero Command Stage ─────────────────── */
 .hub-hero {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 24px;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 28px;
   align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--border);
+  padding: 28px 32px;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.16), transparent 52%),
+    radial-gradient(circle at 12% 85%, rgba(99, 102, 241, 0.2), transparent 55%),
+    rgba(13, 17, 36, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 28px 90px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
 }
 
 .brand-header {
   text-align: left;
-  margin-bottom: 0;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .brand-mark {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, rgba(34, 211, 238, 0.16), rgba(99, 102, 241, 0.24));
-  border: 1px solid rgba(99, 102, 241, 0.45);
-  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.28);
+  background: linear-gradient(145deg, rgba(34, 211, 238, 0.18), rgba(99, 102, 241, 0.28));
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  box-shadow: 0 10px 34px rgba(34, 211, 238, 0.22);
 }
 .brand-mark svg {
   width: 34px;
@@ -47,23 +57,31 @@
 }
 
 .game-title {
-  font-size: 2.35rem;
+  font-size: 2.6rem;
   font-weight: 900;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   background: var(--accent-grad);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  line-height: 1.05;
+  line-height: 1;
+}
+
+.hero-headline {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 8px;
 }
 
 .game-subtitle {
   color: var(--text-secondary);
   font-size: 0.94rem;
   font-weight: 500;
-  margin-top: 2px;
-  line-height: 1.45;
-  max-width: 460px;
+  line-height: 1.5;
+  max-width: 500px;
 }
 
 .brand-highlights {
@@ -74,12 +92,12 @@
   margin-top: 14px;
 }
 
-/* ─── Identity & Quick-Join Panel ────────── */
+/* ─── Player Profile & Party Actions Panel ─ */
 .identity-join-panel {
-  padding: 18px 20px;
+  padding: 20px 22px;
   border-radius: var(--radius-lg);
-  background: rgba(7, 10, 22, 0.55);
-  border: 1px solid var(--border);
+  background: rgba(7, 10, 22, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -87,9 +105,8 @@
 
 .identity-join-bar {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: 1fr;
   gap: 14px;
-  align-items: end;
 }
 
 .name-input-wrap {
@@ -110,9 +127,8 @@
   font-size: 0.95rem;
   letter-spacing: 0.03em;
   color: #e0f2fe;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.24), rgba(99, 102, 241, 0.34));
-  border: 1px solid rgba(34, 211, 238, 0.42);
-  transition: transform var(--transition), border-color var(--transition);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(99, 102, 241, 0.35));
+  border: 1px solid rgba(34, 211, 238, 0.45);
 }
 
 .join-group {
@@ -123,9 +139,40 @@
   flex: 1;
   min-width: 0;
   font-family: var(--mono);
-  font-size: 0.9rem;
-  letter-spacing: 0.14em;
+  font-size: 0.94rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.party-cta-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.party-cta-divider::before,
+.party-cta-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.btn-party {
+  width: 100%;
+  background: linear-gradient(135deg, #06b6d4 0%, #4f46e5 55%, #9333ea 100%);
+  color: #fff;
+  font-size: 0.96rem;
+  padding: 12px 20px;
+  box-shadow: 0 6px 26px rgba(6, 182, 212, 0.28);
+}
+.btn-party:hover:not(:disabled) {
+  box-shadow: 0 10px 34px rgba(99, 102, 241, 0.45);
+  transform: translateY(-2px);
 }
 
 .section-header-row {
@@ -137,24 +184,24 @@
 }
 
 .section-heading {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--text-secondary);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .section-count {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
-/* ─── Featured Game Cards Grid ───────────── */
+/* ─── Game World Poster Cards ────────────── */
 .game-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .game-card {
@@ -163,35 +210,31 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-radius: var(--radius-lg);
-  background: rgba(17, 22, 43, 0.65);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: rgba(13, 17, 36, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  backdrop-filter: blur(18px);
   transition:
     border-color var(--transition),
     transform var(--transition),
-    background var(--transition),
     box-shadow var(--transition);
 }
-
 .game-card:hover {
-  border-color: var(--border-hv);
-  background: rgba(24, 31, 58, 0.85);
-  transform: translateY(-4px);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
+  transform: translateY(-5px);
 }
 .game-card.accent-cyan:hover {
-  border-color: rgba(34, 211, 238, 0.45);
-  box-shadow: 0 22px 48px rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.52);
+  box-shadow: 0 24px 56px rgba(34, 211, 238, 0.16);
 }
 .game-card.accent-amber:hover {
-  border-color: rgba(251, 191, 36, 0.45);
-  box-shadow: 0 22px 48px rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.52);
+  box-shadow: 0 24px 56px rgba(251, 191, 36, 0.16);
 }
 
 .game-card-banner {
   position: relative;
-  height: 126px;
-  padding: 16px 20px;
+  height: 164px;
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,33 +243,41 @@
 }
 .game-card.accent-cyan .game-card-banner {
   background:
-    radial-gradient(circle at 85% 30%, rgba(34, 211, 238, 0.22), transparent 60%),
-    radial-gradient(circle at 15% 80%, rgba(99, 102, 241, 0.22), transparent 65%),
-    rgba(9, 13, 28, 0.85);
+    radial-gradient(circle at 80% 30%, rgba(34, 211, 238, 0.3), transparent 55%),
+    radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.28), transparent 60%),
+    linear-gradient(160deg, #0b1229, #101938);
 }
 .game-card.accent-amber .game-card-banner {
   background:
-    radial-gradient(circle at 85% 30%, rgba(251, 191, 36, 0.22), transparent 60%),
-    radial-gradient(circle at 15% 80%, rgba(239, 68, 68, 0.22), transparent 65%),
-    rgba(9, 13, 28, 0.85);
+    radial-gradient(circle at 80% 30%, rgba(251, 191, 36, 0.3), transparent 55%),
+    radial-gradient(circle at 20% 80%, rgba(239, 68, 68, 0.28), transparent 60%),
+    linear-gradient(160deg, #1b1025, #121732);
 }
 
 .game-card-artwork {
-  height: 92px;
+  height: 122px;
   width: auto;
   transition: transform var(--spring);
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45));
 }
 .game-card:hover .game-card-artwork {
-  transform: scale(1.06) translateY(-2px);
+  transform: scale(1.07) rotate(-1.5deg);
+}
+
+.game-card-banner-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .game-card-body {
-  padding: 18px 20px 20px;
+  padding: 20px 24px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   flex: 1;
-  gap: 14px;
+  gap: 16px;
 }
 
 .game-card-title-row {
@@ -235,15 +286,14 @@
   justify-content: space-between;
   gap: 10px;
 }
-
 .game-card-title {
-  font-size: 1.32rem;
+  font-size: 1.4rem;
   font-weight: 800;
   color: var(--text-primary);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 .game-card-desc {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.5;
   margin-top: 6px;
@@ -269,7 +319,7 @@
   gap: 10px;
   padding: 7px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
   font-size: 0.82rem;
   color: var(--text-secondary);
@@ -288,24 +338,18 @@
 }
 .player-limit-row select option { background: #0d1124; color: var(--text-primary); }
 
-/* ─── Expanding Arena (Coming Soon) ──────── */
-.coming-soon-section {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-
+/* ─── Expanding Arena Shelf ──────────────── */
 .coming-soon-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .coming-soon-card {
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
   border: 1px dashed rgba(148, 163, 184, 0.22);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(13, 17, 36, 0.48);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -313,11 +357,11 @@
 }
 .coming-soon-name {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   color: var(--text-secondary);
 }
 .coming-soon-meta {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -325,20 +369,22 @@
 @media (max-width: 960px) {
   .hub-hero {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 18px;
+    padding: 22px 20px;
   }
   .brand-header { text-align: center; }
   .brand-highlights { justify-content: center; }
-  .game-subtitle { margin: 4px auto 0; }
+  .game-subtitle { margin: 0 auto; }
 }
 
 @media (max-width: 720px) {
-  .library-shell { padding: 20px 16px; }
-  .game-title { font-size: 1.9rem; }
-  .identity-join-bar { grid-template-columns: 1fr; gap: 12px; }
+  .library-shell { padding: 6px 0 20px; gap: 18px; }
+  .game-title { font-size: 2rem; }
+  .hero-headline { font-size: 1.25rem; }
   .game-cards-grid { grid-template-columns: 1fr; gap: 14px; }
   .coming-soon-grid { grid-template-columns: 1fr; gap: 10px; }
-  .game-card-banner { height: 106px; }
+  .game-card-banner { height: 132px; padding: 14px 18px; }
+  .game-card-artwork { height: 98px; }
 }
 
 @media (max-width: 360px) {
