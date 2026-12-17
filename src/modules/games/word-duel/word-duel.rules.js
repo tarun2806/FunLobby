@@ -11,9 +11,9 @@ function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function generateBoard() {
+function buildCandidateBoard() {
   const letters = [];
-  // Guarantee at least 4 vowels (35% target -> 5 vowels, 7 common, 4 high/common)
+  // Guarantee at least 4 vowels (35% target -> 5 vowels, 8 common, 3 high/common)
   for (let i = 0; i < 5; i += 1) letters.push(pickRandom(VOWELS));
   for (let i = 0; i < 8; i += 1) letters.push(pickRandom(COMMON_CONSONANTS));
   for (let i = 0; i < 3; i += 1) letters.push(pickRandom(HIGH_CONSONANTS));
@@ -37,6 +37,64 @@ function generateBoard() {
     points: LETTER_POINTS[char] || 1,
     bonus: idx === bonus2L ? '2L' : (idx === bonus2W ? '2W' : null),
   }));
+}
+
+function countBoardWords(board, limit = 25) {
+  const found = new Set();
+  const visited = new Uint8Array(16);
+
+  function dfs(idx, prefix) {
+    if (found.size >= limit) return;
+    if (prefix.length >= 3 && dictionaryTrie.has(prefix)) {
+      found.add(prefix);
+      if (found.size >= limit) return;
+    }
+    if (prefix.length >= 7) return;
+
+    const r = Math.floor(idx / GRID_SIZE);
+    const c = idx % GRID_SIZE;
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+        const nIdx = nr * GRID_SIZE + nc;
+        if (visited[nIdx]) continue;
+        const nextPrefix = prefix + board[nIdx].char;
+        if (!dictionaryTrie.hasPrefix(nextPrefix)) continue;
+        visited[nIdx] = 1;
+        dfs(nIdx, nextPrefix);
+        visited[nIdx] = 0;
+        if (found.size >= limit) return;
+      }
+    }
+  }
+
+  for (let i = 0; i < 16; i += 1) {
+    const startPrefix = board[i].char;
+    if (!dictionaryTrie.hasPrefix(startPrefix)) continue;
+    visited[i] = 1;
+    dfs(i, startPrefix);
+    visited[i] = 0;
+    if (found.size >= limit) break;
+  }
+
+  return found.size;
+}
+
+function generateBoard() {
+  let bestBoard = buildCandidateBoard();
+  let bestCount = countBoardWords(bestBoard, 25);
+  for (let attempt = 0; attempt < 15 && bestCount < 25; attempt += 1) {
+    const candidate = buildCandidateBoard();
+    const count = countBoardWords(candidate, 25);
+    if (count > bestCount) {
+      bestBoard = candidate;
+      bestCount = count;
+    }
+  }
+  return bestBoard;
 }
 
 function validatePathAndWord(board, path) {
@@ -89,4 +147,4 @@ function calculateWordScore(board, path) {
   return (base * wordMult) + lenBonus;
 }
 
-module.exports = { generateBoard, validatePathAndWord, calculateWordScore };
+module.exports = { generateBoard, countBoardWords, validatePathAndWord, calculateWordScore };

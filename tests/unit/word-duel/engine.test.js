@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const wordDuel = require('../../../src/modules/games/word-duel');
-const { validatePathAndWord, calculateWordScore } = require('../../../src/modules/games/word-duel/word-duel.rules');
+const { dictionaryTrie, wordCount } = require('../../../src/modules/games/word-duel/word-duel.dictionary');
+const { validatePathAndWord, calculateWordScore, countBoardWords } = require('../../../src/modules/games/word-duel/word-duel.rules');
 
 const players = [
   { playerId: 'p1', name: 'Alice' },
@@ -71,4 +72,13 @@ test('4. cancels duplicate words across players and awards unique words', () => 
   const p2Res = state.roundResults.find(r => r.playerId === 'p2');
   assert.equal(p2Res.roundPoints, 0);
   assert.equal(p1Res.roundPoints, 4); // R(1)+E(1)+D(2)
+});
+
+test('5. dictionary contains 70k+ words and generated boards have 25+ valid solvable words', () => {
+  assert.ok(wordCount > 70000, `Expected >70k words, got ${wordCount}`);
+  assert.equal(dictionaryTrie.has('QUARTZ'), true);
+  assert.equal(dictionaryTrie.has('PUZZLE'), true);
+
+  const state = wordDuel.createInitialState(players);
+  assert.ok(countBoardWords(state.board, 25) >= 25);
 });
