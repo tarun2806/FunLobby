@@ -10,6 +10,7 @@ const joinBtn = $('join-btn');
 const joinError = $('join-error');
 const createTttBtn = $('create-btn');
 const createUnoBtn = $('create-uno-btn');
+const createC4Btn = $('create-c4-btn');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -31,6 +32,7 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   State.pendingAction = busy;
   createTttBtn.disabled = busy;
   createUnoBtn.disabled = busy;
+  if (createC4Btn) createC4Btn.disabled = busy;
   if (createPartyBtn) createPartyBtn.disabled = busy;
   joinBtn.disabled = busy;
   yourNameInput.disabled = busy;
@@ -39,6 +41,9 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
 
   setButtonLabel(createTttBtn, busy && activeBtn === createTttBtn ? activeLabel : 'Create Tic Tac Toe');
   setButtonLabel(createUnoBtn, busy && activeBtn === createUnoBtn ? activeLabel : 'Create UNO Room');
+  if (createC4Btn) {
+    setButtonLabel(createC4Btn, busy && activeBtn === createC4Btn ? activeLabel : 'Create Connect 4');
+  }
   if (createPartyBtn) {
     setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
   }
@@ -83,6 +88,9 @@ export function initHomePage() {
 
   createTttBtn.addEventListener('click', () => sendCreate('tic-tac-toe', createTttBtn));
   createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn));
+  if (createC4Btn) {
+    createC4Btn.addEventListener('click', () => sendCreate('connect-4', createC4Btn));
+  }
   if (createPartyBtn) {
     createPartyBtn.addEventListener('click', () => sendCreate('uno', createPartyBtn, { autoStart: false, maxPlayers: 6 }));
   }

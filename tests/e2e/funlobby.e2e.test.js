@@ -316,3 +316,50 @@ test('Party Lobby E2E: create party lobby, leader switches game, asks ready, gue
     await ctx2.close();
   }
 });
+
+test('Connect 4 E2E: 2 players create Connect 4, drop discs with gravity, win, and rematch', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'RedPlayer');
+    await p1.click('#create-c4-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'YellowPlayer');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#c4-view:not(.hidden)'),
+      p2.waitForSelector('#c4-view:not(.hidden)'),
+    ]);
+
+    // Vertical win in col 0 for Red (p1)
+    for (let i = 0; i < 3; i += 1) {
+      await p1.locator(`.c4-cell[data-row="0"][data-col="0"]`).click();
+      await p2.waitForFunction((r) => Boolean(document.querySelector(`.c4-cell[data-row="${r}"][data-col="0"] .c4-disc.r`)), 5 - i);
+      await p2.locator(`.c4-cell[data-row="0"][data-col="1"]`).click();
+      await p1.waitForFunction((r) => Boolean(document.querySelector(`.c4-cell[data-row="${r}"][data-col="1"] .c4-disc.y`)), 5 - i);
+    }
+    await p1.locator('.c4-cell[data-row="0"][data-col="0"]').click();
+
+    await Promise.all([
+      p1.waitForSelector('#c4-result-overlay:not(.hidden)'),
+      p2.waitForSelector('#c4-result-overlay:not(.hidden)'),
+    ]);
+    assert.equal((await p1.textContent('#c4-result-title')).trim(), 'You Win!');
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});

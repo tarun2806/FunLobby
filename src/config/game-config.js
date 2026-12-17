@@ -21,5 +21,15 @@ module.exports = {
       description: 'Fast-paced 2-6 player color & number card game with action cards and UNO calls.',
       accent: 'amber',
     },
+    'connect-4': {
+      id: 'connect-4',
+      name: 'Connect 4',
+      category: 'Strategy',
+      minPlayers: 2,
+      maxPlayers: 2,
+      defaultMaxPlayers: 2,
+      description: '2-player 6x7 Tactical Drop duel — connect 4 discs in a row to win.',
+      accent: 'red',
+    },
   },
 };

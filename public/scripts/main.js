@@ -29,6 +29,19 @@ import {
   setUnoError,
   hideUnoResult,
 } from './games/uno/uno.ui.js';
+import {
+  initC4UI,
+  showC4View,
+  renderC4Full,
+  renderC4Update,
+  renderC4GameOver,
+  renderC4Board,
+  syncC4RestartOverlay,
+  showC4ClosedOverlay,
+  setC4Feedback,
+  hideC4Result,
+  resetC4Controls,
+} from './games/connect-4/connect-4.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -119,8 +132,10 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     stopConfetti();
     hideTttResult();
     hideUnoResult();
+    hideC4Result();
     showTttView(false);
     showUnoView(false);
+    showC4View(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -128,11 +143,18 @@ function applySnapshot(payload, { isRestart = false } = {}) {
 
   if (State.gameId === 'uno') {
     showTttView(false);
+    showC4View(false);
     showUnoView(true);
     if (isRestart) stopConfetti();
     renderUno();
+  } else if (State.gameId === 'connect-4') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(true);
+    renderC4Full(payload, { isRestart });
   } else {
     showUnoView(false);
+    showC4View(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -143,6 +165,7 @@ function handleSessionLost(message) {
   leaveVoice({ silent: true });
   stopConfetti();
   resetTttControls();
+  resetC4Controls();
   hideUnoResult();
   resetState();
   setHomeError(message || '');
@@ -159,6 +182,7 @@ async function leaveAndGoHome(triggerBtn = null) {
 
   stopConfetti();
   resetTttControls();
+  resetC4Controls();
   hideUnoResult();
   resetState();
   resetHomeInputs({ keepName: true });
@@ -180,6 +204,7 @@ initHomePage();
 initLobbyPage({ onLeaveComplete: () => leaveAndGoHome() });
 initTttUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initUnoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initC4UI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -207,6 +232,8 @@ socket.on('disconnect', () => {
   setHomeBusy(false);
   if (State.gameId === 'tic-tac-toe' && State.board.length) {
     renderTttBoard();
+  } else if (State.gameId === 'connect-4' && State.board.length) {
+    renderC4Board();
   } else if (State.gameId === 'uno' && State.gameState) {
     renderUno();
   }
@@ -265,7 +292,8 @@ socket.on('game-update', (payload) => {
   if (payload.scores) {
     State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
   }
-  renderTttUpdate(payload);
+  if (State.gameId === 'connect-4') renderC4Update(payload);
+  else renderTttUpdate(payload);
 });
 
 socket.on('game-over', (payload) => {
@@ -287,7 +315,8 @@ socket.on('game-over', (payload) => {
   if (payload.scores) {
     State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
   }
-  renderTttGameOver(payload);
+  if (State.gameId === 'connect-4') renderC4GameOver(payload);
+  else renderTttGameOver(payload);
 });
 
 socket.on('move-error', ({ message }) => {
@@ -295,6 +324,9 @@ socket.on('move-error', ({ message }) => {
   if (State.gameId === 'uno') {
     setUnoError(message || 'Invalid action.');
     renderUno();
+  } else if (State.gameId === 'connect-4') {
+    renderC4Board();
+    setC4Feedback(message || 'Invalid move.', true);
   } else {
     renderTttBoard();
     updateTttTurnUI();
@@ -308,6 +340,7 @@ socket.on('restart-requested', ({ fromName }) => {
   State.restartPending = true;
   State.restartRequestedBy = fromName;
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished');
+  else if (State.gameId === 'connect-4') syncC4RestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -318,6 +351,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   State.iAskedRestart = false;
   const msg = byName ? `${byName} cancelled the rematch request.` : State.resultSubtitle;
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
+  else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -328,11 +362,13 @@ socket.on('restart-rejected', ({ byName }) => {
   State.iAskedRestart = false;
   const msg = byName ? `${byName} declined the rematch.` : 'Rematch declined.';
   if (State.gameId === 'uno') syncUnoRestartOverlay(State.gameState?.phase === 'match-finished', msg);
+  else if (State.gameId === 'connect-4') syncC4RestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
 socket.on('restart-error', ({ message }) => {
   if (State.gameId === 'uno') setUnoError(message);
+  else if (State.gameId === 'connect-4') setC4Feedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -343,6 +379,8 @@ socket.on('opponent-disconnected', ({ name, gracePeriodMs } = {}) => {
   const msg = `${name || 'Opponent'} disconnected — waiting up to ${seconds}s for reconnection…`;
   if (State.gameId === 'uno') {
     setUnoError(msg);
+  } else if (State.gameId === 'connect-4') {
+    setC4Feedback(msg);
   } else {
     setTttFeedback(msg);
   }
@@ -365,5 +403,6 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   const title = reason === 'opponent_left' ? 'Opponent Left' : 'Room Closed';
   resetState();
   if (State.gameId === 'uno') showUnoClosedOverlay(title, msg);
+  else if (State.gameId === 'connect-4') showC4ClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });

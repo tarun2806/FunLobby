@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles/pages/lobby.css" />
   <link rel="stylesheet" href="styles/games/tic-tac-toe/tic-tac-toe.css" />
   <link rel="stylesheet" href="styles/games/uno/uno.css" />
+  <link rel="stylesheet" href="styles/games/connect-4/connect-4.css" />
 </head>
 <body>
 
@@ -137,7 +138,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">2 Live Arenas</span>
+          <span class="section-count">3 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -215,6 +216,46 @@
               </div>
             </div>
           </article>
+
+          <!-- Connect 4 Card -->
+          <article class="game-card accent-red" data-game-id="connect-4">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="24" y="10" width="96" height="80" rx="12" fill="#1d4ed8" stroke="rgba(96,165,250,0.6)" stroke-width="2"/>
+                <circle cx="42" cy="70" r="8" fill="#ef4444"/>
+                <circle cx="62" cy="70" r="8" fill="#facc15"/>
+                <circle cx="82" cy="70" r="8" fill="#ef4444"/>
+                <circle cx="102" cy="70" r="8" fill="#facc15"/>
+                <circle cx="42" cy="50" r="8" fill="#facc15"/>
+                <circle cx="62" cy="50" r="8" fill="#ef4444"/>
+                <circle cx="82" cy="50" r="8" fill="#ef4444"/>
+                <circle cx="102" cy="50" r="8" fill="#0f172a"/>
+                <circle cx="82" cy="30" r="8" fill="#ef4444"/>
+                <circle cx="42" cy="30" r="8" fill="#0f172a"/>
+                <circle cx="62" cy="30" r="8" fill="#0f172a"/>
+                <circle cx="102" cy="30" r="8" fill="#0f172a"/>
+              </svg>
+              <span class="badge-pill">Strategy</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Connect 4</h3>
+                  <span class="badge-pill">~5 min</span>
+                </div>
+                <p class="game-card-desc">Tactical 6×7 gravity drop duel — line up 4 discs horizontally, vertically, or diagonally.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2 Players</span>
+                  <span class="badge-pill">Tactical Drop</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <button type="button" id="create-c4-btn" class="btn btn-primary create-game-btn" data-game-id="connect-4">
+                  <span class="btn-label">Create Connect 4</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
@@ -223,13 +264,6 @@
             <span class="section-count">In Development</span>
           </div>
           <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Connect 4</div>
-                <div class="coming-soon-meta">2 Players · Tactical Drop</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Word Duel</div>
@@ -285,6 +319,7 @@
               <div class="leader-game-pills">
                 <button type="button" id="leader-game-ttt" class="leader-game-btn">Tic Tac Toe</button>
                 <button type="button" id="leader-game-uno" class="leader-game-btn">UNO</button>
+                <button type="button" id="leader-game-c4" class="leader-game-btn">Connect 4</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -519,6 +554,78 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ── CONNECT 4 VIEW ── -->
+      <div id="c4-view" class="game-view c4-shell hidden">
+        <header class="score-bar">
+          <div class="score-card c4-score-card" id="c4-my-score-card">
+            <div class="c4-disc-badge r" id="c4-my-score-mark" aria-hidden="true"></div>
+            <div class="score-info">
+              <span class="score-label">You</span>
+              <span class="score-name" id="c4-my-name-display">Player 1</span>
+              <span class="score-num" id="c4-my-score">0</span>
+            </div>
+          </div>
+
+          <div class="score-center">
+            <span class="draw-label">Draws</span>
+            <span class="draw-count" id="c4-draw-score">0</span>
+          </div>
+
+          <div class="score-card score-card-right c4-score-card" id="c4-opp-score-card">
+            <div class="score-info" style="text-align:right">
+              <span class="score-label">Opponent</span>
+              <span class="score-name" id="c4-opp-name-display">Player 2</span>
+              <span class="score-num" id="c4-opp-score">0</span>
+            </div>
+            <div class="c4-disc-badge y" id="c4-opp-score-mark" aria-hidden="true"></div>
+          </div>
+        </header>
+
+        <div class="turn-indicator" id="c4-turn-indicator" aria-live="polite">
+          <span class="c4-disc-badge r" id="c4-turn-badge" aria-hidden="true"></span>
+          <span class="turn-text" id="c4-turn-text">Your turn</span>
+        </div>
+
+        <div id="c4-feedback" class="game-feedback" role="alert" aria-live="assertive"></div>
+
+        <div class="c4-board-stage">
+          <div id="c4-preview-row" class="c4-preview-row" aria-hidden="true"></div>
+          <div id="c4-board" class="c4-board" role="grid" aria-label="Connect 4 Board"></div>
+
+          <div id="c4-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="c4-result-title">
+            <div class="result-card glass-card">
+              <div class="result-emoji" id="c4-result-emoji" aria-hidden="true">🎉</div>
+              <h2 class="result-title" id="c4-result-title">You Win!</h2>
+              <p class="result-subtitle" id="c4-result-subtitle">Tactical victory!</p>
+
+              <div id="c4-restart-actions" class="result-actions">
+                <button type="button" id="c4-play-again-btn" class="btn btn-primary">
+                  <span class="btn-label">Play Again</span>
+                </button>
+                <button type="button" id="c4-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                <button type="button" id="c4-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                <button type="button" id="c4-leave-btn" class="btn btn-ghost">Leave</button>
+              </div>
+
+              <div id="c4-restart-waiting" class="restart-waiting hidden">
+                <span>⌛ Waiting for opponent to agree…</span>
+                <button id="c4-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+              </div>
+
+              <div id="c4-disconnect-actions" class="result-actions hidden">
+                <button type="button" id="c4-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="game-footer">
+          <span class="room-info">Room: <strong id="c4-room-badge">------</strong></span>
+          <button type="button" id="c4-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+          <button type="button" id="c4-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+        </footer>
       </div>
 
     </section>
