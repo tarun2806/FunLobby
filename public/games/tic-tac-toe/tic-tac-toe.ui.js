@@ -46,10 +46,21 @@ export function clearTttTimers() {
   resultTimers = [];
 }
 
+function formatTttError(res) {
+  if (!res) return 'Could not place mark.';
+  if (res.code === 'GAME_NOT_FOUND') return 'Match is no longer active.';
+  if (res.code === 'NOT_YOUR_TURN') return 'Wait for your turn.';
+  if (res.code === 'CELL_OCCUPIED') return 'That square is already taken.';
+  if (res.code === 'STALE_STATE') return 'Board updated — try again.';
+  return res.message || 'Invalid move.';
+}
+
 export function showTttView(visible) {
   viewEl.classList.toggle('hidden', !visible);
   if (!visible) {
     clearTttTimers();
+    stopConfetti();
+    setTttFeedback('');
     hideTttResult();
     clearWinLine();
   }
@@ -393,7 +404,7 @@ async function submitTttMove(row, col) {
     State.pendingMove = false;
     renderTttBoard();
     updateTttTurnUI();
-    if (res.message) setTttFeedback(res.message, true);
+    setTttFeedback(formatTttError(res), true);
   }
 }
 

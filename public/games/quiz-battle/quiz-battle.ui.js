@@ -33,13 +33,28 @@ const qbLeaveBtnDisc = $('qb-leave-btn-disc');
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 let qbTimerInterval = null;
 let lastConfettiRound = -1;
+let lastPhase = null;
+
+function formatQbError(res, fallback = 'Action failed.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
+}
 
 export function showQbView(visible) {
   if (!qbView) return;
   qbView.classList.toggle('hidden', !visible);
-  if (!visible && qbTimerInterval) {
-    clearInterval(qbTimerInterval);
-    qbTimerInterval = null;
+  if (!visible) {
+    lastPhase = null;
+    lastConfettiRound = -1;
+    stopConfetti();
+    setQbFeedback('');
+    if (qbTimerInterval) {
+      clearInterval(qbTimerInterval);
+      qbTimerInterval = null;
+    }
   }
 }
 
@@ -117,17 +132,24 @@ function renderAvatarRail(players) {
 
 async function submitVote(category) {
   const res = await emitWithAck('make-move', { type: 'vote', category });
-  if (!res?.ok) setQbFeedback(res?.error?.message || 'Could not cast vote.', true);
+  if (!res?.ok) setQbFeedback(formatQbError(res, 'Could not cast vote.'), true);
+  else setQbFeedback('');
 }
 
 async function submitAnswer(optionIndex) {
   const res = await emitWithAck('make-move', { type: 'answer', optionIndex });
-  if (!res?.ok) setQbFeedback(res?.error?.message || 'Could not submit answer.', true);
+  if (!res?.ok) setQbFeedback(formatQbError(res, 'Could not submit answer.'), true);
+  else setQbFeedback('');
 }
 
 export function renderQb() {
   const gs = State.gameState;
   if (!gs || !qbView) return;
+
+  if (lastPhase !== gs.phase) {
+    lastPhase = gs.phase;
+    setQbFeedback('');
+  }
 
   if (qbRoomBadge) qbRoomBadge.textContent = State.roomCode || '------';
   if (qbReturnLobbyBtn) {
@@ -241,6 +263,23 @@ export function renderQb() {
 
       qbStageBody.append(qHead, qText, optGrid);
 
+      if (gs.phase === 'ANSWERING' && me?.hasAnswered) {
+        const lockBanner = document.createElement('div');
+        lockBanner.className = 'qb-result-banner is-locked';
+        lockBanner.textContent = '✓ Answer locked in — waiting for remaining players…';
+        qbStageBody.appendChild(lockBanner);
+      } else if (isResults && me) {
+        const gotIt = me.selectedOption === gs.question.correctOptionIndex;
+        const resBanner = document.createElement('div');
+        resBanner.className = `qb-result-banner ${gotIt ? 'is-correct' : 'is-wrong'}`;
+        resBanner.textContent = gotIt
+          ? `✓ Correct! +${me.lastRoundDelta || 0} pts`
+          : (me.selectedOption === null || me.selectedOption === undefined)
+            ? '⏱ Time’s up — no answer submitted'
+            : '✕ Incorrect answer';
+        qbStageBody.appendChild(resBanner);
+      }
+
       if (isResults && gs.question.explanation) {
         const exp = document.createElement('div');
         exp.className = 'qb-explanation';
@@ -254,7 +293,16 @@ export function renderQb() {
         [...gs.players].sort((a, b) => b.score - a.score).forEach((p, idx) => {
           const row = document.createElement('div');
           row.className = 'qb-lb-row';
-          row.innerHTML = `<span>#${idx + 1}</span><span>${p.isYou ? `${p.name} (You)` : p.name}</span><span class="qb-lb-delta">${p.lastRoundDelta > 0 ? `+${p.lastRoundDelta}` : '+0'}</span><strong>${p.score}</strong>`;
+          const rankEl = document.createElement('span');
+          rankEl.textContent = `#${idx + 1}`;
+          const nameEl = document.createElement('span');
+          nameEl.textContent = p.isYou ? `${p.name} (You)` : p.name;
+          const deltaEl = document.createElement('span');
+          deltaEl.className = 'qb-lb-delta';
+          deltaEl.textContent = p.lastRoundDelta > 0 ? `+${p.lastRoundDelta}` : '+0';
+          const scoreEl = document.createElement('strong');
+          scoreEl.textContent = String(p.score);
+          row.append(rankEl, nameEl, deltaEl, scoreEl);
           lb.appendChild(row);
         });
         qbStageBody.appendChild(lb);
@@ -273,7 +321,15 @@ export function renderQb() {
       gs.standings.forEach((s) => {
         const row = document.createElement('div');
         row.className = 'qb-lb-row';
-        row.innerHTML = `<span>#${s.rank}</span><span>${s.name}</span><span>${s.accuracyPct}% · 🔥${s.longestStreak}</span><strong>${s.score} pts</strong>`;
+        const rankEl = document.createElement('span');
+        rankEl.textContent = `#${s.rank}`;
+        const nameEl = document.createElement('span');
+        nameEl.textContent = s.name;
+        const statEl = document.createElement('span');
+        statEl.textContent = `${s.accuracyPct}% · 🔥${s.longestStreak}`;
+        const scoreEl = document.createElement('strong');
+        scoreEl.textContent = `${s.score} pts`;
+        row.append(rankEl, nameEl, statEl, scoreEl);
         qbStandingsList.appendChild(row);
       });
     }
@@ -316,9 +372,18 @@ export function showQbClosedOverlay(title, msg) {
 
 export function initQbUI({ onLeaveRoom, onReturnToLobby }) {
   qbPlayAgainBtn?.addEventListener('click', async () => {
-    State.iAskedRestart = true;
-    syncQbRestartOverlay();
-    await emitWithAck('request-rematch', {});
+    if (State.iAskedRestart) return;
+    qbPlayAgainBtn.disabled = true;
+    const res = await emitWithAck('request-rematch', {});
+    qbPlayAgainBtn.disabled = false;
+    if (!res?.ok) {
+      setQbFeedback(formatQbError(res, 'Could not request rematch.'), true);
+      return;
+    }
+    if (res.outcome === 'pending') {
+      State.iAskedRestart = true;
+      syncQbRestartOverlay();
+    }
   });
   qbCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;

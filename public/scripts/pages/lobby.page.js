@@ -14,6 +14,9 @@ const readyBtn = $('ready-btn');
 const startGameBtn = $('start-game-btn');
 const lobbyGameBadge = $('lobby-game-badge');
 const lobbyCapacityBadge = $('lobby-capacity-badge');
+const lobbyEmblem = $('lobby-emblem');
+const lobbyGameMeta = $('lobby-game-meta');
+const lobbyStartHint = $('lobby-start-hint');
 const lobbyTitle = $('lobby-title');
 const lobbyStatus = $('lobby-status');
 const lobbyPlayersEl = $('lobby-players');
@@ -37,6 +40,21 @@ const leaderUnoMax = $('leader-uno-max');
 const readyCheckBtn = $('ready-check-btn');
 const lobbyReadyPrompt = $('lobby-ready-prompt');
 
+const LOBBY_GAME_DETAILS = {
+  'tic-tac-toe': { icon: '❌⭕', players: '2 Players', bots: 'Bots Supported', max: 2 },
+  uno: { icon: '🃏', players: '2–6 Players', bots: 'Bots Supported', max: 6 },
+  'connect-4': { icon: '🔴🟡', players: '2 Players', bots: 'Bots Supported', max: 2 },
+  'word-duel': { icon: '🔤', players: '2–4 Players', bots: 'Bots Supported', max: 4 },
+  'speed-chess': { icon: '♟️', players: '2 Players', bots: 'Bots Supported', max: 2 },
+  'quiz-battle': { icon: '⚡', players: '2–8 Players', bots: 'Bots Supported', max: 8 },
+  ludo: { icon: '🎲', players: '2–4 Players', bots: 'Bots Supported', max: 4 },
+  'draw-guess': { icon: '🎨', players: '3–8 Players', bots: 'Friends Only', max: 8 },
+  werewolf: { icon: '🐺', players: '5–12 Players', bots: 'Bots Supported', max: 12 },
+  battleship: { icon: '🚢', players: '2 Players', bots: 'Bots Supported', max: 2 },
+  checkers: { icon: '⚫🔴', players: '2 Players', bots: 'Bots Supported', max: 2 },
+  'eight-ball-pool': { icon: '🎱', players: '2 Players', bots: 'Bots Supported', max: 2 },
+};
+
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -47,6 +65,33 @@ export function renderLobby() {
   roomCodeText.textContent = State.roomCode || '------';
   lobbyGameBadge.textContent = State.gameId ? (State.gameName || State.gameId) : 'PARTY ROOM';
   lobbyCapacityBadge.textContent = `${State.players.length} / ${State.maxPlayers} Players`;
+
+  const details = State.gameId ? LOBBY_GAME_DETAILS[State.gameId] : null;
+  if (lobbyEmblem) {
+    if (details?.icon) {
+      lobbyEmblem.textContent = details.icon;
+    } else {
+      lobbyEmblem.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>`;
+    }
+  }
+  if (lobbyGameMeta) {
+    lobbyGameMeta.innerHTML = '';
+    if (details) {
+      const pChip = document.createElement('span');
+      pChip.className = 'lobby-meta-chip';
+      pChip.textContent = details.players;
+      const bChip = document.createElement('span');
+      bChip.className = 'lobby-meta-chip';
+      bChip.textContent = details.bots;
+      lobbyGameMeta.append(pChip, bChip);
+      if (State.gameId === 'uno') {
+        const cfgChip = document.createElement('span');
+        cfgChip.className = 'lobby-meta-chip';
+        cfgChip.textContent = `Max ${State.maxPlayers || 4} Seats`;
+        lobbyGameMeta.appendChild(cfgChip);
+      }
+    }
+  }
 
   const needMore = Math.max(0, State.minPlayers - State.players.length);
   const allReady = needMore === 0 && State.players.every(p => p.connected && p.ready);
@@ -87,11 +132,16 @@ export function renderLobby() {
     avatar.setAttribute('aria-hidden', 'true');
     avatar.textContent = player.avatar ? player.avatar : getInitials(player.name);
 
+    const connDot = document.createElement('span');
+    connDot.className = `lobby-conn-dot ${player.connected ? 'online' : 'offline'}`;
+    connDot.title = player.connected ? 'Connected' : 'Disconnected';
+    connDot.setAttribute('aria-hidden', 'true');
+
     const nameEl = document.createElement('span');
     nameEl.className = 'lobby-player-name';
     nameEl.textContent = `${player.name}${player.isYou ? ' (You)' : ''}`;
 
-    identity.append(avatar, nameEl);
+    identity.append(avatar, connDot, nameEl);
 
     const badges = document.createElement('span');
     badges.className = 'lobby-player-badges';
@@ -162,59 +212,58 @@ export function renderLobby() {
   startGameBtn.classList.toggle('hidden', !showStart);
   startGameBtn.disabled = !State.canStart;
 
+  if (lobbyStartHint) {
+    if (State.isHost) {
+      let hintText = '';
+      let readyToLaunch = false;
+      const unreadyCount = State.players.filter(p => p.connected && !p.ready).length;
+      if (!State.gameId) {
+        hintText = 'Select a game on the left to unlock Start Game.';
+      } else if (needMore > 0) {
+        hintText = `Share the code or invite link — need ${needMore} more ${needMore === 1 ? 'player' : 'players'}.`;
+      } else if (unreadyCount > 0) {
+        hintText = `Waiting for ${unreadyCount} ${unreadyCount === 1 ? 'player' : 'players'} to ready up.`;
+      } else if (State.canStart || allReady) {
+        hintText = 'All players ready — launch whenever you are!';
+        readyToLaunch = true;
+      }
+      lobbyStartHint.textContent = hintText;
+      lobbyStartHint.classList.toggle('is-ready', readyToLaunch);
+      lobbyStartHint.classList.toggle('hidden', !hintText);
+    } else {
+      lobbyStartHint.classList.add('hidden');
+    }
+  }
+
   // Ready toggle button for any non-host player in the lobby
   const showReady = !State.isHost;
   readyBtn.classList.toggle('hidden', !showReady);
+  readyBtn.classList.toggle('btn-primary', !State.ready);
+  readyBtn.classList.toggle('btn-secondary', Boolean(State.ready));
   setButtonLabel(readyBtn, State.ready ? 'Unready' : 'Ready Up');
 
   // Leader match selector & ready-check controls
   if (leaderControls) {
     leaderControls.classList.toggle('hidden', !State.isHost);
-    if (leaderTttBtn) {
-      leaderTttBtn.classList.toggle('active', State.gameId === 'tic-tac-toe');
-      leaderTttBtn.disabled = State.players.length > 2;
-    }
-    if (leaderUnoBtn) {
-      leaderUnoBtn.classList.toggle('active', State.gameId === 'uno');
-    }
-    if (leaderC4Btn) {
-      leaderC4Btn.classList.toggle('active', State.gameId === 'connect-4');
-      leaderC4Btn.disabled = State.players.length > 2;
-    }
-    if (leaderWdBtn) {
-      leaderWdBtn.classList.toggle('active', State.gameId === 'word-duel');
-      leaderWdBtn.disabled = State.players.length > 4;
-    }
-    if (leaderScBtn) {
-      leaderScBtn.classList.toggle('active', State.gameId === 'speed-chess');
-      leaderScBtn.disabled = State.players.length > 2;
-    }
-    if (leaderQbBtn) {
-      leaderQbBtn.classList.toggle('active', State.gameId === 'quiz-battle');
-    }
-    if (leaderLudoBtn) {
-      leaderLudoBtn.classList.toggle('active', State.gameId === 'ludo');
-      leaderLudoBtn.disabled = State.players.length > 4;
-    }
-    if (leaderDgBtn) {
-      leaderDgBtn.classList.toggle('active', State.gameId === 'draw-guess');
-      leaderDgBtn.disabled = State.players.length > 8;
-    }
-    if (leaderWwBtn) {
-      leaderWwBtn.classList.toggle('active', State.gameId === 'werewolf');
-    }
-    if (leaderBsBtn) {
-      leaderBsBtn.classList.toggle('active', State.gameId === 'battleship');
-      leaderBsBtn.disabled = State.players.length > 2;
-    }
-    if (leaderCkBtn) {
-      leaderCkBtn.classList.toggle('active', State.gameId === 'checkers');
-      leaderCkBtn.disabled = State.players.length > 2;
-    }
-    if (leaderPoolBtn) {
-      leaderPoolBtn.classList.toggle('active', State.gameId === 'eight-ball-pool');
-      leaderPoolBtn.disabled = State.players.length > 2;
-    }
+    const syncLeaderBtn = (btn, gameId, maxP) => {
+      if (!btn) return;
+      btn.classList.toggle('active', State.gameId === gameId);
+      const tooMany = maxP ? State.players.length > maxP : false;
+      btn.disabled = tooMany;
+      btn.title = tooMany ? `Too many players seated (${State.players.length}/${maxP} max)` : '';
+    };
+    syncLeaderBtn(leaderTttBtn, 'tic-tac-toe', 2);
+    syncLeaderBtn(leaderUnoBtn, 'uno', 6);
+    syncLeaderBtn(leaderC4Btn, 'connect-4', 2);
+    syncLeaderBtn(leaderWdBtn, 'word-duel', 4);
+    syncLeaderBtn(leaderScBtn, 'speed-chess', 2);
+    syncLeaderBtn(leaderQbBtn, 'quiz-battle', 8);
+    syncLeaderBtn(leaderLudoBtn, 'ludo', 4);
+    syncLeaderBtn(leaderDgBtn, 'draw-guess', 8);
+    syncLeaderBtn(leaderWwBtn, 'werewolf', 12);
+    syncLeaderBtn(leaderBsBtn, 'battleship', 2);
+    syncLeaderBtn(leaderCkBtn, 'checkers', 2);
+    syncLeaderBtn(leaderPoolBtn, 'eight-ball-pool', 2);
     if (leaderUnoRow) {
       leaderUnoRow.classList.toggle('hidden', State.gameId !== 'uno');
     }
@@ -235,7 +284,9 @@ export function renderLobby() {
     }
   }
 
-  lobbyError.textContent = '';
+  if (socket.connected) {
+    lobbyError.textContent = '';
+  }
 }
 
 export function initLobbyPage({ onLeaveComplete }) {

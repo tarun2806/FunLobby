@@ -28,7 +28,7 @@ function chooseAction({ publicState, difficulty, bot }) {
   }
 
   const me = (publicState.players || []).find((p) => p.playerId === bot.playerId);
-  const dice = publicState.diceValue || 1;
+  const dice = publicState.dice ?? publicState.diceValue ?? 1;
   if (!me) return { type: 'move', tokenIndex: validTokens[0] };
 
   let bestToken = validTokens[0];

@@ -1,11 +1,11 @@
 {
-  "name": "FunLobby — Editorial Multiplayer Arcade",
+  "name": "FunLobby — Multiplayer Gaming Platform",
   "short_name": "FunLobby",
   "description": "Private rooms for classic board, card, word, and parlor games with friends or AI opponents.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf7f2",
-  "theme_color": "#faf7f2",
+  "background_color": "#0d1017",
+  "theme_color": "#0d1017",
   "icons": [
     {
       "src": "/assets/favicon.svg",

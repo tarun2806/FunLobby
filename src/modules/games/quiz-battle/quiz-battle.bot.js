@@ -64,9 +64,10 @@ function chooseAction({ publicState, difficulty }) {
     return { type: 'answer', optionIndex: Math.floor(Math.random() * 4) };
   }
 
+  const qText = publicState.question.text || publicState.question.prompt || '';
   const scored = options.map((opt, idx) => ({
     idx,
-    score: scoreOptionHeuristic(publicState.question.prompt, opt) + (difficulty === BOT_DIFFICULTY.HARD ? Math.random() * 0.5 : Math.random() * 1.8),
+    score: scoreOptionHeuristic(qText, opt) + (difficulty === BOT_DIFFICULTY.HARD ? Math.random() * 0.5 : Math.random() * 1.8),
   }));
   scored.sort((a, b) => b.score - a.score);
   return { type: 'answer', optionIndex: scored[0].idx };

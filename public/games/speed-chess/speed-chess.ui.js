@@ -7,6 +7,8 @@ const GLYPHS = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
 };
+const PIECE_NAMES = { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn' };
+const PIECE_VALUES = { q: 9, r: 5, b: 3, n: 3, p: 1 };
 
 const PIECE_PATHS = {
   p: '<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>',
@@ -65,6 +67,20 @@ let selectedSquare = null;
 let rafId = null;
 let clockSnapshot = null;
 let flagSentForVersion = -1;
+let resignArmed = false;
+let resignTimer = null;
+
+function resetResignConfirm() {
+  resignArmed = false;
+  if (resignTimer) {
+    clearTimeout(resignTimer);
+    resignTimer = null;
+  }
+  if (resignBtn) {
+    resignBtn.textContent = 'Resign';
+    resignBtn.classList.remove('btn-resign-confirm');
+  }
+}
 
 function formatClock(ms) {
   const clamped = Math.max(0, ms);
@@ -106,8 +122,17 @@ function tickClock() {
   const activeMs = gs.turn === 'w' ? wMs : bMs;
   if (activeMs <= 0 && flagSentForVersion !== gs.version && socket.connected) {
     flagSentForVersion = gs.version;
-    emitWithAck('make-move', { type: 'flag', expectedVersion: gs.version });
     rafId = null;
+    emitWithAck('make-move', { type: 'flag', expectedVersion: gs.version }).then((res) => {
+      if (!res?.ok && State.gameState?.status === 'playing' && !viewEl?.classList.contains('hidden')) {
+        flagSentForVersion = -1;
+        setTimeout(() => {
+          if (!rafId && State.gameState?.status === 'playing' && !viewEl?.classList.contains('hidden')) {
+            rafId = requestAnimationFrame(tickClock);
+          }
+        }, 250);
+      }
+    });
     return;
   }
 
@@ -119,6 +144,8 @@ export function showScView(visible) {
   if (!visible) {
     stopClockLoop();
     selectedSquare = null;
+    flagSentForVersion = -1;
+    resetResignConfirm();
   }
 }
 
@@ -131,6 +158,13 @@ export function setScFeedback(message = '', isError = false) {
 export function renderSc() {
   const gs = State.gameState;
   if (!gs) return;
+
+  if (gs.version === 0) {
+    flagSentForVersion = -1;
+  }
+  if (gs.status !== 'playing') {
+    resetResignConfirm();
+  }
 
   roomBadge.textContent = State.roomCode;
   timeControlBadge.textContent = gs.timeControl || '3+0';
@@ -149,8 +183,13 @@ export function renderSc() {
 
   const order = { q: 1, r: 2, b: 3, n: 4, p: 5 };
   const sortCap = (a, b) => order[a] - order[b];
-  bottomCaptured.textContent = [...(gs.captured?.[myColor] || [])].sort(sortCap).map(t => GLYPHS[oppColor][t]).join('');
-  topCaptured.textContent = [...(gs.captured?.[oppColor] || [])].sort(sortCap).map(t => GLYPHS[myColor][t]).join('');
+  const myCapList = [...(gs.captured?.[myColor] || [])].sort(sortCap);
+  const oppCapList = [...(gs.captured?.[oppColor] || [])].sort(sortCap);
+  const myPts = myCapList.reduce((sum, t) => sum + (PIECE_VALUES[t] || 0), 0);
+  const oppPts = oppCapList.reduce((sum, t) => sum + (PIECE_VALUES[t] || 0), 0);
+  const diff = myPts - oppPts;
+  bottomCaptured.textContent = `${myCapList.map(t => GLYPHS[oppColor][t]).join('')}${diff > 0 ? ` +${diff}` : ''}`;
+  topCaptured.textContent = `${oppCapList.map(t => GLYPHS[myColor][t]).join('')}${diff < 0 ? ` +${-diff}` : ''}`;
 
   const serverElapsed = Math.max(0, (gs.serverNow || Date.now()) - (gs.lastTurnStartedAt || gs.serverNow || Date.now()));
   const baseW = gs.turn === 'w' && gs.status === 'playing' ? Math.max(0, gs.clocks.w - serverElapsed) : gs.clocks.w;
@@ -160,12 +199,20 @@ export function renderSc() {
   topClock.textContent = formatClock(oppColor === 'w' ? baseW : baseB);
 
   stopClockLoop();
+  statusBanner.classList.remove('is-check', 'is-your-turn', 'is-finished');
   if (gs.status === 'playing') {
     rafId = requestAnimationFrame(tickClock);
-    statusBanner.textContent = gs.inCheck
-      ? `⚠️ ${gs.turn === 'w' ? 'White' : 'Black'} is in CHECK!`
-      : (isMyTurn ? 'Your turn — make a move!' : `${State.oppName || 'Opponent'}'s turn…`);
+    if (gs.inCheck) {
+      statusBanner.classList.add('is-check');
+      statusBanner.textContent = `⚠️ ${gs.turn === 'w' ? 'White' : 'Black'} is in CHECK!`;
+    } else if (isMyTurn) {
+      statusBanner.classList.add('is-your-turn');
+      statusBanner.textContent = 'Your turn — make a move!';
+    } else {
+      statusBanner.textContent = `${State.oppName || 'Opponent'}'s turn…`;
+    }
   } else {
+    statusBanner.classList.add('is-finished');
     statusBanner.textContent = gs.winReason || 'Match Complete';
   }
 
@@ -196,7 +243,14 @@ function renderScBoard(gs, myColor) {
       sq.className = `sc-square ${isLight ? 'light' : 'dark'}`;
       sq.dataset.r = String(r);
       sq.dataset.c = String(c);
-      sq.setAttribute('aria-label', `${files[c]}${8 - r}`);
+
+      const piece = gs.board?.[r]?.[c];
+      const legalMove = legalForSelected.find(m => m.to.r === r && m.to.c === c);
+      const isSelected = Boolean(selectedSquare && selectedSquare.r === r && selectedSquare.c === c);
+      const pieceLabel = piece ? `${piece.color === 'w' ? 'White' : 'Black'} ${PIECE_NAMES[piece.type] || 'Piece'}` : 'empty';
+      const moveSuffix = legalMove ? (legalMove.capture ? ', legal capture' : ', legal move') : '';
+      sq.setAttribute('aria-label', `${files[c]}${8 - r}, ${pieceLabel}${moveSuffix}`);
+      sq.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 
       if (c === cols[0]) {
         const rk = document.createElement('span');
@@ -217,11 +271,10 @@ function renderScBoard(gs, myColor) {
         sq.classList.add('last-move');
       }
 
-      if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+      if (isSelected) {
         sq.classList.add('selected');
       }
 
-      const piece = gs.board?.[r]?.[c];
       if (piece) {
         if (piece.type === 'k' && piece.color === gs.turn && gs.inCheck) {
           sq.classList.add('in-check');
@@ -232,7 +285,6 @@ function renderScBoard(gs, myColor) {
         sq.appendChild(pEl);
       }
 
-      const legalMove = legalForSelected.find(m => m.to.r === r && m.to.c === c);
       if (legalMove) {
         const dot = document.createElement('span');
         dot.className = legalMove.capture ? 'sc-legal-capture' : 'sc-legal-dot';
@@ -240,6 +292,27 @@ function renderScBoard(gs, myColor) {
       }
 
       sq.addEventListener('click', () => handleSquareClick(r, c));
+      sq.addEventListener('keydown', (e) => {
+        const dir = myColor === 'b' ? -1 : 1;
+        let dr = 0;
+        let dc = 0;
+        if (e.key === 'ArrowUp') dr = -dir;
+        else if (e.key === 'ArrowDown') dr = dir;
+        else if (e.key === 'ArrowLeft') dc = -dir;
+        else if (e.key === 'ArrowRight') dc = dir;
+        else if (e.key === 'Escape' && selectedSquare) {
+          selectedSquare = null;
+          renderScBoard(gs, myColor);
+          boardEl.querySelector(`.sc-square[data-r="${r}"][data-c="${c}"]`)?.focus();
+          return;
+        } else {
+          return;
+        }
+        e.preventDefault();
+        const nr = Math.max(0, Math.min(7, r + dr));
+        const nc = Math.max(0, Math.min(7, c + dc));
+        boardEl.querySelector(`.sc-square[data-r="${nr}"][data-c="${nc}"]`)?.focus();
+      });
       boardEl.appendChild(sq);
     }
   }
@@ -301,7 +374,14 @@ function renderScHistory(gs) {
   for (let i = 0; i < hist.length; i += 2) {
     const row = document.createElement('div');
     row.className = 'sc-move-row';
-    row.innerHTML = `<span class="sc-move-num">${hist[i].moveNumber}.</span><span>${hist[i].san}</span><span>${hist[i + 1]?.san || ''}</span>`;
+    const numSpan = document.createElement('span');
+    numSpan.className = 'sc-move-num';
+    numSpan.textContent = `${hist[i].moveNumber}.`;
+    const wSpan = document.createElement('span');
+    wSpan.textContent = hist[i].san || '';
+    const bSpan = document.createElement('span');
+    bSpan.textContent = hist[i + 1]?.san || '';
+    row.append(numSpan, wSpan, bSpan);
     historyEl.appendChild(row);
   }
   historyEl.scrollTop = historyEl.scrollHeight;
@@ -376,6 +456,14 @@ export function initScUI({ onLeave, onReturnToLobby = () => {} }) {
 
   resignBtn?.addEventListener('click', async () => {
     if (!socket.connected || State.gameState?.status !== 'playing') return;
+    if (!resignArmed) {
+      resignArmed = true;
+      resignBtn.textContent = 'Confirm Resign?';
+      resignBtn.classList.add('btn-resign-confirm');
+      resignTimer = setTimeout(resetResignConfirm, 3000);
+      return;
+    }
+    resetResignConfirm();
     await emitWithAck('make-move', { type: 'resign', expectedVersion: State.version });
   });
 

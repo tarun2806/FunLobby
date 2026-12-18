@@ -43,16 +43,23 @@ function chooseAction({ publicState, bot }) {
   const livingOthers = (publicState.players || []).filter((p) => p.isAlive && p.playerId !== myId);
   if (livingOthers.length === 0) return null;
 
+  const wolfSet = new Set([
+    ...(publicState.wolfTeammates || []),
+    ...(publicState.players || []).filter((p) => p.role === 'WEREWOLF').map((p) => p.playerId),
+  ]);
+
   if (publicState.phase === PHASES.NIGHT) {
     if (myRole === 'WEREWOLF') {
-      const wolfSet = new Set(publicState.wolfTeammates || []);
       const targets = livingOthers.filter((p) => !wolfSet.has(p.playerId));
       const pick = pickRandom(targets.length ? targets : livingOthers);
       return pick ? { type: 'night-action', targetId: pick.playerId } : null;
     }
 
     if (myRole === 'SEER') {
-      const known = publicState.seerResults || {};
+      const known = { ...(publicState.seerResults || {}) };
+      if (publicState.seerResult?.targetId) {
+        known[publicState.seerResult.targetId] = publicState.seerResult.isWerewolf ? 'WEREWOLF' : 'TOWN';
+      }
       const unknown = livingOthers.filter((p) => !known[p.playerId]);
       const pick = pickRandom(unknown.length ? unknown : livingOthers);
       return pick ? { type: 'night-action', targetId: pick.playerId } : null;
@@ -73,14 +80,18 @@ function chooseAction({ publicState, bot }) {
 
   if (publicState.phase === PHASES.VOTING) {
     if (myRole === 'WEREWOLF') {
-      const wolfSet = new Set(publicState.wolfTeammates || []);
       const targets = livingOthers.filter((p) => !wolfSet.has(p.playerId));
       const pick = pickRandom(targets.length ? targets : livingOthers);
       return pick ? { type: 'day-vote', targetId: pick.playerId } : null;
     }
 
-    if (myRole === 'SEER' && publicState.seerResults) {
-      const knownWolf = livingOthers.find((p) => publicState.seerResults[p.playerId] === 'WEREWOLF');
+    if (myRole === 'SEER') {
+      const knownWolfId = publicState.seerResult?.isWerewolf
+        ? publicState.seerResult.targetId
+        : null;
+      const knownWolf = livingOthers.find(
+        (p) => p.playerId === knownWolfId || publicState.seerResults?.[p.playerId] === 'WEREWOLF'
+      );
       if (knownWolf) {
         return { type: 'day-vote', targetId: knownWolf.playerId };
       }

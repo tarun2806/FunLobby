@@ -68,8 +68,10 @@ const poolFeedback = $('pool-feedback');
 const poolSpinPad = $('pool-spin-pad');
 const poolSpinDot = $('pool-spin-dot');
 const poolSpinResetBtn = $('pool-spin-reset-btn');
+const poolSpinReadout = $('pool-spin-readout');
 const poolPowerSlider = $('pool-power-slider');
 const poolPowerReadout = $('pool-power-readout');
+const poolHintBox = $('pool-hint-box');
 const poolShootBtn = $('pool-shoot-btn');
 const poolReturnLobbyBtn = $('pool-return-lobby-btn');
 const poolLeaveGameBtn = $('pool-leave-game-btn');
@@ -109,6 +111,26 @@ let latestGameState = null;
 let pool3d = null;
 let poolUse3d = false;
 let poolEpoch = 0;
+let lastCuePlaceAt = 0;
+
+function formatErrorMessage(res, fallback = 'Action rejected.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
+}
+
+function updateSpinReadoutText() {
+  if (!poolSpinReadout) return;
+  if (Math.abs(spinX) < 0.08 && Math.abs(spinY) < 0.08) {
+    poolSpinReadout.textContent = 'Center';
+    return;
+  }
+  const v = spinY > 0.15 ? 'Top' : spinY < -0.15 ? 'Back' : '';
+  const h = spinX > 0.15 ? 'Right' : spinX < -0.15 ? 'Left' : '';
+  poolSpinReadout.textContent = [v, h].filter(Boolean).join(' ') || 'Slight';
+}
 
 export function disposePool3D() {
   poolEpoch += 1;
@@ -131,7 +153,11 @@ async function ensurePool3D(myEpoch) {
         const cue = latestGameState.balls.find((b) => b.id === 0);
         if (!cue) return;
         if (isPlacingCue) {
-          submitCuePlace(pt.x, pt.y);
+          const now = Date.now();
+          if (now - lastCuePlaceAt >= 50) {
+            lastCuePlaceAt = now;
+            submitCuePlace(pt.x, pt.y);
+          }
           return;
         }
         if (isDraggingAim) {
@@ -160,9 +186,10 @@ async function ensurePool3D(myEpoch) {
         dragPullDistance = 0;
         drawTable(latestGameState);
       },
-      onTableUp: () => {
+      onTableUp: (pt) => {
         if (isPlacingCue) {
           isPlacingCue = false;
+          if (pt) submitCuePlace(pt.x, pt.y);
           return;
         }
         if (isDraggingAim) {
@@ -226,6 +253,8 @@ export function showPoolView(visible) {
     isDraggingAim = false;
     isPlacingCue = false;
     isSettingSpin = false;
+    lastRenderedShotVersion = 0;
+    lastWinShotVersion = -1;
     animBalls = null;
     if (animRafId) {
       cancelAnimationFrame(animRafId);
@@ -751,8 +780,36 @@ export function renderPool(gs) {
     poolStatusText.textContent = gs.statusText || '';
   }
 
+  if (gs.shotCount === 0 && !gs.lastShot) {
+    lastRenderedShotVersion = 0;
+    lastWinShotVersion = -1;
+  }
+
+  const canAct = isMyTurn(gs) && !animBalls;
   if (poolShootBtn) {
-    poolShootBtn.disabled = !isMyTurn(gs) || Boolean(animBalls);
+    poolShootBtn.disabled = !canAct;
+  }
+  if (poolPowerSlider) {
+    poolPowerSlider.disabled = !canAct;
+  }
+  if (poolSpinResetBtn) {
+    poolSpinResetBtn.disabled = !canAct;
+  }
+  if (poolSpinPad) {
+    poolSpinPad.classList.toggle('is-disabled', !canAct);
+  }
+  if (poolHintBox) {
+    if (gs.phase === 'GAME_OVER') {
+      poolHintBox.textContent = 'Match complete — choose Play Again or return to the Party Lobby.';
+    } else if (!isMyTurn(gs)) {
+      poolHintBox.textContent = 'Opponent is lining up their shot…';
+    } else if (gs.phase === 'BREAK_HAND') {
+      poolHintBox.textContent = 'Drag the cue ball inside the kitchen (left zone), aim, and Strike Cue to break.';
+    } else if (gs.phase === 'BALL_IN_HAND') {
+      poolHintBox.textContent = 'Ball in Hand: drag the cue ball anywhere on the felt, then aim & Strike Cue.';
+    } else {
+      poolHintBox.textContent = 'Aim around the cue ball, drag back to pull cue stick & release — or set Power and click Strike Cue.';
+    }
   }
   if (poolReturnLobbyBtn) {
     poolReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
@@ -770,7 +827,7 @@ export function renderPool(gs) {
     }
     animSpinX = gs.lastShot.spinX || 0;
     animSpinY = gs.lastShot.spinY || 0;
-    animFramesLeft = 420;
+    animFramesLeft = 1200;
     animRafId = requestAnimationFrame(stepClientAnimation);
   } else if (!animBalls) {
     drawTable(gs);
@@ -841,8 +898,8 @@ async function submitShot(powerValue) {
     spinX,
     spinY,
   });
-  if (res?.error) {
-    setPoolFeedback(res.error, true);
+  if (res && !res.ok) {
+    setPoolFeedback(formatErrorMessage(res, 'Shot rejected.'), true);
   }
 }
 
@@ -853,8 +910,8 @@ async function submitCuePlace(x, y) {
     x,
     y,
   });
-  if (res?.error) {
-    setPoolFeedback(res.error, true);
+  if (res && !res.ok) {
+    setPoolFeedback(formatErrorMessage(res, 'Invalid cue ball placement.'), true);
   } else {
     setPoolFeedback('');
   }
@@ -877,6 +934,7 @@ function updateSpinFromPointer(clientX, clientY) {
   spinY = Math.round(-dy * 100) / 100;
   poolSpinDot.style.left = `${50 + dx * 38}%`;
   poolSpinDot.style.top = `${50 + dy * 38}%`;
+  updateSpinReadoutText();
   if (!animBalls) drawTable(latestGameState);
 }
 
@@ -912,7 +970,11 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
       if (!cue) return;
 
       if (isPlacingCue) {
-        submitCuePlace(pt.x, pt.y);
+        const now = Date.now();
+        if (now - lastCuePlaceAt >= 50) {
+          lastCuePlaceAt = now;
+          submitCuePlace(pt.x, pt.y);
+        }
         return;
       }
 
@@ -934,12 +996,14 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
     poolCanvas.addEventListener('pointerup', (e) => {
       if (isPlacingCue) {
         isPlacingCue = false;
-        poolCanvas.releasePointerCapture(e.pointerId);
+        const pt = getCanvasCoords(e.clientX, e.clientY);
+        submitCuePlace(pt.x, pt.y);
+        if (poolCanvas.hasPointerCapture?.(e.pointerId)) poolCanvas.releasePointerCapture(e.pointerId);
         return;
       }
       if (isDraggingAim) {
         isDraggingAim = false;
-        poolCanvas.releasePointerCapture(e.pointerId);
+        if (poolCanvas.hasPointerCapture?.(e.pointerId)) poolCanvas.releasePointerCapture(e.pointerId);
         if (dragPullDistance >= 14) {
           submitShot(shotPower);
         }
@@ -947,10 +1011,24 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
         drawTable(latestGameState);
       }
     });
+
+    const cancelCanvasDrag = (e) => {
+      if (!isPlacingCue && !isDraggingAim) return;
+      isPlacingCue = false;
+      isDraggingAim = false;
+      dragPullDistance = 0;
+      if (e?.pointerId !== undefined && poolCanvas.hasPointerCapture?.(e.pointerId)) {
+        poolCanvas.releasePointerCapture(e.pointerId);
+      }
+      drawTable(latestGameState);
+    };
+    poolCanvas.addEventListener('pointercancel', cancelCanvasDrag);
+    poolCanvas.addEventListener('lostpointercapture', cancelCanvasDrag);
   }
 
   if (poolSpinPad) {
     poolSpinPad.addEventListener('pointerdown', (e) => {
+      if (!latestGameState || !isMyTurn(latestGameState) || animBalls) return;
       isSettingSpin = true;
       poolSpinPad.setPointerCapture(e.pointerId);
       updateSpinFromPointer(e.clientX, e.clientY);
@@ -959,10 +1037,38 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
       if (!isSettingSpin) return;
       updateSpinFromPointer(e.clientX, e.clientY);
     });
-    poolSpinPad.addEventListener('pointerup', (e) => {
+    const endSpinDrag = (e) => {
       if (!isSettingSpin) return;
       isSettingSpin = false;
-      poolSpinPad.releasePointerCapture(e.pointerId);
+      if (e?.pointerId !== undefined && poolSpinPad.hasPointerCapture?.(e.pointerId)) {
+        poolSpinPad.releasePointerCapture(e.pointerId);
+      }
+    };
+    poolSpinPad.addEventListener('pointerup', endSpinDrag);
+    poolSpinPad.addEventListener('pointercancel', endSpinDrag);
+    poolSpinPad.addEventListener('lostpointercapture', endSpinDrag);
+    poolSpinPad.addEventListener('keydown', (e) => {
+      if (!latestGameState || !isMyTurn(latestGameState) || animBalls) return;
+      const step = 0.15;
+      let handled = true;
+      if (e.key === 'ArrowLeft') spinX = Math.max(-1, spinX - step);
+      else if (e.key === 'ArrowRight') spinX = Math.min(1, spinX + step);
+      else if (e.key === 'ArrowUp') spinY = Math.min(1, spinY + step);
+      else if (e.key === 'ArrowDown') spinY = Math.max(-1, spinY - step);
+      else if (e.key === 'Home' || e.key === 'Escape') { spinX = 0; spinY = 0; }
+      else handled = false;
+      if (!handled) return;
+      e.preventDefault();
+      const mag = Math.hypot(spinX, spinY);
+      if (mag > 1) { spinX /= mag; spinY /= mag; }
+      spinX = Math.round(spinX * 100) / 100;
+      spinY = Math.round(spinY * 100) / 100;
+      if (poolSpinDot) {
+        poolSpinDot.style.left = `${50 + spinX * 38}%`;
+        poolSpinDot.style.top = `${50 - spinY * 38}%`;
+      }
+      updateSpinReadoutText();
+      if (!animBalls) drawTable(latestGameState);
     });
   }
 
@@ -973,6 +1079,7 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
       poolSpinDot.style.left = '50%';
       poolSpinDot.style.top = '50%';
     }
+    updateSpinReadoutText();
     if (!animBalls) drawTable(latestGameState);
   });
 
@@ -987,14 +1094,19 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
     submitShot(shotPower);
   });
 
-  poolReturnLobbyBtn?.addEventListener('click', () => onReturnLobby?.(poolReturnLobbyBtn));
-  poolResultLobbyBtn?.addEventListener('click', () => onReturnLobby?.(poolResultLobbyBtn));
-  poolLeaveGameBtn?.addEventListener('click', () => onLeaveRoom?.());
-  poolLeaveBtn?.addEventListener('click', () => onLeaveRoom?.());
-  poolLeaveBtnDisc?.addEventListener('click', () => onLeaveRoom?.());
+  poolReturnLobbyBtn?.addEventListener('click', () => { stopConfetti(); onReturnLobby?.(poolReturnLobbyBtn); });
+  poolResultLobbyBtn?.addEventListener('click', () => { stopConfetti(); onReturnLobby?.(poolResultLobbyBtn); });
+  poolLeaveGameBtn?.addEventListener('click', () => { stopConfetti(); onLeaveRoom?.(); });
+  poolLeaveBtn?.addEventListener('click', () => { stopConfetti(); onLeaveRoom?.(); });
+  poolLeaveBtnDisc?.addEventListener('click', () => { stopConfetti(); onLeaveRoom?.(); });
 
   poolPlayAgainBtn?.addEventListener('click', async () => {
-    await emitWithAck('request-restart');
+    State.iAskedRestart = true;
+    const res = await emitWithAck('request-restart');
+    if (res && !res.ok) {
+      State.iAskedRestart = false;
+      setPoolFeedback(formatErrorMessage(res, 'Could not request rematch.'), true);
+    }
   });
   poolDeclineRestartBtn?.addEventListener('click', async () => {
     await emitWithAck('reject-restart', {});

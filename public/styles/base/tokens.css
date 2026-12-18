@@ -24,13 +24,14 @@
   /* Typography Hierarchy */
   --text-primary:   #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted:     #64748b;
+  --text-muted:     #8594aa;
 
   /* Controlled Gaming Accents */
   --accent:        #e06338;
   --accent-hv:     #c95229;
   --accent-soft:   rgba(224, 99, 56, 0.14);
   --accent-border: rgba(224, 99, 56, 0.42);
+  --focus-ring:    0 0 0 3px rgba(224, 99, 56, 0.28);
 
   --success:       #22c55e;
   --success-soft:  rgba(34, 197, 94, 0.14);
@@ -39,7 +40,7 @@
   --error:         #ef4444;
   --error-soft:    rgba(239, 68, 68, 0.14);
   --disabled-bg:   #1e2432;
-  --disabled-text: #475569;
+  --disabled-text: #738299;
 
   /* Game Accents */
   --x-color:  #38bdf8;
@@ -58,6 +59,34 @@
   --btn-grad-hv: #c95229;
   --btn-sec:     #1c2230;
   --accent-grad: #e06338;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Typography Scale */
+  --text-xs:   0.75rem;
+  --text-sm:   0.85rem;
+  --text-base: 0.95rem;
+  --text-lg:   1.125rem;
+  --text-xl:   1.35rem;
+  --text-2xl:  1.75rem;
+  --text-3xl:  2.25rem;
+
+  /* Z-Index Layers */
+  --z-base:     1;
+  --z-hud:      50;
+  --z-sticky:   200;
+  --z-modal:    500;
+  --z-toast:    700;
+  --z-confetti: 900;
 
   /* Radii */
   --radius-xs: 6px;

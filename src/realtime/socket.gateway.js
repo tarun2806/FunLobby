@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
 const { isPlainObject } = require('../core/validation/payloads');
+const { createCorsOriginChecker } = require('../config/cors');
 const { SERVER_EVENTS } = require('./socket.events');
 const { registerRoomHandlers } = require('./handlers/room.handler');
 const { registerPlayerHandlers } = require('./handlers/player.handler');
@@ -21,7 +22,7 @@ function createSocketGateway({
   pingIntervalOverride,
   pingTimeoutOverride,
 }) {
-  const corsOrigin = config.allowedOrigins.length ? config.allowedOrigins : false;
+  const corsOrigin = createCorsOriginChecker(config);
   const voiceRegistry = createVoiceRegistry();
 
   const io = new Server(server, {
@@ -402,6 +403,7 @@ function createSocketGateway({
       botManager,
       botRegistry,
       rateLimits,
+      voiceRegistry,
       checkRateLimit,
       checkIpRateLimit,
       emitError,

@@ -11,6 +11,7 @@ const ludoCtx = ludoCanvas ? ludoCanvas.getContext('2d') : null;
 const ludoTurnBanner = $('ludo-turn-banner');
 const ludoDice = $('ludo-dice');
 const ludoRollBtn = $('ludo-roll-btn');
+const ludoTokenPicker = $('ludo-token-picker');
 const ludoScoreList = $('ludo-score-list');
 const ludoEventText = $('ludo-event-text');
 const ludoFeedback = $('ludo-feedback');
@@ -97,11 +98,46 @@ export function showLudoView(visible) {
   if (visible) {
     ensurePulseLoop();
   } else {
+    lastWinVersion = -1;
+    stopConfetti();
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
     }
   }
+}
+
+function formatLudoError(res, fallback = 'Action failed.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
+}
+
+function getRenderedTokenMap(gs, c) {
+  const cellGroups = {};
+  (gs?.players || []).forEach((p) => {
+    (p.tokens || []).forEach((_, tIdx) => {
+      const [gx, gy] = getTokenCoords(p, tIdx);
+      const key = `${gx},${gy}`;
+      if (!cellGroups[key]) cellGroups[key] = [];
+      cellGroups[key].push({ player: p, tokenIdx: tIdx, gx, gy });
+    });
+  });
+  const positions = [];
+  Object.values(cellGroups).forEach((group) => {
+    group.forEach((item, i) => {
+      const offset = group.length > 1 ? (i - (group.length - 1) / 2) * (c * 0.18) : 0;
+      positions.push({
+        ...item,
+        px: (item.gx + 0.5) * c + offset,
+        py: (item.gy + 0.5) * c + offset,
+        groupSize: group.length,
+      });
+    });
+  });
+  return positions;
 }
 
 export function setLudoFeedback(message, isError = false) {
@@ -212,63 +248,56 @@ function drawLudoCanvas(gs) {
 
   // 5. Tokens
   const me = gs.players.find(p => p.isYou);
-  const cellGroups = {};
-  gs.players.forEach((p) => {
-    p.tokens.forEach((_, tIdx) => {
-      const [gx, gy] = getTokenCoords(p, tIdx);
-      const key = `${gx},${gy}`;
-      if (!cellGroups[key]) cellGroups[key] = [];
-      cellGroups[key].push({ player: p, tokenIdx: tIdx, gx, gy });
-    });
-  });
+  const renderedTokens = getRenderedTokenMap(gs, c);
 
-  Object.values(cellGroups).forEach((group) => {
-    group.forEach((item, i) => {
-      const { player, tokenIdx, gx, gy } = item;
-      const isSelectable = gs.phase === 'SELECTING'
-        && me
-        && player.playerId === me.playerId
-        && (gs.validTokens || []).includes(tokenIdx);
+  renderedTokens.forEach((item) => {
+    const { player, tokenIdx, px, py, groupSize } = item;
+    const isSelectable = gs.phase === 'SELECTING'
+      && me
+      && player.playerId === me.playerId
+      && (gs.validTokens || []).includes(tokenIdx);
 
-      const offset = group.length > 1 ? (i - (group.length - 1) / 2) * (c * 0.18) : 0;
-      const px = (gx + 0.5) * c + offset;
-      const py = (gy + 0.5) * c + offset;
-      const radius = (group.length > 1 ? c * 0.28 : c * 0.34)
-        + (isSelectable ? Math.sin(pulsePhase) * 2.5 : 0);
+    const radius = (groupSize > 1 ? c * 0.28 : c * 0.34)
+      + (isSelectable ? Math.sin(pulsePhase) * 2.5 : 0);
 
-      if (isSelectable) {
-        ctx.beginPath();
-        ctx.arc(px, py, radius + 5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
-        ctx.fill();
-      }
-
-      // Wooden/3D Pawn Token Shadow + Base + Cap
-      ctx.save();
+    if (isSelectable) {
       ctx.beginPath();
-      ctx.arc(px + 1.5, py + 3, radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.arc(px, py, radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
       ctx.fill();
+    }
 
-      const grad = ctx.createRadialGradient(px - radius * 0.3, py - radius * 0.3, radius * 0.1, px, py, radius);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.28, player.hex);
-      grad.addColorStop(1, player.hex);
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
+    // Wooden/3D Pawn Token Shadow + Base + Cap
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px + 1.5, py + 3, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(px, py - 1, radius * 0.56, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-    });
+    const grad = ctx.createRadialGradient(px - radius * 0.3, py - radius * 0.3, radius * 0.1, px, py, radius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.28, player.hex);
+    grad.addColorStop(1, player.hex);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(px, py - 1, radius * 0.56, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = player.colorId === 2 ? '#18181b' : '#ffffff';
+    ctx.font = `bold ${Math.round(radius * 0.72)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(tokenIdx + 1), px, py);
+    ctx.restore();
   });
 }
 
@@ -285,6 +314,7 @@ export function renderLudo() {
 
   if (ludoTurnBanner && curPlayer) {
     ludoTurnBanner.style.background = curPlayer.hex;
+    ludoTurnBanner.style.color = (curPlayer.colorId === 2 || curPlayer.colorId === 1) ? '#18181b' : '#ffffff';
     ludoTurnBanner.textContent = isMyTurn ? 'Your Turn!' : `${curPlayer.name}'s Turn`;
   }
   if (ludoDice) {
@@ -293,14 +323,33 @@ export function renderLudo() {
   if (ludoRollBtn) {
     ludoRollBtn.disabled = !(isMyTurn && gs.phase === 'ROLLING');
   }
+  if (ludoTokenPicker) {
+    ludoTokenPicker.innerHTML = '';
+    const showPicker = isMyTurn && gs.phase === 'SELECTING' && (gs.validTokens || []).length > 0;
+    ludoTokenPicker.classList.toggle('hidden', !showPicker);
+    if (showPicker) {
+      (gs.validTokens || []).forEach((idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ludo-token-btn';
+        btn.textContent = `Token ${idx + 1}`;
+        btn.addEventListener('click', async () => {
+          setLudoFeedback('');
+          const res = await emitWithAck('make-move', { type: 'move', tokenIndex: idx });
+          if (!res?.ok) setLudoFeedback(formatLudoError(res, 'Invalid move.'), true);
+        });
+        ludoTokenPicker.appendChild(btn);
+      });
+    }
+  }
   if (ludoEventText) {
-    ludoEventText.textContent = gs.lastEvent || '';
+    ludoEventText.textContent = gs.lastEvent || (isMyTurn && gs.phase === 'SELECTING' ? 'Select a highlighted token to move.' : '');
   }
   if (ludoScoreList) {
     ludoScoreList.innerHTML = '';
-    gs.players.forEach((pl) => {
+    gs.players.forEach((pl, idx) => {
       const row = document.createElement('div');
-      row.className = 'ludo-score-item';
+      row.className = `ludo-score-item${idx === gs.turnIndex && gs.status === 'playing' ? ' active-turn' : ''}`;
       const left = document.createElement('span');
       left.style.color = pl.hex;
       left.style.fontWeight = '700';
@@ -361,7 +410,7 @@ export function initLudoUI({ onLeave, onReturnToLobby }) {
   ludoRollBtn?.addEventListener('click', async () => {
     setLudoFeedback('');
     const res = await emitWithAck('make-move', { type: 'roll' });
-    if (!res?.ok) setLudoFeedback(res?.error?.message || 'Could not roll dice.', true);
+    if (!res?.ok) setLudoFeedback(formatLudoError(res, 'Could not roll dice.'), true);
   });
 
   ludoCanvas?.addEventListener('click', async (e) => {
@@ -377,15 +426,21 @@ export function initLudoUI({ onLeave, onReturnToLobby }) {
     const clickY = (e.clientY - rect.top) * scaleY;
     const c = ludoCanvas.width / 15;
 
-    for (const idx of (gs.validTokens || [])) {
-      const [gx, gy] = getTokenCoords(me, idx);
-      const px = (gx + 0.5) * c;
-      const py = (gy + 0.5) * c;
-      if (Math.hypot(clickX - px, clickY - py) <= c * 0.7) {
-        const res = await emitWithAck('make-move', { type: 'move', tokenIndex: idx });
-        if (!res?.ok) setLudoFeedback(res?.error?.message || 'Invalid move.', true);
-        return;
+    const rendered = getRenderedTokenMap(gs, c).filter(
+      (item) => item.player.playerId === me.playerId && (gs.validTokens || []).includes(item.tokenIdx)
+    );
+    let best = null;
+    let bestDist = Infinity;
+    for (const item of rendered) {
+      const dist = Math.hypot(clickX - item.px, clickY - item.py);
+      if (dist <= c * 0.7 && dist < bestDist) {
+        best = item;
+        bestDist = dist;
       }
+    }
+    if (best) {
+      const res = await emitWithAck('make-move', { type: 'move', tokenIndex: best.tokenIdx });
+      if (!res?.ok) setLudoFeedback(formatLudoError(res, 'Invalid move.'), true);
     }
   });
 

@@ -54,6 +54,12 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
   let initialized = false;
   let initializing = false;
   const pocketedSet = new Set();
+  const disposables = { textures: [], geometries: [], materials: [] };
+  let windowUpHandler = null;
+
+  function trackGeo(g) { disposables.geometries.push(g); return g; }
+  function trackMat(m) { disposables.materials.push(m); return m; }
+  function trackTex(t) { disposables.textures.push(t); return t; }
 
   function makeBallTexture(THREE, id) {
     const canvas = document.createElement('canvas');
@@ -93,7 +99,7 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
       ctx.fillText(String(id), 128, 66);
     }
 
-    const tex = new THREE.CanvasTexture(canvas);
+    const tex = trackTex(new THREE.CanvasTexture(canvas));
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -116,7 +122,7 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     stage = await createThreeStage({
       container,
       fov: 40,
-      cameraPos: [0, 8.2, 0.25],
+      cameraPos: [0, 6.9, 0.15],
       lookAt: [0, 0, 0],
       background: 0x0c1c14,
       onPointerMove: (e) => {
@@ -134,12 +140,14 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     });
 
     if (!stage) return;
-    const { THREE, scene, canvas } = stage;
+    const { THREE, scene } = stage;
 
-    canvas.addEventListener('pointerup', (e) => {
+    windowUpHandler = (e) => {
       const pt = pointerToTableCoords(e.clientX, e.clientY);
       onTableUp?.(pt, e);
-    });
+    };
+    window.addEventListener('pointerup', windowUpHandler);
+    window.addEventListener('pointercancel', windowUpHandler);
 
     const tableW = TABLE_WIDTH / SCALE;
     const tableD = TABLE_HEIGHT / SCALE;
@@ -149,35 +157,35 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     const r = BALL_RADIUS / SCALE;
 
     // Felt surface
-    const feltTex = createFeltTexture(THREE, { base: '#0d5c36', speck: '#073b22' });
+    const feltTex = trackTex(createFeltTexture(THREE, { base: '#0d5c36', speck: '#073b22' }));
     feltTex.repeat.set(4, 2);
     feltPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(innerW, innerD),
-      new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.85 })
+      trackGeo(new THREE.PlaneGeometry(innerW, innerD)),
+      trackMat(new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.85 }))
     );
     feltPlane.rotation.x = -Math.PI / 2;
     feltPlane.receiveShadow = true;
     scene.add(feltPlane);
 
     // Mahogany rails (4 sides)
-    const woodTex = createWoodTexture(THREE, { base: '#4a230e', grain: '#281105' });
-    const railMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.42, metalness: 0.12 });
+    const woodTex = trackTex(createWoodTexture(THREE, { base: '#4a230e', grain: '#281105' }));
+    const railMat = trackMat(new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.42, metalness: 0.12 }));
     const railH = 0.28;
 
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(tableW, railH, railW), railMat);
+    const topRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(tableW, railH, railW)), railMat);
     topRail.position.set(0, railH / 2 - 0.05, -(innerD + railW) / 2);
-    const botRail = new THREE.Mesh(new THREE.BoxGeometry(tableW, railH, railW), railMat);
+    const botRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(tableW, railH, railW)), railMat);
     botRail.position.set(0, railH / 2 - 0.05, (innerD + railW) / 2);
-    const leftRail = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, innerD), railMat);
+    const leftRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(railW, railH, innerD)), railMat);
     leftRail.position.set(-(innerW + railW) / 2, railH / 2 - 0.05, 0);
-    const rightRail = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, innerD), railMat);
+    const rightRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(railW, railH, innerD)), railMat);
     rightRail.position.set((innerW + railW) / 2, railH / 2 - 0.05, 0);
     topRail.castShadow = botRail.castShadow = leftRail.castShadow = rightRail.castShadow = true;
     scene.add(topRail, botRail, leftRail, rightRail);
 
     // Brass diamond sights
-    const sightMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 });
-    const sightGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.02, 12);
+    const sightMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 }));
+    const sightGeo = trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 0.02, 12));
     for (const frac of [0.125, 0.25, 0.375, 0.625, 0.75, 0.875]) {
       const sx = -innerW / 2 + innerW * frac;
       for (const sz of [-(innerD + railW) / 2, (innerD + railW) / 2]) {
@@ -188,8 +196,8 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     }
 
     // 6 Pockets
-    const pocketMat = new THREE.MeshBasicMaterial({ color: 0x05080c });
-    const pocketGeo = new THREE.CircleGeometry(0.23, 24);
+    const pocketMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x05080c }));
+    const pocketGeo = trackGeo(new THREE.CircleGeometry(0.23, 24));
     for (const pk of POCKETS) {
       const m = new THREE.Mesh(pocketGeo, pocketMat);
       m.rotation.x = -Math.PI / 2;
@@ -198,13 +206,13 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     }
 
     // 16 Ball Meshes
-    const ballGeo = new THREE.SphereGeometry(r, 24, 18);
+    const ballGeo = trackGeo(new THREE.SphereGeometry(r, 24, 18));
     for (let id = 0; id <= 15; id++) {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = trackMat(new THREE.MeshStandardMaterial({
         map: makeBallTexture(THREE, id),
         roughness: 0.16,
         metalness: 0.08,
-      });
+      }));
       const mesh = new THREE.Mesh(ballGeo, mat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -216,14 +224,14 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     // 3D Cue Stick
     cueStickGroup = new THREE.Group();
     const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.032, 2.8, 12),
-      new THREE.MeshStandardMaterial({ color: 0xeab676, roughness: 0.35 })
+      trackGeo(new THREE.CylinderGeometry(0.018, 0.032, 2.8, 12)),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xeab676, roughness: 0.35 }))
     );
     shaft.rotation.z = Math.PI / 2;
     shaft.position.x = -1.6;
     const butt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.042, 1.1, 12),
-      new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.45 })
+      trackGeo(new THREE.CylinderGeometry(0.032, 0.042, 1.1, 12)),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.45 }))
     );
     butt.rotation.z = Math.PI / 2;
     butt.position.x = -3.55;
@@ -232,41 +240,41 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     scene.add(cueStickGroup);
 
     // Aim guide line + Ghost ball ring
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+    const lineGeo = trackGeo(new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0.04, 0),
       new THREE.Vector3(2, 0.04, 0),
-    ]);
+    ]));
     aimLine = new THREE.Line(
       lineGeo,
-      new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.7 })
+      trackMat(new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.7 }))
     );
     scene.add(aimLine);
 
     ghostRing = new THREE.Mesh(
-      new THREE.RingGeometry(r * 0.85, r * 1.05, 24),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+      trackGeo(new THREE.RingGeometry(r * 0.85, r * 1.05, 24)),
+      trackMat(new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide }))
     );
     ghostRing.rotation.x = -Math.PI / 2;
     ghostRing.position.y = 0.03;
     scene.add(ghostRing);
 
-    const deflectGeo = new THREE.BufferGeometry().setFromPoints([
+    const deflectGeo = trackGeo(new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0.04, 0),
       new THREE.Vector3(1, 0.04, 0),
-    ]);
+    ]));
     deflectLine = new THREE.Line(
       deflectGeo,
-      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 })
+      trackMat(new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 }))
     );
     deflectLine.visible = false;
     scene.add(deflectLine);
 
     stage.attachCameraPresets([
-      { label: 'Top View', pos: [0, 8.2, 0.25] },
-      { label: 'Cinematic', pos: [0, 5.4, 5.6] },
-      { label: 'Player POV', pos: [-5.2, 3.4, 4.2] },
+      { label: 'Top View', pos: [0, 6.9, 0.15] },
+      { label: 'Cinematic', pos: [0, 4.4, 4.8] },
+      { label: 'Player POV', pos: [-4.4, 2.8, 3.6] },
     ], 0);
-    stage.introFlyIn([0, 9.8, 2.4], 520);
+    stage.introFlyIn([0, 8.2, 2.0], 520);
 
     initialized = true;
     initializing = false;
@@ -375,12 +383,26 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     start: () => stage?.start(),
     stop: () => stage?.stop(),
     dispose: () => {
+      if (windowUpHandler) {
+        window.removeEventListener('pointerup', windowUpHandler);
+        window.removeEventListener('pointercancel', windowUpHandler);
+        windowUpHandler = null;
+      }
+      for (const tex of disposables.textures) tex?.dispose?.();
+      for (const geo of disposables.geometries) geo?.dispose?.();
+      for (const mat of disposables.materials) mat?.dispose?.();
+      disposables.textures.length = 0;
+      disposables.geometries.length = 0;
+      disposables.materials.length = 0;
+
       stage?.dispose();
       stage = null;
       feltPlane = null;
       ballMeshes.clear();
+      pocketedSet.clear();
       cueStickGroup = null;
       aimLine = null;
+      deflectLine = null;
       ghostRing = null;
       initialized = false;
       initializing = false;

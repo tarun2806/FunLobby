@@ -287,7 +287,10 @@
   .bs-arena {
     grid-template-columns: 1fr;
   }
+  .bs-radar-card.bs-placement-focus {
+    order: -1;
+  }
   :root {
-    --bs-cell: clamp(24px, 7.2vw, 32px);
+    --bs-cell: clamp(27px, 7.6vw, 35px);
   }
 }

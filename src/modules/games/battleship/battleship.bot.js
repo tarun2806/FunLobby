@@ -29,9 +29,17 @@ function getUntargetedCells(myShots) {
   return cells;
 }
 
-function getTargetNeighbors(myShots) {
+function getTargetNeighbors(myShots, oppShips = []) {
   const shotMap = new Map((myShots || []).map((s) => [`${s.x},${s.y}`, s]));
-  const unsunkHits = (myShots || []).filter((s) => s.result === 'HIT');
+  const sunkCoords = new Set();
+  for (const ship of oppShips || []) {
+    if (ship?.isSunk) {
+      for (const c of ship.coordinates || []) {
+        sunkCoords.add(`${c.x},${c.y}`);
+      }
+    }
+  }
+  const unsunkHits = (myShots || []).filter((s) => s.result === 'HIT' && !sunkCoords.has(`${s.x},${s.y}`));
   const candidates = [];
 
   for (const hit of unsunkHits) {
@@ -65,6 +73,7 @@ function chooseAction({ publicState, difficulty, bot }) {
   if (publicState.phase !== PHASES.COMBAT) return null;
 
   const me = (publicState.players || []).find((p) => p.playerId === bot.playerId || p.isYou);
+  const opp = (publicState.players || []).find((p) => p.playerId !== (me?.playerId || bot.playerId));
   const myShots = me?.shotsFired || [];
   const untargeted = getUntargetedCells(myShots);
   if (untargeted.length === 0) return null;
@@ -74,7 +83,7 @@ function chooseAction({ publicState, difficulty, bot }) {
     return { type: 'fire', x: pick.x, y: pick.y };
   }
 
-  const targets = getTargetNeighbors(myShots);
+  const targets = getTargetNeighbors(myShots, opp?.ships || []);
   if (targets.length > 0) {
     return { type: 'fire', x: targets[0].x, y: targets[0].y };
   }

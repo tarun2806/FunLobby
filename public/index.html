@@ -664,7 +664,7 @@
       <div class="card glass-card lobby-card">
         <div class="lobby-grid">
           <div class="lobby-left">
-            <div class="lobby-emblem" aria-hidden="true">
+            <div class="lobby-emblem" id="lobby-emblem" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <circle cx="12" cy="12" r="9" stroke-opacity="0.25"/>
                 <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/>
@@ -675,6 +675,7 @@
               <span id="lobby-game-badge" class="badge-pill">Tic Tac Toe</span>
               <span id="lobby-capacity-badge" class="badge-pill">1 / 2 Players</span>
             </div>
+            <div id="lobby-game-meta" class="lobby-game-meta"></div>
             <h2 class="lobby-title" id="lobby-title">Waiting for Players…</h2>
             <p class="lobby-sub" id="lobby-status">Share this room code with friends</p>
 
@@ -727,6 +728,7 @@
             <h3 class="lobby-roster-heading">Player Seats</h3>
             <div id="lobby-players" class="lobby-players" aria-label="Players in room"></div>
 
+            <div id="lobby-start-hint" class="lobby-start-hint hidden" role="status" aria-live="polite"></div>
             <div id="lobby-error" class="error-msg" role="alert" aria-live="polite"></div>
 
             <div class="lobby-actions">
@@ -854,6 +856,7 @@
               <div class="uno-status-row">
                 <span id="uno-color-pill" class="uno-color-pill red">RED</span>
                 <span id="uno-direction" class="badge-pill">↻ Clockwise</span>
+                <span id="uno-players-pill" class="badge-pill">2 Players</span>
                 <span id="uno-target-pill" class="badge-pill">Target: 500</span>
               </div>
 
@@ -888,9 +891,11 @@
 
           <section class="glass-card uno-hand-panel" aria-label="Your Hand">
             <div class="uno-hand-header">
-              <div>
+              <div class="uno-my-meta">
                 <strong id="uno-my-name">You</strong>
-                <span id="uno-my-score" class="badge-pill" style="margin-left:8px">0 pts</span>
+                <span id="uno-my-cards" class="badge-pill">0 cards</span>
+                <span id="uno-my-score" class="badge-pill">0 pts</span>
+                <span id="uno-hand-hint" class="uno-hand-hint"></span>
               </div>
               <div class="uno-controls">
                 <button type="button" id="uno-pass-btn" class="btn btn-secondary hidden">Pass Turn</button>
@@ -1228,6 +1233,7 @@
             <div id="ludo-dice" class="ludo-dice">🎲</div>
             <button type="button" id="ludo-roll-btn" class="btn btn-primary" style="width: 100%;">ROLL DICE</button>
           </div>
+          <div id="ludo-token-picker" class="ludo-token-picker hidden" role="group" aria-label="Select movable token"></div>
           <div id="ludo-event-text" class="ludo-event-pill" role="status" aria-live="polite">Roll a 6 to deploy a token.</div>
           <div id="ludo-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
           <div id="ludo-score-list" class="ludo-score-list"></div>
@@ -1258,6 +1264,7 @@
         <div class="dg-center">
           <div class="dg-topbar">
             <span class="badge-pill" id="dg-round-pill">Round 1/3</span>
+            <span class="badge-pill" id="dg-drawer-pill">✏️ Drawing</span>
             <div id="dg-word-display" class="dg-word-display">_ _ _ _ _</div>
             <span class="dg-timer-pill" id="dg-timer-pill">80s</span>
           </div>
@@ -1295,12 +1302,13 @@
           <div id="dg-toolbar" class="dg-toolbar hidden">
             <div id="dg-colors" class="dg-colors"></div>
             <div class="dg-tools-actions">
-              <select id="dg-size-select" aria-label="Brush size">
+              <select id="dg-size-select" class="dg-size-select" aria-label="Brush size">
                 <option value="4">Thin</option>
                 <option value="8" selected>Medium</option>
                 <option value="14">Thick</option>
                 <option value="22">Bold</option>
               </select>
+              <button type="button" id="dg-eraser-btn" class="btn btn-ghost-sm" aria-pressed="false">Eraser</button>
               <button type="button" id="dg-undo-btn" class="btn btn-ghost-sm">Undo</button>
               <button type="button" id="dg-clear-btn" class="btn btn-ghost-sm">Clear</button>
             </div>
@@ -1332,19 +1340,37 @@
         <div id="ww-seer-banner" class="dg-close-toast hidden" role="status"></div>
 
         <div class="ww-main-grid">
-          <div id="ww-players-grid" class="ww-players-grid"></div>
+          <div class="ww-players-stage">
+            <div id="ww-players-grid" class="ww-players-grid" aria-label="Village Players"></div>
+            <footer class="ww-action-drawer" aria-label="Phase Actions">
+              <div id="ww-action-prompt" class="ww-action-prompt">Select a target and confirm your action.</div>
+              <div id="ww-action-buttons" class="ww-action-buttons"></div>
+            </footer>
+          </div>
 
-          <aside class="ww-sidebar">
+          <aside class="ww-sidebar" aria-label="Secret Role and Village Logs">
             <div id="ww-role-card" class="ww-secret-card" role="button" tabindex="0" aria-pressed="false" title="Hold or press Space/Enter to reveal your role">
-              <div style="font-size: 0.72rem; color: #9ca3af; font-weight: 700;">HOLD TO REVEAL SECRET ROLE</div>
-              <div id="ww-role-text" style="font-weight: 800; margin-top: 4px;">••••••••</div>
+              <div class="ww-secret-label">HOLD OR PRESS SPACE TO REVEAL SECRET ROLE</div>
+              <div id="ww-role-text" class="ww-secret-value">••••••••</div>
             </div>
-            <div id="ww-event-log" class="ww-log-box"></div>
-            <div id="ww-chat-log" class="ww-chat-box"></div>
-            <form id="ww-chat-form" class="dg-guess-form">
-              <input type="text" id="ww-chat-input" placeholder="Discuss or scheme…" autocomplete="off" maxlength="140" />
-              <button type="submit" class="btn btn-primary">Send</button>
-            </form>
+
+            <div class="ww-sidebar-tabs" role="tablist" aria-label="Logs and Discussion">
+              <button type="button" id="ww-tab-chat" class="ww-tab-btn active" role="tab" aria-selected="true" aria-controls="ww-chat-panel">Village Chat</button>
+              <button type="button" id="ww-tab-events" class="ww-tab-btn" role="tab" aria-selected="false" aria-controls="ww-events-panel">Event Log</button>
+            </div>
+
+            <div id="ww-chat-panel" class="ww-tab-panel" role="tabpanel" aria-labelledby="ww-tab-chat">
+              <div id="ww-chat-log" class="ww-chat-box" role="log" aria-live="polite"></div>
+              <form id="ww-chat-form" class="dg-guess-form">
+                <input type="text" id="ww-chat-input" placeholder="Discuss or scheme…" autocomplete="off" maxlength="140" />
+                <button type="submit" id="ww-chat-submit" class="btn btn-primary">Send</button>
+              </form>
+            </div>
+
+            <div id="ww-events-panel" class="ww-tab-panel hidden" role="tabpanel" aria-labelledby="ww-tab-events">
+              <div id="ww-event-log" class="ww-log-box" role="log" aria-live="polite"></div>
+            </div>
+
             <div id="ww-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
             <footer class="game-footer">
               <span class="room-info">Room: <strong id="ww-room-badge">------</strong></span>
@@ -1355,11 +1381,6 @@
             </footer>
           </aside>
         </div>
-
-        <footer class="ww-action-drawer">
-          <div id="ww-action-prompt">Select a target and confirm your action.</div>
-          <div id="ww-action-buttons" style="display: flex; gap: 8px;"></div>
-        </footer>
 
         <div id="ww-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ww-result-title">
           <div class="result-card glass-card">
@@ -1589,29 +1610,34 @@
             </div>
           </div>
 
-          <aside class="pool-controls-panel">
-            <div class="pool-control-block">
+          <aside class="pool-controls-panel" aria-label="Cue Controls">
+            <div class="pool-control-block pool-control-spin">
               <div class="pool-control-title">
                 <span>Cue Spin (English)</span>
                 <button type="button" id="pool-spin-reset-btn" class="pool-spin-reset">Center</button>
               </div>
-              <div id="pool-spin-pad" class="pool-spin-pad" title="Click or drag to set spin">
-                <div class="pool-spin-crosshair-h"></div>
-                <div class="pool-spin-crosshair-v"></div>
-                <div id="pool-spin-dot" class="pool-spin-dot"></div>
+              <div class="pool-spin-row">
+                <div id="pool-spin-pad" class="pool-spin-pad" role="slider" tabindex="0" aria-label="Cue ball spin target" title="Click or drag to set spin">
+                  <div class="pool-spin-crosshair-h"></div>
+                  <div class="pool-spin-crosshair-v"></div>
+                  <div id="pool-spin-dot" class="pool-spin-dot"></div>
+                </div>
+                <span id="pool-spin-readout" class="pool-spin-readout">Center</span>
               </div>
             </div>
 
-            <div class="pool-control-block" style="width: 100%;">
+            <div class="pool-control-block pool-control-power">
               <div class="pool-control-title">
                 <span>Shot Power</span>
                 <span id="pool-power-readout" class="pool-power-readout">54%</span>
               </div>
-              <input id="pool-power-slider" class="pool-power-slider" type="range" min="1.5" max="26" step="0.5" value="14" />
-              <button type="button" id="pool-shoot-btn" class="pool-shoot-btn">Strike Cue</button>
+              <input id="pool-power-slider" class="pool-power-slider" type="range" min="1.5" max="26" step="0.5" value="14" aria-label="Shot power" />
+              <p id="pool-hint-box" class="pool-hint-box">Aim around the cue ball, drag back to pull cue stick &amp; release — or set Power and click Strike Cue.</p>
             </div>
 
-            <p class="pool-hint-box">Aim around the cue ball, drag back to pull cue stick &amp; release — or set Power and click Strike Cue.</p>
+            <div class="pool-control-block pool-control-action">
+              <button type="button" id="pool-shoot-btn" class="pool-shoot-btn">Strike Cue</button>
+            </div>
           </aside>
         </div>
 

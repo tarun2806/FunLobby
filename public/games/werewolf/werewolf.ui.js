@@ -16,6 +16,11 @@ const wwEventLog = $('ww-event-log');
 const wwChatLog = $('ww-chat-log');
 const wwChatForm = $('ww-chat-form');
 const wwChatInput = $('ww-chat-input');
+const wwChatSubmit = $('ww-chat-submit');
+const wwTabChat = $('ww-tab-chat');
+const wwTabEvents = $('ww-tab-events');
+const wwChatPanel = $('ww-chat-panel');
+const wwEventsPanel = $('ww-events-panel');
 const wwActionPrompt = $('ww-action-prompt');
 const wwActionButtons = $('ww-action-buttons');
 const wwFeedback = $('ww-feedback');
@@ -41,6 +46,20 @@ let selectedTargetId = null;
 let wwTimerInterval = null;
 let lastPhase = null;
 let lastWinVersion = -1;
+
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return String(name || 'P').slice(0, 2).toUpperCase();
+}
+
+function formatWwError(res, fallback = 'Action failed.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
+}
 
 export function showWwView(visible) {
   if (!wwView) return;
@@ -119,21 +138,44 @@ export function renderWw() {
   if (wwPlayersGrid) {
     wwPlayersGrid.innerHTML = '';
     gs.players.forEach((p) => {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = `ww-player-card${!p.isAlive ? ' dead' : ''}${selectedTargetId === p.playerId ? ' selected' : ''}`;
+      card.disabled = !p.isAlive || !gs.me?.isAlive;
+      card.setAttribute('aria-pressed', selectedTargetId === p.playerId ? 'true' : 'false');
       if (p.voteCount > 0) {
-        const pill = document.createElement('div');
+        const pill = document.createElement('span');
         pill.className = 'ww-vote-pill';
-        pill.textContent = String(p.voteCount);
+        pill.textContent = `${p.voteCount} ${p.voteCount === 1 ? 'vote' : 'votes'}`;
         card.appendChild(pill);
       }
+      const avatarEl = document.createElement('span');
+      avatarEl.className = 'ww-player-avatar';
+      avatarEl.setAttribute('aria-hidden', 'true');
+      avatarEl.textContent = getInitials(p.name);
+
       const nameEl = document.createElement('div');
       nameEl.className = 'ww-player-name';
       nameEl.textContent = p.isYou ? `${p.name} (You)` : p.name;
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'ww-player-meta-row';
+      const statusChip = document.createElement('span');
+      statusChip.className = 'ww-status-chip';
+      statusChip.textContent = p.isAlive ? 'Alive' : 'Eliminated';
+      metaRow.appendChild(statusChip);
+
+      if (p.isBot) {
+        const botChip = document.createElement('span');
+        botChip.className = 'ww-bot-chip';
+        botChip.textContent = 'BOT';
+        metaRow.appendChild(botChip);
+      }
+
       const roleEl = document.createElement('div');
       roleEl.className = `ww-role-tag${p.role !== 'UNKNOWN' ? ` ${p.faction}` : ''}`;
       roleEl.textContent = p.role !== 'UNKNOWN' ? p.role : 'HIDDEN';
-      card.append(nameEl, roleEl);
+      card.append(avatarEl, nameEl, metaRow, roleEl);
       card.addEventListener('click', () => {
         if (!p.isAlive || !gs.me?.isAlive) return;
         selectedTargetId = selectedTargetId === p.playerId ? null : p.playerId;
@@ -141,6 +183,22 @@ export function renderWw() {
       });
       wwPlayersGrid.appendChild(card);
     });
+  }
+
+  // Chat availability by alive state and phase
+  if (wwChatInput && wwChatSubmit) {
+    const canChat = Boolean(gs.me?.isAlive) && (gs.phase !== 'NIGHT' || gs.me?.role === 'WEREWOLF') && gs.phase !== 'GAME_OVER';
+    wwChatInput.disabled = !canChat;
+    wwChatSubmit.disabled = !canChat;
+    if (!gs.me?.isAlive) {
+      wwChatInput.placeholder = 'Eliminated — spectating…';
+    } else if (gs.phase === 'NIGHT' && gs.me?.role !== 'WEREWOLF') {
+      wwChatInput.placeholder = 'Village sleeps during Night…';
+    } else if (gs.phase === 'NIGHT' && gs.me?.role === 'WEREWOLF') {
+      wwChatInput.placeholder = 'Wolf Pack private chat…';
+    } else {
+      wwChatInput.placeholder = 'Discuss with the village…';
+    }
   }
 
   // Logs & chat
@@ -237,16 +295,25 @@ export function renderWw() {
         wwActionButtons.appendChild(voteNow);
       }
     } else if (gs.phase === 'VOTING') {
-      wwActionPrompt.textContent = 'Select a suspect to vote for execution.';
+      wwActionPrompt.textContent = 'Select a suspect to vote for execution, or Skip Vote.';
       const voteBtn = document.createElement('button');
       voteBtn.type = 'button';
       voteBtn.className = 'btn btn-primary';
       voteBtn.textContent = 'Cast Vote';
       voteBtn.disabled = !selectedTargetId;
       voteBtn.addEventListener('click', async () => {
-        await emitWithAck('make-move', { type: 'day-vote', targetId: selectedTargetId });
+        const res = await emitWithAck('make-move', { type: 'day-vote', targetId: selectedTargetId });
+        if (!res?.ok) setWwFeedback(formatWwError(res, 'Vote failed.'), true);
       });
-      wwActionButtons.appendChild(voteBtn);
+      const skipVoteBtn = document.createElement('button');
+      skipVoteBtn.type = 'button';
+      skipVoteBtn.className = 'btn btn-secondary';
+      skipVoteBtn.textContent = 'Skip Vote';
+      skipVoteBtn.addEventListener('click', async () => {
+        const res = await emitWithAck('make-move', { type: 'day-vote', targetId: 'SKIP' });
+        if (!res?.ok) setWwFeedback(formatWwError(res, 'Skip vote failed.'), true);
+      });
+      wwActionButtons.append(voteBtn, skipVoteBtn);
     }
   }
 
@@ -320,13 +387,25 @@ export function initWwUI({ onLeave, onReturnToLobby }) {
   });
   wwRoleCard?.addEventListener('blur', hideRole);
 
+  const switchSidebarTab = (tab) => {
+    const showChat = tab === 'chat';
+    wwTabChat?.classList.toggle('active', showChat);
+    wwTabChat?.setAttribute('aria-selected', showChat ? 'true' : 'false');
+    wwTabEvents?.classList.toggle('active', !showChat);
+    wwTabEvents?.setAttribute('aria-selected', !showChat ? 'true' : 'false');
+    wwChatPanel?.classList.toggle('hidden', !showChat);
+    wwEventsPanel?.classList.toggle('hidden', showChat);
+  };
+  wwTabChat?.addEventListener('click', () => switchSidebarTab('chat'));
+  wwTabEvents?.addEventListener('click', () => switchSidebarTab('events'));
+
   wwChatForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = wwChatInput?.value.trim();
     if (!text) return;
     wwChatInput.value = '';
     const res = await emitWithAck('make-move', { type: 'chat', text });
-    if (!res?.ok) setWwFeedback(res?.error?.message || 'Cannot chat right now.', true);
+    if (!res?.ok) setWwFeedback(formatWwError(res, 'Cannot chat right now.'), true);
     else setWwFeedback('');
   });
 

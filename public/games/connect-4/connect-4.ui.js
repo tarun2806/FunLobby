@@ -56,11 +56,22 @@ function getAvailableRow(board, col) {
   return -1;
 }
 
+function formatC4Error(res) {
+  if (!res) return 'Could not drop disc.';
+  if (res.code === 'GAME_NOT_FOUND') return 'Match is no longer active.';
+  if (res.code === 'NOT_YOUR_TURN') return 'Wait for your turn.';
+  if (res.code === 'COLUMN_FULL') return 'That column is full.';
+  if (res.code === 'STALE_STATE') return 'Board updated — try again.';
+  return res.message || 'Invalid move.';
+}
+
 export function showC4View(visible) {
   viewEl.classList.toggle('hidden', !visible);
   if (!visible) {
     clearTimers();
+    stopConfetti();
     hoveredCol = -1;
+    setC4Feedback('');
     hideC4Result();
   }
 }
@@ -74,19 +85,36 @@ function updateHoverPreview() {
   const isMyTurn = socket.connected && !State.pendingMove &&
     State.currentTurn === State.myMark && State.status === 'PLAYING';
   const markClass = (State.myMark || 'R').toLowerCase();
+  const availRow = isMyTurn && hoveredCol >= 0 ? getAvailableRow(State.board, hoveredCol) : -1;
 
   for (let c = 0; c < COLS; c += 1) {
     const disc = previewRowEl.querySelector(`[data-preview-col="${c}"]`);
-    if (!disc) continue;
-    const canDrop = isMyTurn && c === hoveredCol && getAvailableRow(State.board, c) !== -1;
-    disc.className = `c4-preview-disc ${markClass}${canDrop ? ' visible' : ''}`;
+    if (disc) {
+      const canDrop = isMyTurn && c === hoveredCol && availRow !== -1;
+      disc.className = `c4-preview-disc ${markClass}${canDrop ? ' visible' : ''}`;
+    }
   }
+
+  boardEl.querySelectorAll('.c4-cell').forEach((cell) => {
+    const r = Number(cell.dataset.row);
+    const c = Number(cell.dataset.col);
+    const inCol = isMyTurn && availRow !== -1 && c === hoveredCol;
+    cell.classList.toggle('col-hover', inCol);
+    cell.classList.remove('col-hover-target', 'r', 'y');
+    if (inCol && r === availRow) {
+      cell.classList.add('col-hover-target', markClass);
+    }
+  });
 }
 
 export function renderC4Board(lastMove = null) {
   previewRowEl.innerHTML = '';
   boardEl.innerHTML = '';
+  boardEl.classList.remove('has-winner');
   if (!Array.isArray(State.board) || State.board.length !== ROWS) return;
+
+  const isMyTurn = socket.connected && !State.pendingMove &&
+    State.currentTurn === State.myMark && State.status === 'PLAYING';
 
   for (let c = 0; c < COLS; c += 1) {
     const pCell = document.createElement('div');
@@ -95,6 +123,12 @@ export function renderC4Board(lastMove = null) {
     pDisc.className = 'c4-preview-disc';
     pDisc.dataset.previewCol = String(c);
     pCell.appendChild(pDisc);
+    if (isMyTurn && getAvailableRow(State.board, c) !== -1) {
+      pCell.style.cursor = 'pointer';
+      pCell.addEventListener('mouseenter', () => { hoveredCol = c; updateHoverPreview(); });
+      pCell.addEventListener('mouseleave', () => { hoveredCol = -1; updateHoverPreview(); });
+      pCell.addEventListener('click', () => handleDrop(c));
+    }
     previewRowEl.appendChild(pCell);
   }
 
@@ -102,9 +136,6 @@ export function renderC4Board(lastMove = null) {
   const focusedPos = activeEl && boardEl.contains(activeEl) && activeEl.classList.contains('c4-cell')
     ? { row: activeEl.dataset.row, col: activeEl.dataset.col }
     : null;
-
-  const isMyTurn = socket.connected && !State.pendingMove &&
-    State.currentTurn === State.myMark && State.status === 'PLAYING';
 
   for (let r = 0; r < ROWS; r += 1) {
     for (let c = 0; c < COLS; c += 1) {
@@ -127,7 +158,14 @@ export function renderC4Board(lastMove = null) {
           disc.style.setProperty('--drop-duration', `${(0.18 + r * 0.04).toFixed(2)}s`);
         }
         cell.appendChild(disc);
-        cell.disabled = true;
+        if (isMyTurn && colOpen) {
+          cell.setAttribute('aria-disabled', 'true');
+          cell.addEventListener('mouseenter', () => { hoveredCol = c; updateHoverPreview(); });
+          cell.addEventListener('mouseleave', () => { hoveredCol = -1; updateHoverPreview(); });
+          cell.addEventListener('click', () => handleDrop(c));
+        } else {
+          cell.disabled = true;
+        }
       } else if (isMyTurn && colOpen) {
         cell.addEventListener('mouseenter', () => { hoveredCol = c; updateHoverPreview(); });
         cell.addEventListener('mouseleave', () => { hoveredCol = -1; updateHoverPreview(); });
@@ -169,7 +207,9 @@ export function updateC4TurnUI() {
 }
 
 function highlightWinners(winCells) {
-  (winCells || []).forEach(([r, c]) => {
+  if (!Array.isArray(winCells) || !winCells.length) return;
+  boardEl.classList.add('has-winner');
+  winCells.forEach(([r, c]) => {
     const disc = boardEl.querySelector(`.c4-cell[data-row="${r}"][data-col="${c}"] .c4-disc`);
     disc?.classList.add('win');
   });
@@ -331,7 +371,7 @@ async function handleDrop(col) {
     State.pendingMove = false;
     renderC4Board();
     updateC4TurnUI();
-    if (res.message) setC4Feedback(res.message, true);
+    setC4Feedback(formatC4Error(res), true);
   }
 }
 

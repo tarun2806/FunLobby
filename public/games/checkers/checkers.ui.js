@@ -42,7 +42,18 @@ export function showCkView(visible) {
   ckView.classList.toggle('hidden', !visible);
   if (!visible) {
     selectedPos = null;
+    lastWinVersion = -1;
+    stopConfetti();
+    setCkFeedback('');
   }
+}
+
+function formatCkError(res, fallback = 'Illegal move.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
 }
 
 async function handleCkSquareClick(r, c) {
@@ -63,7 +74,7 @@ async function handleCkSquareClick(r, c) {
         from: { r: chosen.fromR, c: chosen.fromC },
         to: { r: chosen.toR, c: chosen.toC },
       });
-      if (!res?.ok) setCkFeedback(res?.error?.message || 'Illegal move.', true);
+      if (!res?.ok) setCkFeedback(formatCkError(res, 'Illegal move.'), true);
       else setCkFeedback('');
       return;
     }
@@ -119,6 +130,16 @@ export function renderCk() {
     }
   }
 
+  const redPlayer = (gs.players || []).find(p => p.mark === 'red');
+  const blackPlayer = (gs.players || []).find(p => p.mark === 'black');
+  const redTitleEl = ckRedCard?.firstElementChild;
+  const blackTitleEl = ckBlackCard?.firstElementChild;
+  if (redTitleEl && redPlayer) {
+    redTitleEl.textContent = `RED · ${redPlayer.isYou ? `${redPlayer.name} (You)` : redPlayer.name}`;
+  }
+  if (blackTitleEl && blackPlayer) {
+    blackTitleEl.textContent = `BLACK · ${blackPlayer.isYou ? `${blackPlayer.name} (You)` : blackPlayer.name}`;
+  }
   if (ckRedCount) ckRedCount.textContent = String(gs.counts?.redCount ?? 0);
   if (ckRedKings) ckRedKings.textContent = `${gs.counts?.redKings ?? 0} Kings`;
   if (ckBlackCount) ckBlackCount.textContent = String(gs.counts?.blackCount ?? 0);
@@ -131,20 +152,26 @@ export function renderCk() {
     ? legalMoves.filter(m => m.fromR === selectedPos.r && m.fromC === selectedPos.c)
     : [];
 
+  const flipBoard = me?.mark === 'black';
+  const rowOrder = flipBoard ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = flipBoard ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
   if (ckBoard) {
     ckBoard.innerHTML = '';
-    for (let r = 0; r < 8; r += 1) {
-      for (let c = 0; c < 8; c += 1) {
+    for (const r of rowOrder) {
+      for (const c of colOrder) {
         const dark = (r + c) % 2 === 1;
-        const sq = document.createElement('div');
+        const sq = document.createElement(dark ? 'button' : 'div');
+        if (dark) sq.type = 'button';
         sq.className = `ck-sq ${dark ? 'dark' : 'light'}`;
         sq.dataset.r = String(r);
         sq.dataset.c = String(c);
 
         if (dark) {
+          const sqNum = toSquareNumber(r, c);
           const num = document.createElement('span');
           num.className = 'ck-sq-num';
-          num.textContent = String(toSquareNumber(r, c));
+          num.textContent = String(sqNum);
           sq.appendChild(num);
 
           const targetMove = activeTargets.find(m => m.toR === r && m.toC === c);
@@ -156,6 +183,7 @@ export function renderCk() {
           }
 
           const piece = gs.board[r]?.[c];
+          const isSelected = Boolean(selectedPos && selectedPos.r === r && selectedPos.c === c);
           if (piece) {
             const pEl = document.createElement('div');
             pEl.className = `ck-piece ${piece.color}`;
@@ -164,7 +192,7 @@ export function renderCk() {
               pEl.classList.add('movable');
               if (gs.mustCapture) pEl.classList.add('forced');
             }
-            if (selectedPos && selectedPos.r === r && selectedPos.c === c) {
+            if (isSelected) {
               pEl.classList.add('selected');
             }
             if (piece.isKing) {
@@ -173,7 +201,34 @@ export function renderCk() {
             sq.appendChild(pEl);
           }
 
+          const pieceDesc = piece ? `${piece.color} ${piece.isKing ? 'king' : 'piece'}` : 'empty';
+          const targetDesc = targetMove ? (targetMove.isJump ? ', valid capture' : ', valid move') : '';
+          sq.setAttribute('aria-label', `Square ${sqNum}, ${pieceDesc}${targetDesc}`);
+          sq.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
           sq.addEventListener('click', () => handleCkSquareClick(r, c));
+          sq.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && selectedPos && !gs.lockedJumpPos) {
+              selectedPos = null;
+              renderCk();
+              ckBoard.querySelector(`.ck-sq[data-r="${r}"][data-c="${c}"]`)?.focus();
+              return;
+            }
+            const dir = flipBoard ? -1 : 1;
+            let dr = 0;
+            let dc = 0;
+            if (e.key === 'ArrowUp') dr = -dir;
+            else if (e.key === 'ArrowDown') dr = dir;
+            else if (e.key === 'ArrowLeft') dc = -dir;
+            else if (e.key === 'ArrowRight') dc = dir;
+            else return;
+            e.preventDefault();
+            const nr = Math.max(0, Math.min(7, r + dr));
+            const nc = Math.max(0, Math.min(7, c + dc));
+            const target = ckBoard.querySelector(`.ck-sq.dark[data-r="${nr}"][data-c="${nc}"]`)
+              || ckBoard.querySelector(`.ck-sq.dark[data-r="${nr}"]`);
+            target?.focus();
+          });
         }
         ckBoard.appendChild(sq);
       }
@@ -182,14 +237,18 @@ export function renderCk() {
 
   if (ckHistory) {
     if (!gs.moveHistory || gs.moveHistory.length === 0) {
-      ckHistory.innerHTML = '<div style="color: #a69888; font-style: italic;">No moves yet. Red plays first.</div>';
+      ckHistory.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">No moves yet. Red plays first.</div>';
     } else {
       ckHistory.innerHTML = '';
       gs.moveHistory.forEach((entry) => {
         const row = document.createElement('div');
         row.style.display = 'flex';
         row.style.justifyContent = 'space-between';
-        row.innerHTML = `<span>#${entry.turnNum} · ${entry.player.toUpperCase()}</span><strong>${entry.notation}</strong>`;
+        const left = document.createElement('span');
+        left.textContent = `#${entry.turnNum} · ${entry.player.toUpperCase()}`;
+        const right = document.createElement('strong');
+        right.textContent = entry.notation;
+        row.append(left, right);
         ckHistory.appendChild(row);
       });
       ckHistory.scrollTop = ckHistory.scrollHeight;

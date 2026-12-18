@@ -502,9 +502,34 @@ function createRoomManager({
       }
 
       const remainingPlayers = current.players.filter(p => p.playerId !== playerId);
+      const isLobby = current.roomStatus === ROOM_STATUS.WAITING || current.roomStatus === ROOM_STATUS.READY;
+      const hasConnectedHumans = remainingPlayers.some(p => !p.isBot && p.connected);
+
+      if (isLobby && hasConnectedHumans) {
+        if (targetPlayer.reconnectTimer) {
+          clearTimeout(targetPlayer.reconnectTimer);
+          targetPlayer.reconnectTimer = null;
+        }
+        sessionManager.clearActiveRoom(playerId, current.code);
+        current.players = remainingPlayers;
+        if (current.hostPlayerId === playerId) {
+          const nextHost = remainingPlayers.find(p => !p.isBot && p.connected) || remainingPlayers[0];
+          if (nextHost) {
+            current.hostPlayerId = nextHost.playerId;
+            nextHost.ready = true;
+          }
+        }
+        syncLobbyStatus(current);
+        scheduleWaitingRoomExpiry(current, current.onExpire);
+        if (typeof onGraceExpired === 'function') {
+          onGraceExpired({ room: current, expiredPlayer: targetPlayer, remainingPlayers, roomClosed: false });
+        }
+        return;
+      }
+
       cleanupRoom(current);
       if (typeof onGraceExpired === 'function') {
-        onGraceExpired({ room: current, expiredPlayer: targetPlayer, remainingPlayers });
+        onGraceExpired({ room: current, expiredPlayer: targetPlayer, remainingPlayers, roomClosed: true });
       }
     }, graceMs);
     if (typeof timer.unref === 'function') timer.unref();

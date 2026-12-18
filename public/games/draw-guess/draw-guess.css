@@ -187,6 +187,24 @@
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
+}
+.dg-size-select {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hv);
+  border-radius: var(--radius-xs);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  min-height: 36px;
+  cursor: pointer;
+}
+#dg-eraser-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
 }
 
 .dg-feed {
@@ -231,8 +249,8 @@
   padding: 7px 10px;
   border-radius: var(--radius-xs);
   background: var(--warning-soft);
-  border: 1px solid rgba(183, 121, 31, 0.35);
-  color: #8c5a12;
+  border: 1px solid rgba(234, 179, 8, 0.38);
+  color: #facc15;
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -247,5 +265,12 @@
   }
   .dg-feed {
     height: 180px;
+  }
+}
+
+@media (max-width: 520px) {
+  .dg-word-display {
+    letter-spacing: 0.14em;
+    font-size: 1rem;
   }
 }

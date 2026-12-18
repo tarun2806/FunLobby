@@ -74,7 +74,6 @@
   border-radius: 14px;
   border: 2px solid #28160a;
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 224, 178, 0.2);
-  box-shadow: var(--shadow-lg);
 }
 
 .ck-board {
@@ -91,6 +90,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  touch-action: manipulation;
 }
 .ck-sq.light { background: #efe4cf; }
 .ck-sq.dark { background: #5a402c; }

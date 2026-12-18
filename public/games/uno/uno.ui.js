@@ -10,6 +10,7 @@ const opponentsEl = $('uno-opponents');
 const unoTable = $('uno-table');
 const colorPill = $('uno-color-pill');
 const directionEl = $('uno-direction');
+const playersPill = $('uno-players-pill');
 const targetPill = $('uno-target-pill');
 const drawBtn = $('uno-draw-btn');
 const drawCountEl = $('uno-draw-count');
@@ -18,7 +19,9 @@ const directionRingEl = $('uno-direction-ring');
 const actionFeedEl = $('uno-action-feed');
 const unoErrorEl = $('uno-error');
 const myNameEl = $('uno-my-name');
+const myCardsEl = $('uno-my-cards');
 const myScoreEl = $('uno-my-score');
+const handHintEl = $('uno-hand-hint');
 const handEl = $('uno-hand');
 const passBtn = $('uno-pass-btn');
 const declareBtn = $('uno-declare-btn');
@@ -157,6 +160,7 @@ export function renderUno() {
     ], { duration: 360, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
   }
   lastDirection = gs.direction;
+  if (playersPill) playersPill.textContent = `${gs.players.length} Players`;
   targetPill.textContent = `Target: ${gs.targetScore || 500}`;
   drawCountEl.textContent = `Draw (${gs.drawCount ?? 0})`;
   drawBtn.disabled = !isMyTurn || gs.canPassDrawn || State.pendingMove;
@@ -174,9 +178,12 @@ export function renderUno() {
   actionFeedEl.textContent = gs.lastAction?.message || '';
   setUnoError('');
 
-  // Render opponents around the table based on player count (supports 2-6 players)
+  // Render opponents in clockwise order relative to local player
   opponentsEl.innerHTML = '';
-  const opponents = gs.players.filter(p => !p.isYou);
+  const myIdx = gs.players.findIndex(p => p.isYou);
+  const opponents = myIdx >= 0
+    ? [...gs.players.slice(myIdx + 1), ...gs.players.slice(0, myIdx)].filter(p => !p.isYou)
+    : gs.players.filter(p => !p.isYou);
   const posMap = opponents.length === 1
     ? ['top']
     : opponents.length === 2
@@ -266,8 +273,24 @@ export function renderUno() {
 
   // Render your hand & controls
   const you = gs.players.find(p => p.isYou);
+  const hand = you?.hand || [];
+  const playableSet = new Set(gs.playableCardIds || []);
   myNameEl.textContent = `${you?.name || State.myName} (You)`;
+  if (myCardsEl) myCardsEl.textContent = `${hand.length} ${hand.length === 1 ? 'card' : 'cards'}`;
   myScoreEl.textContent = `${you?.score || 0} pts`;
+  if (handHintEl) {
+    if (gs.status === 'finished') {
+      handHintEl.textContent = 'Round complete';
+    } else if (!isMyTurn) {
+      handHintEl.textContent = `Waiting for ${activePlayer?.name || 'opponent'}…`;
+    } else if (gs.canPassDrawn) {
+      handHintEl.textContent = 'Play drawn card or Pass Turn';
+    } else if (playableSet.size > 0) {
+      handHintEl.textContent = 'Select a highlighted card or Draw';
+    } else {
+      handHintEl.textContent = 'No playable cards — Draw from deck';
+    }
+  }
 
   passBtn.classList.toggle('hidden', !gs.canPassDrawn);
   passBtn.disabled = !isMyTurn || State.pendingMove;
@@ -275,9 +298,7 @@ export function renderUno() {
   declareBtn.disabled = !gs.canDeclareUno || State.pendingMove;
 
   handEl.innerHTML = '';
-  const playableSet = new Set(gs.playableCardIds || []);
   const nextSeen = new Set();
-  const hand = you?.hand || [];
   const midIdx = (hand.length - 1) / 2;
   hand.forEach((card, idx) => {
     const canPlay = isMyTurn && playableSet.has(card.id) && !State.pendingMove;
@@ -437,6 +458,20 @@ export function initUnoUI({ onLeave, onReturnToLobby = () => {} }) {
   colorCancelBtn.addEventListener('click', () => {
     pendingWildCardId = null;
     colorModal.classList.add('hidden');
+  });
+
+  colorModal.addEventListener('click', (e) => {
+    if (e.target === colorModal) {
+      pendingWildCardId = null;
+      colorModal.classList.add('hidden');
+    }
+  });
+
+  colorModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      pendingWildCardId = null;
+      colorModal.classList.add('hidden');
+    }
   });
 
   playAgainBtn.addEventListener('click', async () => {

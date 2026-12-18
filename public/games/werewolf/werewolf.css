@@ -11,6 +11,7 @@
 }
 
 .ww-banner {
+  width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -26,10 +27,10 @@
 }
 
 .ww-banner.day-mode {
-  background: linear-gradient(135deg, #fffdf8, #fef3c7);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #271e10, #3d2a12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   border-bottom: 4px solid var(--warning);
-  color: var(--text-primary);
+  color: #fef3c7;
 }
 
 .ww-phase-title {
@@ -52,28 +53,93 @@
 }
 
 .ww-main-grid {
+  width: 100%;
   display: grid;
-  grid-template-columns: 1fr 330px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
   align-items: start;
 }
 
+.ww-players-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .ww-players-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
   gap: 12px;
 }
 
 .ww-player-card {
   position: relative;
-  padding: 16px 12px;
+  width: 100%;
+  font-family: inherit;
+  color: inherit;
+  padding: 14px 12px;
   border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1.5px solid var(--border);
   box-shadow: var(--shadow-sm);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.ww-player-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-arcade);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hv);
+}
+
+.ww-player-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ww-bot-chip {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.ww-status-chip {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+}
+.ww-player-card.dead .ww-status-chip {
+  background: var(--error-soft);
+  color: var(--error);
 }
 
 .ww-player-card:hover:not(.dead) {
@@ -115,7 +181,7 @@
 
 .ww-role-tag.TOWN { background: var(--success-soft); color: var(--success); }
 .ww-role-tag.MAFIA { background: var(--error-soft); color: var(--error); }
-.ww-role-tag.NEUTRAL { background: var(--warning-soft); color: #8c5a12; }
+.ww-role-tag.NEUTRAL { background: var(--warning-soft); color: #facc15; }
 
 .ww-vote-pill {
   position: absolute;
@@ -150,11 +216,59 @@
   cursor: pointer;
   user-select: none;
   color: var(--text-primary);
+  transition: border-color var(--transition), background var(--transition);
+}
+.ww-secret-card[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.ww-secret-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ww-secret-value {
+  font-weight: 800;
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.ww-sidebar-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+}
+.ww-tab-btn {
+  padding: 7px 10px;
+  border-radius: var(--radius-xs);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.ww-tab-btn.active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.ww-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .ww-log-box,
 .ww-chat-box {
-  height: 150px;
+  height: 220px;
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -180,8 +294,18 @@
   padding: 14px 18px;
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hv);
   box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+.ww-action-prompt {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.ww-action-buttons {
+  display: flex;
+  gap: 8px;
   flex-wrap: wrap;
 }
 

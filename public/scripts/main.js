@@ -410,7 +410,9 @@ function showScreen(name) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   if (topbarBrand) {
-    topbarBrand.classList.toggle('visible', name !== 'home');
+    const showBrand = name !== 'home';
+    topbarBrand.classList.toggle('visible', showBrand);
+    topbarBrand.setAttribute('aria-hidden', showBrand ? 'false' : 'true');
   }
   Object.entries(screens).forEach(([key, el]) => {
     const isActive = key === name;
@@ -560,6 +562,7 @@ async function leaveAndGoHome(triggerBtn = null) {
   if (triggerBtn) triggerBtn.disabled = false;
 
   stopConfetti();
+  gameLifecycle.disposeAll();
   resetTttControls();
   resetC4Controls();
   hideUnoResult();
@@ -653,6 +656,9 @@ socket.on('disconnect', () => {
       isError: true,
       reason: 'disconnect',
     });
+  } else if (State.activeScreen === 'lobby') {
+    const lobbyErr = $('lobby-error');
+    if (lobbyErr) lobbyErr.textContent = 'Connection lost — attempting to reconnect…';
   }
 });
 

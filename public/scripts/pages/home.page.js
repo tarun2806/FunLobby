@@ -357,6 +357,25 @@ export function initHomePage() {
   renderSessionStatsStrip();
 }
 
+function formatJoinError(res) {
+  if (!res) return 'Could not join room. Check the code and try again.';
+  if (res.code === 'ROOM_NOT_FOUND') return 'Room not found or expired. Double-check the 6-character code or create a new room.';
+  if (res.code === 'ROOM_FULL') return 'This room is full. Ask the host for a larger lobby or create a new room.';
+  if (res.code === 'GAME_ALREADY_STARTED') return 'That match has already started. Wait for the next round or create your own room.';
+  if (res.code === 'ALREADY_IN_ROOM' || res.code === 'BROWSER_IN_GAME') {
+    return 'You already have an active room open in this browser. Leave it first or return to that tab.';
+  }
+  return res.message || 'Could not join room.';
+}
+
+function formatCreateError(res) {
+  if (!res) return 'Could not create room. Please try again.';
+  if (res.code === 'ALREADY_IN_ROOM' || res.code === 'BROWSER_IN_GAME') {
+    return 'You already have an active room open in this browser. Leave it first or return to that tab.';
+  }
+  return res.message || 'Could not create room.';
+}
+
 async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   if (State.pendingAction) return;
   joinError.textContent = '';
@@ -418,7 +437,7 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
     const res = await emitWithAck('create-bot-room', payload);
     setHomeBusy(false);
     if (!res.ok) {
-      joinError.textContent = res.message || 'Could not start bot match.';
+      joinError.textContent = formatCreateError(res);
     }
     return;
   }
@@ -427,7 +446,7 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   setHomeBusy(false);
 
   if (!res.ok) {
-    joinError.textContent = res.message || 'Could not create room.';
+    joinError.textContent = formatCreateError(res);
   }
 }
 
@@ -467,6 +486,6 @@ async function sendJoin() {
   setHomeBusy(false);
 
   if (!res.ok) {
-    joinError.textContent = res.message || 'Could not join room.';
+    joinError.textContent = formatJoinError(res);
   }
 }

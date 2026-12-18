@@ -370,6 +370,7 @@ export async function createThreeStage({
     if (canvas.parentNode === container) {
       container.removeChild(canvas);
     }
+    container.querySelector('.three-toolbar')?.remove();
   }
 
   return {

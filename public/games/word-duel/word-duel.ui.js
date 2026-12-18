@@ -38,20 +38,162 @@ let leaveCallback = () => {};
 let returnToLobbyCallback = () => {};
 let activePath = [];
 let isDragging = false;
+let dragMoved = false;
+let pointerDownIdx = null;
 let roundEndTs = 0;
 let countdownTimer = null;
 let flashTimer = null;
+let windowListenersAttached = false;
+
+function handleWindowPointerMove(e) {
+  if (!isDragging || State.gameState?.phase !== 'active-round') return;
+  const idx = getTileAtPoint(e.clientX, e.clientY);
+  if (idx === null) return;
+  if (!dragMoved && idx !== pointerDownIdx) {
+    dragMoved = true;
+    if (pointerDownIdx !== null && activePath[activePath.length - 1] !== pointerDownIdx) {
+      activePath = [pointerDownIdx];
+    }
+  }
+  if (!dragMoved) return;
+  if (activePath.length >= 2 && activePath[activePath.length - 2] === idx) {
+    activePath.pop();
+    updateSelectionVisuals();
+    return;
+  }
+  if (canExtendPath(idx)) {
+    activePath.push(idx);
+    updateSelectionVisuals();
+  }
+}
+
+function handleWindowPointerUp() {
+  if (!isDragging) return;
+  isDragging = false;
+  if (dragMoved && activePath.length >= 3) {
+    submitCurrentWord();
+  }
+  dragMoved = false;
+  pointerDownIdx = null;
+}
+
+function handleWindowPointerCancel() {
+  isDragging = false;
+  dragMoved = false;
+  pointerDownIdx = null;
+}
+
+function findBoardPathForWord(board, targetWord) {
+  if (!Array.isArray(board) || !targetWord) return null;
+  const upper = targetWord.toUpperCase();
+  const dfs = (idx, pos, used) => {
+    const ch = String(board[idx]?.char || '').toUpperCase();
+    if (!ch || !upper.startsWith(ch, pos)) return null;
+    const nextPos = pos + ch.length;
+    if (nextPos === upper.length) return [idx];
+    const curr = board[idx];
+    for (let n = 0; n < board.length; n += 1) {
+      if (used.has(n)) continue;
+      const cand = board[n];
+      if (Math.abs(curr.row - cand.row) <= 1 && Math.abs(curr.col - cand.col) <= 1) {
+        used.add(n);
+        const rest = dfs(n, nextPos, used);
+        if (rest) return [idx, ...rest];
+        used.delete(n);
+      }
+    }
+    return null;
+  };
+  for (let i = 0; i < board.length; i += 1) {
+    const used = new Set([i]);
+    const res = dfs(i, 0, used);
+    if (res) return res;
+  }
+  return null;
+}
+
+function handleWindowKeyDown(e) {
+  if (viewEl.classList.contains('hidden')) return;
+  const gs = State.gameState;
+  if (!gs || gs.phase !== 'active-round') return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.key === 'Backspace') {
+    if (activePath.length > 0) {
+      e.preventDefault();
+      activePath.pop();
+      updateSelectionVisuals();
+    }
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (activePath.length > 0) {
+      e.preventDefault();
+      activePath = [];
+      updateSelectionVisuals();
+    }
+    return;
+  }
+  if (e.key === 'Enter') {
+    if (document.activeElement?.classList.contains('wd-tile') && activePath.length < 3) return;
+    if (activePath.length >= 3) {
+      e.preventDefault();
+      submitCurrentWord();
+    } else if (activePath.length > 0) {
+      e.preventDefault();
+      flashPill('MIN 3 LETTERS', 'error');
+    }
+    return;
+  }
+  if (/^[a-zA-Z]$/.test(e.key)) {
+    const board = gs.board || [];
+    const currentWord = activePath.map(i => board[i]?.char || '').join('').toUpperCase();
+    const nextWord = currentWord + e.key.toUpperCase();
+    const nextPath = findBoardPathForWord(board, nextWord);
+    if (nextPath) {
+      e.preventDefault();
+      activePath = nextPath;
+      updateSelectionVisuals();
+    }
+  }
+}
+
+function attachWindowListeners() {
+  if (windowListenersAttached) return;
+  window.addEventListener('pointermove', handleWindowPointerMove);
+  window.addEventListener('pointerup', handleWindowPointerUp);
+  window.addEventListener('pointercancel', handleWindowPointerCancel);
+  window.addEventListener('keydown', handleWindowKeyDown);
+  windowListenersAttached = true;
+}
+
+function detachWindowListeners() {
+  if (!windowListenersAttached) return;
+  window.removeEventListener('pointermove', handleWindowPointerMove);
+  window.removeEventListener('pointerup', handleWindowPointerUp);
+  window.removeEventListener('pointercancel', handleWindowPointerCancel);
+  window.removeEventListener('keydown', handleWindowKeyDown);
+  windowListenersAttached = false;
+}
 
 export function showWdView(visible) {
   viewEl.classList.toggle('hidden', !visible);
-  if (!visible) {
+  if (visible) {
+    attachWindowListeners();
+  } else {
+    detachWindowListeners();
     stopCountdown();
+    stopConfetti();
     if (flashTimer) {
       clearTimeout(flashTimer);
       flashTimer = null;
     }
     activePath = [];
     isDragging = false;
+    setWdFeedback('');
+    hideWdResult();
   }
 }
 
@@ -151,7 +293,12 @@ async function submitCurrentWord() {
 
   const res = await emitWithAck('make-move', { path: pathToSubmit });
   if (!res.ok) {
-    flashPill(res.message || 'Invalid word', 'error');
+    const msg = res.code === 'DUPLICATE_WORD'
+      ? 'Already found!'
+      : res.code === 'INVALID_WORD'
+        ? 'Not in dictionary'
+        : (res.message || 'Invalid word');
+    flashPill(msg, 'error');
     return;
   }
   const submitted = res.lastMove;
@@ -185,7 +332,11 @@ export function renderWd() {
 
     const head = document.createElement('div');
     head.className = 'wd-player-head';
-    head.innerHTML = `<span>${p.name}${p.isYou ? ' (You)' : ''}</span><span>${p.totalScore} pts</span>`;
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = `${p.name}${p.isYou ? ' (You)' : ''}`;
+    const scoreSpan = document.createElement('span');
+    scoreSpan.textContent = `${p.totalScore} pts`;
+    head.append(nameSpan, scoreSpan);
 
     const meta = document.createElement('div');
     meta.className = 'wd-player-meta';
@@ -278,7 +429,11 @@ function showWdResults(gs) {
       for (const w of r.words) {
         const row = document.createElement('div');
         row.className = `wd-res-word ${w.isDuplicate ? 'dup' : 'uniq'}`;
-        row.innerHTML = `<span>${w.word}</span><span>${w.isDuplicate ? '0' : `+${w.awarded}`}</span>`;
+        const wSpan = document.createElement('span');
+        wSpan.textContent = w.word;
+        const ptsSpan = document.createElement('span');
+        ptsSpan.textContent = w.isDuplicate ? '0' : `+${w.awarded}`;
+        row.append(wSpan, ptsSpan);
         col.appendChild(row);
       }
     }
@@ -372,31 +527,8 @@ export function initWdUI({ onLeave, onReturnToLobby = () => {} }) {
     const idx = getTileAtPoint(e.clientX, e.clientY);
     if (idx === null) return;
     isDragging = true;
-    activePath = [idx];
-    updateSelectionVisuals();
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging || State.gameState?.phase !== 'active-round') return;
-    const idx = getTileAtPoint(e.clientX, e.clientY);
-    if (idx === null) return;
-    if (activePath.length >= 2 && activePath[activePath.length - 2] === idx) {
-      activePath.pop();
-      updateSelectionVisuals();
-      return;
-    }
-    if (canExtendPath(idx)) {
-      activePath.push(idx);
-      updateSelectionVisuals();
-    }
-  });
-
-  window.addEventListener('pointerup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    if (activePath.length >= 3) {
-      submitCurrentWord();
-    }
+    dragMoved = false;
+    pointerDownIdx = idx;
   });
 
   playAgainBtn.addEventListener('click', async () => {

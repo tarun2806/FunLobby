@@ -3,9 +3,9 @@
    ============================================= */
 .sc-shell {
   width: 100%;
-  max-width: 960px;
+  max-width: 1020px;
   display: grid;
-  grid-template-columns: minmax(280px, 520px) 300px;
+  grid-template-columns: minmax(300px, 560px) 320px;
   gap: 20px;
   align-items: start;
 }
@@ -207,6 +207,38 @@
   font-family: var(--font-display);
   font-size: 1.08rem;
   font-weight: 700;
+}
+
+#sc-status-banner {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+#sc-status-banner.is-your-turn {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+#sc-status-banner.is-check {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: var(--error-soft);
+  color: var(--error);
+}
+#sc-status-banner.is-finished {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: var(--warning-soft);
+  color: #facc15;
+}
+
+.btn-resign-confirm {
+  background: var(--error-soft) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  color: var(--error) !important;
 }
 
 .sc-history {

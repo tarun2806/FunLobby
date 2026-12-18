@@ -249,6 +249,8 @@ function getPublicState(state, playerId) {
     lastTurnStartedAt: state.lastTurnStartedAt,
     serverNow: Date.now(),
     timeControl: state.timeControl,
+    castling: state.castling ? { ...state.castling } : undefined,
+    enPassant: state.enPassant ? { ...state.enPassant } : null,
     lastMove: state.lastMove,
     history: state.history,
     captured: state.captured,

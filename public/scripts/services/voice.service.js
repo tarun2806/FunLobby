@@ -66,8 +66,24 @@ function renderVoiceHud() {
   }
 
   if (voiceCountEl) {
-    const count = inVoice ? peers.size + 1 : 0;
-    voiceCountEl.textContent = `${count}`;
+    if (!inVoice) {
+      voiceCountEl.textContent = '0';
+    } else {
+      const totalPeers = peers.size;
+      let establishedPeers = 0;
+      peers.forEach((entry) => {
+        if (entry.connected) establishedPeers += 1;
+      });
+      if (establishedPeers > 0) {
+        voiceCountEl.textContent = `Live · ${establishedPeers + 1}`;
+      } else if (totalPeers > 0) {
+        voiceCountEl.textContent = 'Connecting…';
+      } else {
+        voiceCountEl.textContent = 'Mic Ready';
+      }
+      voiceHud.classList.toggle('voice-live', establishedPeers > 0);
+      voiceHud.classList.toggle('voice-connecting', totalPeers > 0 && establishedPeers === 0);
+    }
   }
 }
 
@@ -151,6 +167,7 @@ function createPeerEntry(peerId, meta = {}) {
     pendingCandidates: [],
     muted: Boolean(meta.muted),
     deafened: Boolean(meta.deafened),
+    connected: false,
     analyser: null,
     dataArray: null,
   };
@@ -189,7 +206,36 @@ function createPeerEntry(peerId, meta = {}) {
   };
 
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+    const state = pc.connectionState;
+    if (state === 'connected') {
+      entry.connected = true;
+      setVoiceError('');
+      renderVoiceHud();
+    } else if (state === 'connecting' || state === 'new') {
+      entry.connected = false;
+      renderVoiceHud();
+    } else if (state === 'disconnected') {
+      entry.connected = false;
+      setVoiceError('Voice peer disconnected — attempting recovery…');
+      renderVoiceHud();
+    } else if (state === 'failed' || state === 'closed') {
+      entry.connected = false;
+      removePeer(peerId);
+    }
+  };
+
+  pc.oniceconnectionstatechange = () => {
+    const ice = pc.iceConnectionState;
+    if (ice === 'connected' || ice === 'completed') {
+      entry.connected = true;
+      setVoiceError('');
+      renderVoiceHud();
+    } else if (ice === 'disconnected') {
+      entry.connected = false;
+      renderVoiceHud();
+    } else if (ice === 'failed') {
+      entry.connected = false;
+      setVoiceError('Voice connection failed (NAT/firewall).');
       removePeer(peerId);
     }
   };
@@ -245,17 +291,23 @@ export async function joinVoice() {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: false,
     });
-  } catch {
+  } catch (err) {
     if (voiceJoinBtn) voiceJoinBtn.disabled = false;
-    setVoiceError('Microphone permission denied.');
+    const name = err?.name || '';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      setVoiceError('No microphone found — connect a mic and try again.');
+    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+      setVoiceError('Microphone is in use by another app.');
+    } else if (name === 'SecurityError') {
+      setVoiceError('Voice chat requires HTTPS or localhost.');
+    } else {
+      setVoiceError('Microphone permission denied — allow mic access to join voice.');
+    }
     return;
   }
 
-  inVoice = true;
-  isMuted = false;
-  isDeafened = false;
-  startVadLoop();
-
+  inVoice = false;
+  if (voiceJoinBtn) voiceJoinBtn.disabled = true;
   const res = await emitWithAck('voice-join', { muted: isMuted, deafened: isDeafened });
   if (voiceJoinBtn) voiceJoinBtn.disabled = false;
   if (!res.ok) {
@@ -264,10 +316,20 @@ export async function joinVoice() {
     return;
   }
 
+  inVoice = true;
+  isMuted = false;
+  isDeafened = false;
   if (Array.isArray(res.iceServers) && res.iceServers.length) {
     serverIceServers = res.iceServers;
   }
+  startVadLoop();
   renderVoiceHud();
+
+  if (Array.isArray(res.peers)) {
+    for (const p of res.peers) {
+      await createAndSendOffer(p.playerId, p);
+    }
+  }
 }
 
 export async function leaveVoice({ silent = false } = {}) {
@@ -284,6 +346,10 @@ export async function leaveVoice({ silent = false } = {}) {
   if (localStream) {
     localStream.getTracks().forEach(t => t.stop());
     localStream = null;
+  }
+  if (audioCtx) {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
   }
   setVoiceError('');
   renderVoiceHud();
@@ -319,11 +385,8 @@ export function initVoiceService() {
   voiceDeafenBtn?.addEventListener('click', () => toggleDeafen());
   voiceLeaveBtn?.addEventListener('click', () => leaveVoice());
 
-  socket.on('voice-peers', async ({ peers: existingPeers } = {}) => {
-    if (!inVoice || !Array.isArray(existingPeers)) return;
-    for (const p of existingPeers) {
-      await createAndSendOffer(p.playerId, p);
-    }
+  socket.on('voice-peers', () => {
+    // Offers are initiated after voice-join ack sets serverIceServers (MP-09)
   });
 
   socket.on('voice-peer-joined', ({ peer } = {}) => {
@@ -383,12 +446,14 @@ export function initVoiceService() {
     if (inVoice) {
       wasInVoiceBeforeDisconnect = true;
       leaveVoice({ silent: true });
+      setVoiceError('Connection lost — voice will rejoin on reconnect.');
     }
   });
 
   socket.on('session-recovered', () => {
     if (wasInVoiceBeforeDisconnect) {
       wasInVoiceBeforeDisconnect = false;
+      setVoiceError('Reconnecting voice…');
       joinVoice();
     }
   });

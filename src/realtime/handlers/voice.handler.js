@@ -44,7 +44,17 @@ function createVoiceRegistry() {
     return peer;
   }
 
-  return { join, leave, leaveBySocket, updateState };
+  function clearRoom(roomCode) {
+    const map = rooms.get(roomCode);
+    if (!map) return false;
+    for (const [sid, meta] of socketIndex.entries()) {
+      if (meta.roomCode === roomCode) socketIndex.delete(sid);
+    }
+    rooms.delete(roomCode);
+    return true;
+  }
+
+  return { join, leave, leaveBySocket, updateState, clearRoom };
 }
 
 function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
@@ -118,12 +128,12 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
 
     const { targetPlayerId, signal } = payload;
     const validTypes = new Set(['offer', 'answer', 'candidate']);
-    const sdpText = signal?.sdp?.sdp;
+    const rawSdp = typeof signal?.sdp === 'string' ? signal.sdp : signal?.sdp?.sdp;
     if (
       !isValidPlayerId(targetPlayerId) ||
       !isPlainObject(signal) ||
       !validTypes.has(signal.type) ||
-      (typeof sdpText === 'string' && sdpText.length > 32768)
+      (typeof rawSdp === 'string' && rawSdp.length > 32768)
     ) {
       emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, 'INVALID_PAYLOAD', 'Invalid voice signaling payload.', ack);
       return;
@@ -182,7 +192,10 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
   socket.on(CLIENT_EVENTS.VOICE_SIGNAL, safeHandler(CLIENT_EVENTS.VOICE_SIGNAL, { socket, run: handleVoiceSignal }));
   socket.on(CLIENT_EVENTS.VOICE_STATE, safeHandler(CLIENT_EVENTS.VOICE_STATE, { socket, run: handleVoiceState }));
   socket.on('disconnect', cleanupOnLeaveOrDisconnect);
-  socket.on(CLIENT_EVENTS.LEAVE_ROOM, cleanupOnLeaveOrDisconnect);
+  socket.on(CLIENT_EVENTS.LEAVE_ROOM, safeHandler(CLIENT_EVENTS.LEAVE_ROOM, {
+    socket,
+    run: () => cleanupOnLeaveOrDisconnect(),
+  }));
 }
 
 module.exports = { createVoiceRegistry, registerVoiceHandlers };

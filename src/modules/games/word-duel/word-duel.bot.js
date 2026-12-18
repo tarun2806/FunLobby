@@ -75,7 +75,13 @@ function chooseAction({ publicState, difficulty, bot }) {
   if (publicState.phase !== 'active-round' || !Array.isArray(publicState.board)) return null;
 
   const myData = (publicState.players || []).find((p) => p.playerId === bot.playerId);
-  const already = new Set(myData?.myWords || []);
+  const rawFound = myData?.foundWords || myData?.myWords || [];
+  const already = new Set(
+    rawFound
+      .map((w) => (typeof w === 'string' ? w : w?.word || ''))
+      .filter(Boolean)
+      .map((w) => w.toUpperCase()),
+  );
 
   const maxLen = difficulty === BOT_DIFFICULTY.EASY ? 4 : (difficulty === BOT_DIFFICULTY.MEDIUM ? 5 : 7);
   const candidates = findBoardWords(publicState.board, { maxWords: 50, minLen: 3, maxLen })

@@ -111,6 +111,12 @@
   border-color: var(--success);
   box-shadow: 0 0 0 3px rgba(47, 122, 90, 0.16);
 }
+.voice-hud.voice-live .voice-count-pill {
+  color: var(--success);
+}
+.voice-hud.voice-connecting .voice-count-pill {
+  color: var(--warning);
+}
 
 .voice-active-controls {
   display: inline-flex;
@@ -397,4 +403,321 @@
   background: var(--error-soft);
   border-color: rgba(185, 56, 41, 0.45);
   color: var(--error);
+}
+
+/* ─── Confetti Overlay ────────────────────── */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-confetti, 900);
+}
+
+/* ─── Icon & Loading Buttons ──────────────── */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.btn-icon:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  border-color: var(--border-hv);
+  color: var(--text-primary);
+}
+.btn-icon:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.is-loading {
+  color: transparent !important;
+  pointer-events: none;
+}
+.btn.is-loading::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: arena-spin 0.7s linear infinite;
+}
+
+@keyframes arena-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── Bot Status Banner ───────────────────── */
+.bot-status-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hv);
+  color: var(--text-secondary);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.bot-status-banner.thinking {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+.bot-status-banner.thinking::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bot-pulse 1.1s ease-in-out infinite;
+}
+@keyframes bot-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* ─── Subtle Game Accent Utilities ────────── */
+.accent-cyan    { color: #38bdf8; }
+.accent-amber   { color: #f59e0b; }
+.accent-red     { color: #ef4444; }
+.accent-emerald { color: #22c55e; }
+.accent-indigo  { color: #818cf8; }
+
+/* ─── Reusable Game Arena Layout System ───── */
+.arena-shell {
+  width: 100%;
+  max-width: var(--arena-max-w, 1180px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+}
+
+.arena-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.arena-header-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.arena-title {
+  font-family: var(--font-arcade);
+  font-size: var(--text-lg, 1.125rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.arena-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.arena-stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--arena-sidebar-w, 300px);
+  gap: var(--arena-gap, var(--space-4, 16px));
+  align-items: start;
+}
+.arena-stage--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.arena-primary {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+
+.arena-sidebar {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.arena-panel {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4, 16px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ─── Reusable Player, Turn, Timer & Score Primitives ─ */
+.arena-player-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  transition: border-color var(--transition), background var(--transition);
+}
+.arena-player-chip.is-turn {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.arena-player-chip.is-offline {
+  opacity: 0.6;
+}
+
+.arena-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-arcade);
+  font-size: var(--text-sm, 0.85rem);
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hv);
+  flex-shrink: 0;
+}
+
+.arena-turn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hv);
+  color: var(--text-secondary);
+}
+.arena-turn-pill.is-you {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.arena-timer-pill {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm, 0.85rem);
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hv);
+  color: var(--text-primary);
+}
+.arena-timer-pill.is-low {
+  background: var(--error-soft);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: var(--error);
+}
+
+.arena-scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+/* ─── Dialogs, Empty & Loading States ─────── */
+.arena-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 500);
+  background: rgba(9, 11, 17, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4, 16px);
+}
+.arena-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hv);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6, 24px);
+  box-shadow: var(--shadow-lg);
+}
+
+.arena-empty-state {
+  padding: var(--space-6, 24px);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.85rem);
+  border: 1px dashed var(--border-hv);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+}
+
+.arena-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.85rem);
+  font-weight: 600;
+}
+.arena-loading::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-hv);
+  border-top-color: var(--accent);
+  animation: arena-spin 0.75s linear infinite;
+}
+
+@media (max-width: 960px) {
+  .arena-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .arena-header {
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+  }
+  .arena-panel {
+    padding: var(--space-3, 12px);
+  }
 }

@@ -36,6 +36,17 @@ function registerPlayerHandlers({ socket, io, ctx }) {
       return;
     }
 
+    const { room: existingRoom, player: existingPlayer } = roomManager.getMembership(roomCode, session.playerId);
+    if (!existingRoom || !existingPlayer) {
+      sessionManager.clearActiveRoom(session.playerId, roomCode);
+      emitError(socket, SERVER_EVENTS.REJOIN_ERROR, 'ROOM_UNAVAILABLE', 'Room is no longer available.', ack);
+      return;
+    }
+    if (payload.mark && payload.mark !== existingPlayer.mark) {
+      emitError(socket, SERVER_EVENTS.REJOIN_ERROR, 'MARK_MISMATCH', 'Player mark mismatch.', ack);
+      return;
+    }
+
     const recovered = roomManager.reconnectPlayer({
       roomCode,
       playerId: session.playerId,
@@ -47,10 +58,6 @@ function registerPlayerHandlers({ socket, io, ctx }) {
     }
 
     const { room, player, others } = recovered;
-    if (payload.mark && payload.mark !== player.mark) {
-      emitError(socket, SERVER_EVENTS.REJOIN_ERROR, 'MARK_MISMATCH', 'Player mark mismatch.', ack);
-      return;
-    }
 
     const previousSocketId = sessionManager.bindSocket(session.playerId, socket.id);
     if (previousSocketId) {
@@ -118,8 +125,24 @@ function registerPlayerHandlers({ socket, io, ctx }) {
       roomCode: session.activeRoomCode,
       playerId: session.playerId,
       graceMs,
-      onGraceExpired({ room: expiredRoom, expiredPlayer, remainingPlayers }) {
+      onGraceExpired({ room: expiredRoom, expiredPlayer, remainingPlayers, roomClosed = true }) {
         logger.info(`Room ${expiredRoom.code} — Grace period expired for ${expiredPlayer.name}`);
+        if (!roomClosed) {
+          ctx.voiceRegistry?.leave(expiredRoom.code, expiredPlayer.playerId);
+          for (const other of remainingPlayers) {
+            const oppSession = sessionManager.getSessionById(other.playerId);
+            if (oppSession?.socketId && io.sockets.sockets.has(oppSession.socketId)) {
+              const snap = roomManager.buildPlayerSnapshot(expiredRoom, other.playerId);
+              io.to(oppSession.socketId).emit(SERVER_EVENTS.PLAYER_LEFT, {
+                byName: expiredPlayer.name,
+                ...snap,
+              });
+              io.to(oppSession.socketId).emit(SERVER_EVENTS.ROOM_UPDATED, snap);
+            }
+          }
+          return;
+        }
+        ctx.voiceRegistry?.clearRoom(expiredRoom.code);
         for (const other of remainingPlayers) {
           const oppSession = sessionManager.getSessionById(other.playerId);
           if (oppSession?.socketId && io.sockets.sockets.has(oppSession.socketId)) {

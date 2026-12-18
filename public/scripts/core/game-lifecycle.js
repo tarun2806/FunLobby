@@ -87,7 +87,8 @@ export function createGameLifecycleManager() {
     try {
       adapter.update?.(payload, eventType);
       return true;
-    } catch {
+    } catch (err) {
+      console.warn(`[game-lifecycle] update failed for "${gameId}":`, err);
       return false;
     }
   }
@@ -114,7 +115,8 @@ export function createGameLifecycleManager() {
     try {
       adapter.setFeedback(message, options);
       return true;
-    } catch {
+    } catch (err) {
+      console.warn(`[game-lifecycle] notifyFeedback failed for "${targetId}":`, err);
       return false;
     }
   }

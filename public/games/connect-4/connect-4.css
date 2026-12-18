@@ -3,7 +3,8 @@
    ============================================= */
 .c4-shell {
   width: 100%;
-  max-width: 580px;
+  max-width: 600px;
+  margin: 0 auto;
   padding: 22px 24px 26px;
   border-radius: var(--radius-xl);
   background: var(--bg-card);
@@ -111,9 +112,21 @@
   box-shadow: inset 0 4px 8px rgba(24, 24, 27, 0.35);
   overflow: hidden;
   touch-action: manipulation;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
 }
 .c4-cell:disabled {
   cursor: default;
+}
+.c4-cell.col-hover {
+  box-shadow: inset 0 4px 8px rgba(24, 24, 27, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.c4-cell.col-hover-target.r {
+  background: rgba(201, 59, 43, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(240, 113, 99, 0.65), inset 0 4px 8px rgba(24, 24, 27, 0.35);
+}
+.c4-cell.col-hover-target.y {
+  background: rgba(234, 179, 8, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(253, 230, 138, 0.7), inset 0 4px 8px rgba(24, 24, 27, 0.35);
 }
 
 .c4-disc {
@@ -121,6 +134,11 @@
   height: 100%;
   border-radius: 50%;
   display: block;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+.c4-board.has-winner .c4-disc:not(.win) {
+  opacity: 0.45;
+  filter: saturate(0.65);
 }
 .c4-disc.r {
   background: radial-gradient(circle at 30% 30%, #f07163, #c93b2b 62%, #8c2015);
@@ -132,20 +150,23 @@
   animation: c4-drop var(--drop-duration, 0.34s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes c4-drop {
-  from { transform: translateY(var(--drop-from, -380%)); }
-  to   { transform: translateY(0); }
+  0%   { transform: translateY(var(--drop-from, -380%)); }
+  84%  { transform: translateY(0); }
+  92%  { transform: translateY(-7%); }
+  100% { transform: translateY(0); }
 }
 
 .c4-disc.win {
-  box-shadow: inset 0 0 0 3px #ffffff, 0 0 0 2px #18181b;
-  animation: c4-win-pulse 0.6s ease forwards;
+  box-shadow: inset 0 0 0 3px #ffffff, 0 0 14px rgba(250, 204, 21, 0.7);
+  animation: c4-win-pulse 0.85s ease-in-out infinite alternate;
 }
 @keyframes c4-win-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  from { transform: scale(1); }
+  to   { transform: scale(1.06); }
 }
 
 @media (max-width: 520px) {
+  .c4-shell { padding: 14px 12px 18px; }
   .c4-board { padding: 10px; gap: 6px; border-radius: var(--radius-lg); }
   .c4-preview-row { padding: 0 10px; gap: 6px; }
 }

@@ -109,6 +109,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
       gameId,
       config: roomConfig,
       onExpire(expiredRoom) {
+        ctx.voiceRegistry?.clearRoom(expiredRoom.code);
         io.to(expiredRoom.code).emit(SERVER_EVENTS.ROOM_CLOSED, {
           roomCode: expiredRoom.code,
           reason: 'expired',
@@ -218,6 +219,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
       gameId,
       config: roomConfig,
       onExpire(expiredRoom) {
+        ctx.voiceRegistry?.clearRoom(expiredRoom.code);
         io.to(expiredRoom.code).emit(SERVER_EVENTS.ROOM_CLOSED, {
           roomCode: expiredRoom.code,
           reason: 'expired',
@@ -250,6 +252,8 @@ function registerRoomHandlers({ socket, io, ctx }) {
     if (startNow) {
       const started = roomManager.startGame({ roomCode: room.code, playerId: session.playerId });
       if (!started.ok) {
+        roomManager.leaveRoom({ roomCode: room.code, playerId: session.playerId });
+        socket.leave(room.code);
         emitError(socket, SERVER_EVENTS.CREATE_ERROR, started.code, started.message, ack);
         return;
       }
@@ -534,6 +538,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
     socket.leave(room.code);
 
     if (roomClosed) {
+      ctx.voiceRegistry?.clearRoom(room.code);
       for (const p of remainingPlayers) {
         const pSession = sessionManager.getSessionById(p.playerId);
         if (pSession?.socketId && io.sockets.sockets.has(pSession.socketId)) {

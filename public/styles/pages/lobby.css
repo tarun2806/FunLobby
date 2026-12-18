@@ -34,12 +34,13 @@
 }
 
 .lobby-emblem {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1.5rem;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent);
@@ -55,6 +56,26 @@
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.lobby-game-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+.lobby-game-meta:empty {
+  display: none;
+}
+.lobby-meta-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .lobby-title {
@@ -302,17 +323,36 @@
   border: 1px dashed var(--border-hv);
 }
 
-.lobby-player-name {
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .lobby-player-row.empty-slot .lobby-player-name {
   color: var(--text-muted);
-  font-weight: 500;
+}
+.lobby-conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.lobby-conn-dot.online {
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(47, 122, 90, 0.55);
+}
+.lobby-conn-dot.offline {
+  background: var(--error);
+}
+.lobby-start-hint {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+}
+.lobby-start-hint.is-ready {
+  border-color: rgba(47, 122, 90, 0.4);
+  background: var(--success-soft);
+  color: var(--success);
 }
 .lobby-player-badges {
   display: flex;

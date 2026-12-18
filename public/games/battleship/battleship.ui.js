@@ -81,11 +81,21 @@ export function showBsView(visible) {
   } else {
     detachBsWindowListeners();
     hoverCoord = null;
+    lastWinVersion = -1;
+    stopConfetti();
     if (bsTimerInterval) {
       clearInterval(bsTimerInterval);
       bsTimerInterval = null;
     }
   }
+}
+
+function formatBsError(res, fallback = 'Action failed.') {
+  if (!res) return fallback;
+  if (typeof res.message === 'string' && res.message) return res.message;
+  if (typeof res.error === 'string' && res.error) return res.error;
+  if (typeof res.error?.message === 'string' && res.error.message) return res.error.message;
+  return fallback;
 }
 
 export function setBsFeedback(message, isError = false) {
@@ -94,7 +104,17 @@ export function setBsFeedback(message, isError = false) {
   bsFeedback.classList.toggle('error', Boolean(isError));
 }
 
-function generateRandomDraft() {
+function hasOccupiedOrTouch(occupied, x, y, noTouchRule) {
+  if (!noTouchRule) return occupied.has(`${x},${y}`);
+  for (let dx = -1; dx <= 1; dx += 1) {
+    for (let dy = -1; dy <= 1; dy += 1) {
+      if (occupied.has(`${x + dx},${y + dy}`)) return true;
+    }
+  }
+  return false;
+}
+
+function generateRandomDraft(noTouchRule = Boolean(State.gameState?.noTouchRule)) {
   const occupied = new Set();
   const ships = [];
   for (const spec of FLEET_SPEC) {
@@ -108,7 +128,7 @@ function generateRandomDraft() {
       for (let i = 0; i < spec.size; i += 1) {
         const x = horiz ? sx + i : sx;
         const y = horiz ? sy : sy + i;
-        if (occupied.has(`${x},${y}`)) {
+        if (hasOccupiedOrTouch(occupied, x, y, noTouchRule)) {
           ok = false;
           break;
         }
@@ -124,7 +144,7 @@ function generateRandomDraft() {
   return ships;
 }
 
-function computeGhostPreview() {
+function computeGhostPreview(noTouchRule = Boolean(State.gameState?.noTouchRule)) {
   if (!hoverCoord || !selectedShipId) return null;
   const spec = FLEET_SPEC.find(s => s.id === selectedShipId);
   if (!spec) return null;
@@ -137,12 +157,28 @@ function computeGhostPreview() {
   for (let i = 0; i < spec.size; i += 1) {
     const x = orientation === 'H' ? hoverCoord.x + i : hoverCoord.x;
     const y = orientation === 'H' ? hoverCoord.y : hoverCoord.y + i;
-    if (x < 0 || x >= 10 || y < 0 || y >= 10 || occupied.has(`${x},${y}`)) {
+    if (x < 0 || x >= 10 || y < 0 || y >= 10 || hasOccupiedOrTouch(occupied, x, y, noTouchRule)) {
       valid = false;
     }
     coords.push({ x, y });
   }
   return { coords, isValid: valid };
+}
+
+function updatePlacementGhostOverlay() {
+  if (!bsFriendlyGrid) return;
+  const ghost = computeGhostPreview();
+  const ghostMap = new Map();
+  if (ghost) {
+    ghost.coords.forEach(c => ghostMap.set(`${c.x},${c.y}`, ghost.isValid));
+  }
+  bsFriendlyGrid.querySelectorAll('.bs-cell').forEach((cell) => {
+    const k = `${cell.dataset.x},${cell.dataset.y}`;
+    cell.classList.remove('ghost-valid', 'ghost-invalid');
+    if (ghostMap.has(k)) {
+      cell.classList.add(ghostMap.get(k) ? 'ghost-valid' : 'ghost-invalid');
+    }
+  });
 }
 
 function placeDraftShip(x, y) {
@@ -233,17 +269,21 @@ function buildGrid(container, { isEnemy, interactive, ships, shots, ghostPreview
       cell.className = 'bs-cell';
       cell.dataset.x = String(x);
       cell.dataset.y = String(y);
-      cell.setAttribute('aria-label', `${COLS[x]}${y + 1}`);
-
+      let stateDesc = 'open water';
       if (sunkCoords.has(key)) {
         cell.classList.add('cell-sunk');
+        stateDesc = 'sunk ship';
       } else if (shot?.result === 'HIT' || shot?.result === 'SUNK') {
         cell.classList.add('cell-hit');
+        stateDesc = 'hit';
       } else if (shot?.result === 'MISS') {
         cell.classList.add('cell-miss');
+        stateDesc = 'miss';
       } else if (shipCoords.has(key)) {
         cell.classList.add('cell-ship');
+        stateDesc = 'your ship';
       }
+      cell.setAttribute('aria-label', `${COLS[x]}${y + 1}, ${stateDesc}`);
 
       if (ghostMap.has(key)) {
         cell.classList.add(ghostMap.get(key) ? 'ghost-valid' : 'ghost-invalid');
@@ -290,8 +330,18 @@ export function renderBs() {
 
   startCountdown(gs);
 
+  const placementActive = gs.phase === 'PLACEMENT' && !me.isReady;
   if (bsEnemyCard) bsEnemyCard.classList.toggle('active-target', isMyTurn);
-  if (bsFriendlyCard) bsFriendlyCard.classList.toggle('active-target', gs.phase === 'PLACEMENT' && !me.isReady);
+  if (bsFriendlyCard) {
+    bsFriendlyCard.classList.toggle('active-target', placementActive);
+    bsFriendlyCard.classList.toggle('bs-placement-focus', placementActive);
+  }
+
+  const enemyAfloat = Math.max(0, 5 - (opp.ships || []).filter(s => s.isSunk).length);
+  const enemyPill = bsEnemyCard?.querySelector('.badge-pill');
+  if (enemyPill) {
+    enemyPill.textContent = gs.phase === 'PLACEMENT' ? 'Enemy Waters' : `${enemyAfloat} / 5 Afloat`;
+  }
 
   buildGrid(bsEnemyGrid, {
     isEnemy: true,
@@ -300,12 +350,11 @@ export function renderBs() {
     shots: me.shotsFired,
     onCellClick: async (x, y) => {
       const res = await emitWithAck('make-move', { type: 'fire', x, y });
-      if (!res?.ok) setBsFeedback(res?.error?.message || 'Shot rejected.', true);
+      if (!res?.ok) setBsFeedback(formatBsError(res, 'Shot rejected.'), true);
       else setBsFeedback('');
     },
   });
 
-  const placementActive = gs.phase === 'PLACEMENT' && !me.isReady;
   buildGrid(bsFriendlyGrid, {
     isEnemy: false,
     interactive: placementActive,
@@ -316,7 +365,7 @@ export function renderBs() {
     onCellHover: (x, y) => {
       if (hoverCoord?.x !== x || hoverCoord?.y !== y) {
         hoverCoord = { x, y };
-        renderBs();
+        updatePlacementGhostOverlay();
       }
     },
   });
@@ -362,6 +411,7 @@ export function renderBs() {
       div.textContent = line;
       bsBattleLog.appendChild(div);
     });
+    bsBattleLog.scrollTop = bsBattleLog.scrollHeight;
   }
 
   // Result overlay
@@ -422,7 +472,7 @@ export function initBsUI({ onLeave, onReturnToLobby }) {
 
   bsLockFleetBtn?.addEventListener('click', async () => {
     const res = await emitWithAck('make-move', { type: 'place-fleet', ships: draftShips });
-    if (!res?.ok) setBsFeedback(res?.error?.message || 'Invalid fleet.', true);
+    if (!res?.ok) setBsFeedback(formatBsError(res, 'Invalid fleet.'), true);
     else setBsFeedback('');
   });
 
