@@ -179,13 +179,14 @@ async function ensurePool3D(myEpoch) {
       },
     });
   }
-  if (!pool3d.isReady()) {
-    await pool3d.init();
-    if (myEpoch !== poolEpoch) {
-      pool3d?.stop();
+  const ctrl = pool3d;
+  if (!ctrl.isReady()) {
+    await ctrl.init();
+    if (myEpoch !== poolEpoch || ctrl !== pool3d) {
+      ctrl.dispose();
       return;
     }
-    if (pool3d.isReady()) {
+    if (ctrl.isReady()) {
       poolUse3d = true;
       poolStage3d.classList.remove('hidden');
       poolTableFrame?.classList.add('has-3d');
@@ -195,7 +196,7 @@ async function ensurePool3D(myEpoch) {
     poolUse3d = true;
     poolStage3d.classList.remove('hidden');
     poolTableFrame?.classList.add('has-3d');
-    pool3d.start();
+    ctrl.start();
   }
 }
 

@@ -29,22 +29,22 @@ export function createGameLifecycleManager() {
   }
 
   function deactivateAll() {
-    if (activeGameId && registry.has(activeGameId)) {
-      try {
-        registry.get(activeGameId).deactivate?.();
-      } catch {
-        // Ensure all views still hide even if a game's deactivate throws
-      }
+    if (!activeGameId) {
+      hideAllViewsExcept(null);
+      return;
     }
-    for (const adapter of registry.values()) {
+
+    const currentId = activeGameId;
+    activeGameId = null;
+
+    if (registry.has(currentId)) {
       try {
-        adapter.deactivate?.();
+        registry.get(currentId).deactivate?.();
       } catch {
-        // Ignore
+        // Ensure all views still hide even if the active game's deactivate throws
       }
     }
     hideAllViewsExcept(null);
-    activeGameId = null;
   }
 
   function activateGame(gameId, payload, opts = {}) {
@@ -56,7 +56,11 @@ export function createGameLifecycleManager() {
 
     if (activeGameId && activeGameId !== gameId) {
       const prev = registry.get(activeGameId);
-      prev?.deactivate?.();
+      try {
+        prev?.deactivate?.();
+      } catch {
+        // Ensure previous view is still hidden and next game activates
+      }
     }
 
     hideAllViewsExcept(gameId);

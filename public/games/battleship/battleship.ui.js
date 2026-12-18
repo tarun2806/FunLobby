@@ -77,22 +77,44 @@ async function ensureBs3D(myEpoch) {
       },
     });
   }
-  if (!bs3d.isReady()) {
-    await bs3d.init();
-    if (myEpoch !== bsEpoch) {
-      bs3d?.stop();
+  const ctrl = bs3d;
+  if (!ctrl.isReady()) {
+    await ctrl.init();
+    if (myEpoch !== bsEpoch || ctrl !== bs3d) {
+      ctrl.dispose();
       return;
     }
-    if (bs3d.isReady()) {
+    if (ctrl.isReady()) {
       bsUse3d = true;
       bsStage3d.classList.remove('hidden');
-      if (State.gameState) bs3d.syncState(State.gameState);
+      if (State.gameState) ctrl.syncState(State.gameState);
     }
   } else if (myEpoch === bsEpoch) {
     bsUse3d = true;
     bsStage3d.classList.remove('hidden');
-    bs3d.start();
+    ctrl.start();
   }
+}
+
+let bsListenersAttached = false;
+
+const handleBsKeydown = (e) => {
+  if (bsView && !bsView.classList.contains('hidden') && (e.key === 'r' || e.key === 'R')) {
+    orientation = orientation === 'H' ? 'V' : 'H';
+    renderBs();
+  }
+};
+
+function attachBsWindowListeners() {
+  if (bsListenersAttached) return;
+  window.addEventListener('keydown', handleBsKeydown);
+  bsListenersAttached = true;
+}
+
+function detachBsWindowListeners() {
+  if (!bsListenersAttached) return;
+  window.removeEventListener('keydown', handleBsKeydown);
+  bsListenersAttached = false;
 }
 
 export function showBsView(visible) {
@@ -100,6 +122,7 @@ export function showBsView(visible) {
   const wasHidden = bsView.classList.contains('hidden');
   bsView.classList.toggle('hidden', !visible);
   if (visible) {
+    attachBsWindowListeners();
     if (wasHidden || !bs3d) {
       const myEpoch = ++bsEpoch;
       ensureBs3D(myEpoch);
@@ -109,6 +132,7 @@ export function showBsView(visible) {
       bs3d.start();
     }
   } else {
+    detachBsWindowListeners();
     bsEpoch += 1;
     bs3d?.stop();
     hoverCoord = null;
@@ -443,13 +467,6 @@ export function initBsUI({ onLeave, onReturnToLobby }) {
   bsRotateBtn?.addEventListener('click', () => {
     orientation = orientation === 'H' ? 'V' : 'H';
     renderBs();
-  });
-
-  window.addEventListener('keydown', (e) => {
-    if (bsView && !bsView.classList.contains('hidden') && (e.key === 'r' || e.key === 'R')) {
-      orientation = orientation === 'H' ? 'V' : 'H';
-      renderBs();
-    }
   });
 
   bsRandomizeBtn?.addEventListener('click', () => {

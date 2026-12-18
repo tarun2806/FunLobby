@@ -52,13 +52,44 @@ let isDrawing = false;
 let currentStroke = null;
 let dgTimerInterval = null;
 let lastWinVersion = -1;
+let windowListenersAttached = false;
+
+const handleWindowEnd = async () => {
+  if (!isDrawing || !currentStroke) return;
+  isDrawing = false;
+  const cmd = currentStroke;
+  currentStroke = null;
+  await emitWithAck('make-move', { type: 'canvas', cmd });
+};
+
+const handleWindowResize = () => {
+  if (dgView && !dgView.classList.contains('hidden')) resizeCanvas();
+};
+
+function attachDgWindowListeners() {
+  if (windowListenersAttached) return;
+  window.addEventListener('mouseup', handleWindowEnd);
+  window.addEventListener('touchend', handleWindowEnd);
+  window.addEventListener('resize', handleWindowResize);
+  windowListenersAttached = true;
+}
+
+function detachDgWindowListeners() {
+  if (!windowListenersAttached) return;
+  window.removeEventListener('mouseup', handleWindowEnd);
+  window.removeEventListener('touchend', handleWindowEnd);
+  window.removeEventListener('resize', handleWindowResize);
+  windowListenersAttached = false;
+}
 
 export function showDgView(visible) {
   if (!dgView) return;
   dgView.classList.toggle('hidden', !visible);
   if (visible) {
+    attachDgWindowListeners();
     resizeCanvas();
   } else {
+    detachDgWindowListeners();
     isDrawing = false;
     currentStroke = null;
     if (dgTimerInterval) {
@@ -316,23 +347,10 @@ export function initDgUI({ onLeave, onReturnToLobby }) {
     renderStroke(currentStroke);
   };
 
-  const onEnd = async () => {
-    if (!isDrawing || !currentStroke) return;
-    isDrawing = false;
-    const cmd = currentStroke;
-    currentStroke = null;
-    await emitWithAck('make-move', { type: 'canvas', cmd });
-  };
-
   dgCanvas?.addEventListener('mousedown', onStart);
   dgCanvas?.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
   dgCanvas?.addEventListener('touchstart', onStart, { passive: true });
   dgCanvas?.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  window.addEventListener('resize', () => {
-    if (dgView && !dgView.classList.contains('hidden')) resizeCanvas();
-  });
 
   dgGuessForm?.addEventListener('submit', async (e) => {
     e.preventDefault();

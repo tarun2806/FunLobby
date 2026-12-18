@@ -447,14 +447,24 @@ function applySnapshot(payload, { isRestart = false } = {}) {
 
   if (State.roomStatus === 'WAITING' || State.roomStatus === 'READY' || State.status === 'WAITING') {
     stopConfetti();
-    gameLifecycle.deactivateAll();
     renderLobby();
     showScreen('lobby');
     syncBotStatusBanner();
     return;
   }
 
-  gameLifecycle.activateGame(State.gameId || 'tic-tac-toe', payload, { isRestart });
+  const activation = gameLifecycle.activateGame(State.gameId || 'tic-tac-toe', payload, { isRestart });
+  if (!activation.ok) {
+    stopConfetti();
+    if (State.roomCode) {
+      renderLobby();
+      showScreen('lobby');
+      syncBotStatusBanner();
+    } else {
+      handleSessionLost(activation.error || 'Unsupported game.');
+    }
+    return;
+  }
   showScreen('game');
   syncBotStatusBanner();
 }

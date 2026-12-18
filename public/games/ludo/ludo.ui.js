@@ -119,13 +119,14 @@ async function ensureLudo3D(gs, myEpoch = ludoEpoch) {
       },
     });
   }
-  if (!ludo3d.isReady()) {
-    await ludo3d.init();
-    if (myEpoch !== ludoEpoch) {
-      ludo3d?.stop();
+  const ctrl = ludo3d;
+  if (!ctrl.isReady()) {
+    await ctrl.init();
+    if (myEpoch !== ludoEpoch || ctrl !== ludo3d) {
+      ctrl.dispose();
       return;
     }
-    if (ludo3d.isReady()) {
+    if (ctrl.isReady()) {
       ludoUse3d = true;
       ludoStage3d.classList.remove('hidden');
       ludoBoardWrap?.classList.add('has-3d');
@@ -134,10 +135,10 @@ async function ensureLudo3D(gs, myEpoch = ludoEpoch) {
     ludoUse3d = true;
     ludoStage3d.classList.remove('hidden');
     ludoBoardWrap?.classList.add('has-3d');
-    ludo3d.start();
+    ctrl.start();
   }
-  if (myEpoch === ludoEpoch && ludoUse3d && ludo3d?.isReady() && gs) {
-    ludo3d.syncBoard(gs, (p, step, tIdx) => {
+  if (myEpoch === ludoEpoch && ctrl === ludo3d && ludoUse3d && ctrl.isReady() && gs) {
+    ctrl.syncBoard(gs, (p, step, tIdx) => {
       const [gx, gy] = getTokenCoords(p, tIdx);
       return { r: gy, c: gx };
     });

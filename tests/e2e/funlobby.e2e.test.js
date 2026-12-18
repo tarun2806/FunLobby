@@ -901,11 +901,16 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
     await assertNoGameViewsVisible(guest);
 
     const transitions = [
-      { btn: '#leader-game-ttt', badge: 'Tic Tac Toe', view: '#ttt-view', returnBtn: '#ttt-return-lobby-btn' },
-      { btn: '#leader-game-uno', badge: 'UNO', view: '#uno-view', returnBtn: '#uno-return-lobby-btn' },
-      { btn: '#leader-game-c4', badge: 'Connect 4', view: '#c4-view', returnBtn: '#c4-return-lobby-btn' },
-      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn' },
-      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn' },
+      { btn: '#leader-game-ttt', badge: 'Tic Tac Toe', view: '#ttt-view', returnBtn: '#ttt-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-uno', badge: 'UNO', view: '#uno-view', returnBtn: '#uno-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-c4', badge: 'Connect 4', view: '#c4-view', returnBtn: '#c4-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-wd', badge: 'Word Duel', view: '#wd-view', returnBtn: '#wd-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-qb', badge: 'Quiz Battle', view: '#qb-view', returnBtn: '#qb-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-ludo', badge: 'Ludo', view: '#ludo-view', returnBtn: '#ludo-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-bs', badge: 'Battleship', view: '#bs-view', returnBtn: '#bs-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-ck', badge: 'Checkers', view: '#ck-view', returnBtn: '#ck-return-lobby-btn', waitMs: 50 },
+      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn', waitMs: 0 },
     ];
 
     for (const step of transitions) {
@@ -923,8 +928,9 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
         assertSingleGameViewVisible(guest, step.view),
       ]);
 
-      // Give 3D stages a brief moment to mount/start async init before returning to lobby
-      await leader.waitForTimeout(200);
+      if (step.waitMs > 0) {
+        await leader.waitForTimeout(step.waitMs);
+      }
       await leader.click(step.returnBtn);
       try {
         await Promise.all([
@@ -938,6 +944,9 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
         assertNoGameViewsVisible(leader),
         assertNoGameViewsVisible(guest),
       ]);
+      if (step.view === '#bs-view') {
+        await leader.keyboard.press('r');
+      }
     }
 
     // Leave lobby back to home and verify 0 game views remain visible
@@ -950,5 +959,91 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
   } finally {
     await ctx1.close();
     await ctx2.close();
+  }
+});
+
+test('Lifecycle E2E (3-5p): Draw & Guess and Werewolf transitions clean up views and global listeners', async () => {
+  appCtx.resetStateForTests();
+
+  const contexts = await Promise.all(
+    Array.from({ length: 5 }, () => browser.newContext({ viewport: { width: 1280, height: 800 } })),
+  );
+  const pages = await Promise.all(contexts.map((ctx) => openPlayerPage(ctx)));
+
+  const assertNoGameViewsVisible = async (p) => {
+    assert.equal(await p.locator('.game-view:not(.hidden)').count(), 0);
+  };
+
+  const assertSingleGameViewVisible = async (p, viewSelector) => {
+    await p.waitForSelector(`${viewSelector}:not(.hidden)`);
+    assert.equal(await p.locator('.game-view:not(.hidden)').count(), 1);
+    assert.equal(await p.locator(`${viewSelector}:not(.hidden)`).count(), 1);
+  };
+
+  try {
+    const leader = pages[0].page;
+    await leader.fill('#your-name', 'SquadLeader');
+    await leader.click('#create-party-btn');
+    await leader.waitForSelector('#lobby-screen.active');
+    const roomCode = (await leader.textContent('#room-code-text')).trim();
+
+    // Join 2 guests first for Draw & Guess (min 3 players)
+    for (let i = 1; i <= 2; i += 1) {
+      const p = pages[i].page;
+      await p.fill('#your-name', `Squad${i}`);
+      await p.fill('#room-code-input', roomCode);
+      await p.click('#join-btn');
+      await p.waitForSelector('#lobby-screen.active');
+    }
+
+    await leader.click('#leader-game-dg');
+    for (let i = 1; i <= 2; i += 1) {
+      await pages[i].page.waitForFunction(() => document.getElementById('lobby-game-badge')?.textContent.includes('Draw & Guess'));
+      await pages[i].page.click('#ready-btn');
+    }
+    await leader.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await leader.click('#start-game-btn');
+
+    await Promise.all([0, 1, 2].map((i) => assertSingleGameViewVisible(pages[i].page, '#dg-view')));
+
+    await leader.click('#dg-return-lobby-btn');
+    await Promise.all([0, 1, 2].map((i) => pages[i].page.waitForSelector('#lobby-screen.active')));
+    await Promise.all([0, 1, 2].map((i) => assertNoGameViewsVisible(pages[i].page)));
+
+    // Trigger resize after leaving Draw & Guess to confirm detached window listener causes no errors
+    await leader.setViewportSize({ width: 1100, height: 760 });
+
+    // Join 2 more guests for Werewolf (min 5 players)
+    for (let i = 3; i <= 4; i += 1) {
+      const p = pages[i].page;
+      await p.fill('#your-name', `Squad${i}`);
+      await p.fill('#room-code-input', roomCode);
+      await p.click('#join-btn');
+      await p.waitForSelector('#lobby-screen.active');
+    }
+
+    await leader.click('#leader-game-ww');
+    for (let i = 1; i <= 4; i += 1) {
+      await pages[i].page.waitForFunction(() => document.getElementById('lobby-game-badge')?.textContent.includes('Werewolf'));
+      await pages[i].page.click('#ready-btn');
+    }
+    await leader.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+    await leader.click('#start-game-btn');
+
+    await Promise.all(pages.map(({ page }) => assertSingleGameViewVisible(page, '#ww-view')));
+
+    await leader.click('#ww-return-lobby-btn');
+    await Promise.all(pages.map(({ page }) => page.waitForSelector('#lobby-screen.active')));
+    await Promise.all(pages.map(({ page }) => assertNoGameViewsVisible(page)));
+
+    await leader.click('#cancel-lobby-btn');
+    await leader.waitForSelector('#home-screen.active');
+    await assertNoGameViewsVisible(leader);
+
+    for (const { errors } of pages) {
+      assert.deepEqual(errors, []);
+    }
+  } finally {
+    await Promise.all(contexts.map((ctx) => ctx.close()));
   }
 });

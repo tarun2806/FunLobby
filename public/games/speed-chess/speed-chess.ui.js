@@ -78,13 +78,14 @@ async function ensureSc3D(myEpoch) {
       },
     });
   }
-  if (!sc3d.isReady()) {
-    await sc3d.init();
-    if (myEpoch !== scEpoch) {
-      sc3d?.stop();
+  const ctrl = sc3d;
+  if (!ctrl.isReady()) {
+    await ctrl.init();
+    if (myEpoch !== scEpoch || ctrl !== sc3d) {
+      ctrl.dispose();
       return;
     }
-    if (sc3d.isReady()) {
+    if (ctrl.isReady()) {
       use3d = true;
       scStage3d.classList.remove('hidden');
       boardWrapEl?.classList.add('has-3d');
@@ -94,7 +95,7 @@ async function ensureSc3D(myEpoch) {
     use3d = true;
     scStage3d.classList.remove('hidden');
     boardWrapEl?.classList.add('has-3d');
-    sc3d.start();
+    ctrl.start();
   }
 }
 
