@@ -77,11 +77,18 @@
   --radius-xl: 20px;
 
   /* Motion */
-  --transition: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  --spring:     0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition:    0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  --spring:        0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --arcade-bounce: 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Competitive Arena Surface Tokens */
+  --arena-obsidian: #141821;
+  --arena-slate:    #1e2433;
+  --arena-gold:     #f59e0b;
 
   /* Font Families */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-arcade:  'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font:         'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --mono:         'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
@@ -95,6 +102,9 @@ html {
 body {
   font-family: var(--font);
   background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(200, 90, 50, 0.06), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 10%, rgba(47, 122, 90, 0.05), transparent 55%);
   color: var(--text-primary);
   min-height: 100dvh;
   display: flex;

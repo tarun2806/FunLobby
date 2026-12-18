@@ -4,14 +4,14 @@
 :root {
   --bs-panel: var(--bg-card);
   --bs-elevated: var(--bg);
-  --bs-water: #1d3557;
-  --bs-water-hv: #274773;
-  --bs-border: #325482;
+  --bs-water: #1d6fb8;
+  --bs-water-hv: #2884d4;
+  --bs-border: rgba(255, 255, 255, 0.28);
   --bs-sonar: #c85a32;
   --bs-sonar-dim: rgba(200, 90, 50, 0.22);
-  --bs-hit: #c93b2b;
-  --bs-miss: #e4ddd0;
-  --bs-hull: #526071;
+  --bs-hit: #dc2626;
+  --bs-miss: #ffffff;
+  --bs-hull: #64748b;
   --bs-cell: clamp(24px, 3vw, 36px);
 }
 
@@ -153,29 +153,31 @@
 }
 
 .bs-cell.cell-ship {
-  background: var(--bs-hull);
-  border-color: #94a3b8;
+  background: linear-gradient(145deg, #94a3b8, #475569);
+  border-color: #e2e8f0;
+  box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.35);
 }
 
 .bs-cell.cell-miss::after {
   content: '';
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  background: var(--bs-miss);
-  opacity: 0.85;
+  border: 2px solid #ffffff;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.45);
 }
 
 .bs-cell.cell-hit {
-  background: rgba(201, 59, 43, 0.35);
-  border-color: #f87171;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.65) 0%, rgba(220, 38, 38, 0.55) 70%);
+  border-color: #fca5a5;
 }
 
 .bs-cell.cell-hit::after {
-  content: '✕';
-  color: #fecaca;
-  font-weight: 800;
+  content: '💥';
   font-size: 0.95rem;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 .bs-cell.cell-sunk {

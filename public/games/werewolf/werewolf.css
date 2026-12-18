@@ -17,16 +17,16 @@
   gap: 14px;
   padding: 14px 20px;
   border-radius: var(--radius-lg);
-  background: #18181b;
-  border: 1px solid #27272a;
-  border-bottom: 4px solid #52525b;
+  background: linear-gradient(135deg, #141324, #252042);
+  border: 1px solid #38305c;
+  border-bottom: 4px solid #6366f1;
   color: #faf7f2;
   flex-wrap: wrap;
   box-shadow: var(--shadow-md);
 }
 
 .ww-banner.day-mode {
-  background: var(--bg-card);
+  background: linear-gradient(135deg, #fffdf8, #fef3c7);
   border: 1px solid var(--border);
   border-bottom: 4px solid var(--warning);
   color: var(--text-primary);

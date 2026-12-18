@@ -70,9 +70,10 @@
   position: relative;
   width: 100%;
   padding: 14px;
-  background: #3d2c1e;
-  border-radius: var(--radius-lg);
-  border: 2px solid #2a1e14;
+  background: linear-gradient(145deg, #5d3a22, #3d2414);
+  border-radius: 14px;
+  border: 2px solid #28160a;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 224, 178, 0.2);
   box-shadow: var(--shadow-lg);
 }
 

@@ -27,30 +27,32 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 16px;
-  padding: 12px 18px;
-  background: var(--qb-surface);
-  border: 1px solid var(--qb-border);
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #161b2e, #232a47);
+  border: 1px solid #333c63;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+  color: #f8fafc;
 }
 
 .qb-round-pill,
 .qb-streak-pill {
+  font-family: var(--font-arcade);
   font-weight: 700;
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--qb-border);
-  color: var(--qb-text);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
   white-space: nowrap;
 }
 
 .qb-streak-pill {
-  background: var(--warning-soft);
-  border-color: rgba(183, 121, 31, 0.35);
-  color: #8c5a12;
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fde68a;
 }
 
 .qb-timer-wrap {

@@ -422,17 +422,17 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .game-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--border-hv);
+  transform: translateY(-5px);
+  border-color: var(--accent-border);
   box-shadow: var(--shadow-lg);
 }
 .game-card.bot-unsupported {
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
 .game-card-banner {
   position: relative;
-  height: 124px;
+  height: 128px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -441,6 +441,20 @@
   border-bottom: 1px solid var(--border);
   overflow: hidden;
 }
+/* Per-Game Art-Directed Card Banners */
+.game-card[data-game-id="tic-tac-toe"] .game-card-banner { background: linear-gradient(135deg, #f3ede2, #e8dfd0); }
+.game-card[data-game-id="uno"] .game-card-banner         { background: linear-gradient(135deg, #fef2f2, #fde68a); }
+.game-card[data-game-id="connect-4"] .game-card-banner   { background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+.game-card[data-game-id="word-duel"] .game-card-banner   { background: linear-gradient(135deg, #fefce8, #f3e8d2); }
+.game-card[data-game-id="speed-chess"] .game-card-banner { background: linear-gradient(135deg, #efe4d2, #d8c2a3); }
+.game-card[data-game-id="quiz-battle"] .game-card-banner { background: linear-gradient(135deg, #eef2ff, #e0e7ff); }
+.game-card[data-game-id="ludo"] .game-card-banner        { background: linear-gradient(135deg, #ecfdf5, #fef3c7); }
+.game-card[data-game-id="draw-guess"] .game-card-banner  { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); }
+.game-card[data-game-id="werewolf"] .game-card-banner    { background: linear-gradient(135deg, #1e1b2e, #2d2645); }
+.game-card[data-game-id="werewolf"] .game-card-banner .badge-pill { background: rgba(255,255,255,0.14); color: #f8fafc; border-color: rgba(255,255,255,0.22); }
+.game-card[data-game-id="battleship"] .game-card-banner  { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+.game-card[data-game-id="checkers"] .game-card-banner    { background: linear-gradient(135deg, #f5ebe0, #e6ccb2); }
+.game-card[data-game-id="eight-ball-pool"] .game-card-banner { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
 .game-card-banner .badge-pill {
   position: absolute;
   top: 10px;
@@ -456,7 +470,7 @@
   transition: transform var(--transition);
 }
 .game-card:hover .game-card-artwork {
-  transform: scale(1.03);
+  transform: scale(1.06) translateY(-2px);
 }
 
 .game-card-body {

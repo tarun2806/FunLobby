@@ -76,11 +76,12 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: var(--bg-card);
-  border: 1.5px dashed var(--accent-border);
+  background: linear-gradient(135deg, #ffffff, #fdf7f2);
+  border: 2px dashed var(--accent-border);
   border-radius: var(--radius-md);
   padding: 14px 16px;
-  transition: border-color var(--transition), background var(--transition);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition), background var(--transition), transform var(--transition);
 }
 .room-code-display:hover {
   border-color: var(--accent);
@@ -266,16 +267,18 @@
 }
 
 .lobby-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-xs);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.78rem;
+  font-family: var(--font-arcade);
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--bg-card);
-  background: var(--text-primary);
+  background: linear-gradient(135deg, #27272a, #18181b);
+  box-shadow: var(--shadow-sm);
   flex-shrink: 0;
 }
 .lobby-player-row.empty-slot .lobby-avatar {

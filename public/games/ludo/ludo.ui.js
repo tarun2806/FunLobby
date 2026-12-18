@@ -176,7 +176,7 @@ function drawLudoCanvas(gs) {
     }
   });
 
-  // 4. Center Goal Triangles
+  // 4. Center Goal Triangles + Star Emblem
   const cx = 7.5 * c;
   const cy = 7.5 * c;
   const tris = [
@@ -193,9 +193,22 @@ function drawLudoCanvas(gs) {
     ctx.lineTo(t.pts[1][0], t.pts[1][1]);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#475569';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   });
+  ctx.beginPath();
+  ctx.arc(cx, cy, c * 0.48, 0, Math.PI * 2);
+  ctx.fillStyle = '#faf7f2';
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#1e293b';
+  ctx.font = `${c * 0.56}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✦', cx, cy + 1);
 
   // 5. Tokens
   const me = gs.players.find(p => p.isYou);
@@ -230,19 +243,31 @@ function drawLudoCanvas(gs) {
         ctx.fill();
       }
 
+      // Wooden/3D Pawn Token Shadow + Base + Cap
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px + 1.5, py + 3, radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(px - radius * 0.3, py - radius * 0.3, radius * 0.1, px, py, radius);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.28, player.hex);
+      grad.addColorStop(1, player.hex);
       ctx.beginPath();
       ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.fillStyle = player.hex;
+      ctx.fillStyle = grad;
       ctx.fill();
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(px, py, radius * 0.55, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.lineWidth = 1.5;
+      ctx.arc(px, py - 1, radius * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
+      ctx.restore();
     });
   });
 }

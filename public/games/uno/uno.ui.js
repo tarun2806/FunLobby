@@ -71,7 +71,8 @@ function formatCardLabel(value) {
 function createCardElement(card, { interactive = false, playable = false } = {}) {
   const el = document.createElement(interactive ? 'button' : 'div');
   if (interactive) el.type = 'button';
-  el.className = `uno-card ${card.color}${playable ? ' playable' : ''}`;
+  const isDraw4 = card.value === 'wild_draw4';
+  el.className = `uno-card ${card.color}${isDraw4 ? ' is-draw4' : ''}${playable ? ' playable' : ''}`;
   const label = formatCardLabel(card.value);
   el.setAttribute('aria-label', `${card.color} ${card.value.replace('_', ' ')}`);
 
@@ -84,8 +85,20 @@ function createCardElement(card, { interactive = false, playable = false } = {})
   corner.textContent = label;
 
   const center = document.createElement('span');
-  center.className = 'uno-card-center';
-  center.textContent = label;
+  center.className = `uno-card-center${(label === '6' || label === '9') ? ' is-underlined' : ''}`;
+  if (isDraw4) {
+    const quad = document.createElement('span');
+    quad.className = 'uno-wild-quad-cards';
+    quad.setAttribute('aria-hidden', 'true');
+    ['red', 'blue', 'yellow', 'green'].forEach((c) => {
+      const mini = document.createElement('span');
+      mini.className = `uno-wild-mini ${c}`;
+      quad.appendChild(mini);
+    });
+    center.appendChild(quad);
+  } else {
+    center.textContent = label;
+  }
 
   const cornerBr = document.createElement('span');
   cornerBr.className = 'uno-card-corner-br';

@@ -570,8 +570,19 @@ async function leaveAndGoHome(triggerBtn = null) {
   focusHomeName();
 }
 
+let pendingReturnToLobby = false;
+
 async function returnToLobby(triggerBtn = null) {
-  if (!socket.connected || !State.roomCode || !State.isHost) return;
+  if (!State.roomCode || !State.isHost) return;
+  if (!socket.connected) {
+    pendingReturnToLobby = true;
+    gameLifecycle.notifyFeedback(State.gameId, 'Reconnecting — returning to lobby…', {
+      isError: false,
+      reason: 'return-to-lobby-queued',
+    });
+    return;
+  }
+  pendingReturnToLobby = false;
   if (triggerBtn) triggerBtn.disabled = true;
   const res = await emitWithAck('return-to-lobby', {});
   if (triggerBtn) triggerBtn.disabled = false;
@@ -616,7 +627,11 @@ socket.on('connect', async () => {
 
     if (socket.connected) setConnectionStatus('connected', 'Connected');
     if (!res.ok) {
+      pendingReturnToLobby = false;
       handleSessionLost(res.message || 'Room is no longer available.');
+    } else if (pendingReturnToLobby && State.isHost && State.roomCode) {
+      pendingReturnToLobby = false;
+      await returnToLobby();
     }
   }
 });

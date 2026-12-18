@@ -268,13 +268,54 @@
   flex-shrink: 0;
   transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
 }
-.uno-card.red    { background: linear-gradient(155deg, #df5344, #c93b2b 58%, #972417); }
-.uno-card.blue   { background: linear-gradient(155deg, #3b74b5, #265c96 58%, #1a3f68); }
-.uno-card.green  { background: linear-gradient(155deg, #3b966c, #2b7a56 58%, #1b543a); }
-.uno-card.yellow { background: linear-gradient(155deg, #eab308, #d19419 58%, #9b6a0c); color: #18181b; }
+.uno-card.red    { background: linear-gradient(155deg, #ef4444, #dc2626 58%, #991b1b); }
+.uno-card.blue   { background: linear-gradient(155deg, #3b82f6, #1d4ed8 58%, #1e3a8a); }
+.uno-card.green  { background: linear-gradient(155deg, #22c55e, #16a34a 58%, #14532d); }
+.uno-card.yellow { background: linear-gradient(155deg, #facc15, #eab308 58%, #a16207); color: #ffffff; }
 .uno-card.wild {
-  background: conic-gradient(from 45deg, #c93b2b 0deg 90deg, #265c96 90deg 180deg, #d19419 180deg 270deg, #2b7a56 270deg 360deg);
+  background: linear-gradient(155deg, #27272a, #111827 70%, #09090b);
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+.uno-card.wild .uno-card-oval {
+  background: conic-gradient(from 30deg, #dc2626 0deg 90deg, #1d4ed8 90deg 180deg, #eab308 180deg 270deg, #16a34a 270deg 360deg);
+  border-color: #ffffff;
+}
+.uno-card.wild.is-draw4 .uno-card-oval {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #ffffff;
+}
+.uno-wild-quad-cards {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  z-index: 1;
+}
+.uno-wild-mini {
+  position: absolute;
+  width: 18px;
+  height: 26px;
+  border-radius: 4px;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.uno-wild-mini.red    { background: #dc2626; top: 18px; left: 2px; transform: rotate(-10deg); }
+.uno-wild-mini.blue   { background: #1d4ed8; top: 8px;  left: 11px; transform: rotate(-3deg); }
+.uno-wild-mini.yellow { background: #eab308; top: 16px; left: 20px; transform: rotate(6deg); }
+.uno-wild-mini.green  { background: #16a34a; top: 4px;  left: 24px; transform: rotate(12deg); }
+.uno-card-center.is-underlined {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#uno-call-btn:not(:disabled) {
+  background: linear-gradient(135deg, #ef4444, #d97706);
+  color: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.42);
+  animation: uno-call-pulse 1.1s ease-in-out infinite;
+}
+@keyframes uno-call-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 .uno-card.back {
   background: linear-gradient(155deg, #27272a, #18181b);
@@ -316,8 +357,8 @@
   width: 68px;
   height: 104px;
   border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.88);
-  background: rgba(0, 0, 0, 0.12);
+  border: 3px solid rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.14);
   transform: rotate(16deg);
   pointer-events: none;
 }

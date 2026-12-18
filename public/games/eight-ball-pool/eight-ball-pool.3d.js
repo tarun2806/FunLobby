@@ -49,6 +49,7 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
   let ballMeshes = new Map();
   let cueStickGroup = null;
   let aimLine = null;
+  let deflectLine = null;
   let ghostRing = null;
   let initialized = false;
   let initializing = false;
@@ -56,37 +57,40 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
 
   function makeBallTexture(THREE, id) {
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 64;
+    canvas.width = 256;
+    canvas.height = 128;
     const ctx = canvas.getContext('2d');
 
     if (id === 0) {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, 128, 64);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#fafaf9';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = '#dc2626';
       ctx.beginPath();
-      ctx.arc(64, 32, 4, 0, Math.PI * 2);
+      ctx.arc(128, 64, 8, 0, Math.PI * 2);
       ctx.fill();
     } else if (id >= 9) {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, 128, 64);
+      ctx.fillStyle = '#fafaf9';
+      ctx.fillRect(0, 0, 256, 128);
       ctx.fillStyle = BALL_COLORS[id];
-      ctx.fillRect(0, 16, 128, 32);
+      ctx.fillRect(0, 32, 256, 64);
     } else {
       ctx.fillStyle = BALL_COLORS[id];
-      ctx.fillRect(0, 0, 128, 64);
+      ctx.fillRect(0, 0, 256, 128);
     }
 
     if (id > 0) {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(64, 32, 12, 0, Math.PI * 2);
+      ctx.arc(128, 64, 24, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 14px sans-serif';
+      ctx.font = 'bold 28px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(id), 64, 33);
+      ctx.fillText(String(id), 128, 66);
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -246,6 +250,17 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     ghostRing.position.y = 0.03;
     scene.add(ghostRing);
 
+    const deflectGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.04, 0),
+      new THREE.Vector3(1, 0.04, 0),
+    ]);
+    deflectLine = new THREE.Line(
+      deflectGeo,
+      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 })
+    );
+    deflectLine.visible = false;
+    scene.add(deflectLine);
+
     stage.attachCameraPresets([
       { label: 'Top View', pos: [0, 10.6, 0.4] },
       { label: 'Cinematic', pos: [0, 6.2, 6.6] },
@@ -296,18 +311,60 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     if (aimLine && ghostRing) {
       aimLine.visible = Boolean(showAim);
       ghostRing.visible = Boolean(showAim);
+      if (deflectLine) deflectLine.visible = false;
       if (showAim) {
-        const cx = toWorldX(cue.x);
-        const cz = toWorldZ(cue.y);
         const dx = Math.cos(aimAngle);
         const dz = Math.sin(aimAngle);
-        const len = 3.2;
+        let closestT = 1200;
+        let hitBall = null;
+        if (dx > 0.0001) closestT = Math.min(closestT, (TABLE_WIDTH - RAIL - BALL_RADIUS - cue.x) / dx);
+        if (dx < -0.0001) closestT = Math.min(closestT, (RAIL + BALL_RADIUS - cue.x) / dx);
+        if (dz > 0.0001) closestT = Math.min(closestT, (TABLE_HEIGHT - RAIL - BALL_RADIUS - cue.y) / dz);
+        if (dz < -0.0001) closestT = Math.min(closestT, (RAIL + BALL_RADIUS - cue.y) / dz);
+
+        const minDist = BALL_RADIUS * 2;
+        for (const b of balls) {
+          if (b.id === 0 || b.pocketed) continue;
+          const ocX = cue.x - b.x;
+          const ocY = cue.y - b.y;
+          const bCoef = ocX * dx + ocY * dz;
+          const cCoef = ocX * ocX + ocY * ocY - minDist * minDist;
+          const disc = bCoef * bCoef - cCoef;
+          if (disc >= 0) {
+            const t = -bCoef - Math.sqrt(disc);
+            if (t > 0 && t < closestT) {
+              closestT = t;
+              hitBall = b;
+            }
+          }
+        }
+
+        const endPxX = cue.x + dx * closestT;
+        const endPxY = cue.y + dz * closestT;
+        const cx = toWorldX(cue.x);
+        const cz = toWorldZ(cue.y);
+        const ex = toWorldX(endPxX);
+        const ez = toWorldZ(endPxY);
+
         const posAttr = aimLine.geometry.getAttribute('position');
         posAttr.setXYZ(0, cx, 0.04, cz);
-        posAttr.setXYZ(1, cx + dx * len, 0.04, cz + dz * len);
+        posAttr.setXYZ(1, ex, 0.04, ez);
         posAttr.needsUpdate = true;
         aimLine.computeLineDistances();
-        ghostRing.position.set(cx + dx * len, 0.03, cz + dz * len);
+        ghostRing.position.set(ex, 0.03, ez);
+        ghostRing.material.color.setHex(hitBall ? 0x10b981 : 0xe2e8f0);
+
+        if (hitBall && deflectLine) {
+          const nx = (hitBall.x - endPxX) / minDist;
+          const nz = (hitBall.y - endPxY) / minDist;
+          const bx = toWorldX(hitBall.x);
+          const bz = toWorldZ(hitBall.y);
+          const dAttr = deflectLine.geometry.getAttribute('position');
+          dAttr.setXYZ(0, bx, 0.04, bz);
+          dAttr.setXYZ(1, toWorldX(hitBall.x + nx * 72), 0.04, toWorldZ(hitBall.y + nz * 72));
+          dAttr.needsUpdate = true;
+          deflectLine.visible = true;
+        }
       }
     }
   }
