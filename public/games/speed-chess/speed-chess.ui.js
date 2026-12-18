@@ -54,50 +54,7 @@ let sc3d = null;
 let use3d = false;
 let scEpoch = 0;
 
-export function disposeSc3D() {
-  scEpoch += 1;
-  if (sc3d) {
-    sc3d.dispose();
-    sc3d = null;
-  }
-  use3d = false;
-  scStage3d?.classList.add('hidden');
-  boardWrapEl?.classList.remove('has-3d');
-}
-
-async function ensureSc3D(myEpoch) {
-  if (!scStage3d) return;
-  if (!sc3d) {
-    sc3d = createSc3DController({
-      container: scStage3d,
-      onSquareSelect: (r, c) => handleSquareClick(r, c),
-      onFallback: () => {
-        use3d = false;
-        scStage3d.classList.add('hidden');
-        boardWrapEl?.classList.remove('has-3d');
-      },
-    });
-  }
-  const ctrl = sc3d;
-  if (!ctrl.isReady()) {
-    await ctrl.init();
-    if (myEpoch !== scEpoch || ctrl !== sc3d) {
-      ctrl.dispose();
-      return;
-    }
-    if (ctrl.isReady()) {
-      use3d = true;
-      scStage3d.classList.remove('hidden');
-      boardWrapEl?.classList.add('has-3d');
-      renderSc();
-    }
-  } else if (myEpoch === scEpoch) {
-    use3d = true;
-    scStage3d.classList.remove('hidden');
-    boardWrapEl?.classList.add('has-3d');
-    ctrl.start();
-  }
-}
+export function disposeSc3D() {}
 
 function formatClock(ms) {
   const clamped = Math.max(0, ms);
@@ -148,21 +105,9 @@ function tickClock() {
 }
 
 export function showScView(visible) {
-  const wasHidden = viewEl.classList.contains('hidden');
   viewEl.classList.toggle('hidden', !visible);
-  if (visible) {
-    if (wasHidden || !sc3d) {
-      const myEpoch = ++scEpoch;
-      ensureSc3D(myEpoch);
-    } else if (sc3d.isReady()) {
-      use3d = true;
-      scStage3d?.classList.remove('hidden');
-      boardWrapEl?.classList.add('has-3d');
-      sc3d.start();
-    }
-  } else {
+  if (!visible) {
     scEpoch += 1;
-    sc3d?.stop();
     stopClockLoop();
     selectedSquare = null;
   }
@@ -172,6 +117,34 @@ export function setScFeedback(message = '', isError = false) {
   if (!feedbackEl) return;
   feedbackEl.textContent = message;
   feedbackEl.classList.toggle('error', Boolean(isError));
+}
+
+function syncSc3D(gs) {
+  if (!use3d || !sc3d?.isReady() || !gs) return;
+  const myColor = gs.yourColor || 'w';
+  const isMyTurn = gs.status === 'playing' && gs.turn === myColor;
+  const legalForSelected = (isMyTurn && selectedSquare)
+    ? (gs.legalMoves || []).filter((m) => m.from.r === selectedSquare.r && m.from.c === selectedSquare.c)
+    : [];
+
+  let inCheckKing = null;
+  if (gs.inCheck) {
+    for (let rr = 0; rr < 8; rr++) {
+      for (let cc = 0; cc < 8; cc++) {
+        const pc = gs.board?.[rr]?.[cc];
+        if (pc && pc.type === 'k' && pc.color === gs.turn) {
+          inCheckKing = { r: rr, c: cc };
+        }
+      }
+    }
+  }
+  sc3d.syncBoard(gs.board, {
+    perspective: myColor,
+    selectedSquare,
+    legalTargets: legalForSelected.map((m) => m.to),
+    lastMove: gs.lastMove || null,
+    inCheckKing,
+  });
 }
 
 export function renderSc() {
@@ -290,32 +263,14 @@ function renderScBoard(gs, myColor) {
     }
   }
 
-  if (use3d && sc3d?.isReady()) {
-    let inCheckKing = null;
-    if (gs.inCheck) {
-      for (let rr = 0; rr < 8; rr++) {
-        for (let cc = 0; cc < 8; cc++) {
-          const pc = gs.board?.[rr]?.[cc];
-          if (pc && pc.type === 'k' && pc.color === gs.turn) {
-            inCheckKing = { r: rr, c: cc };
-          }
-        }
-      }
-    }
-    if (gs.inCheck && gs.status === 'playing') {
-      setScFeedback(isMyTurn ? 'Check! Protect your King.' : 'Check! Opponent is in check.', isMyTurn);
-    }
-    if (historyEl) {
-      historyEl.scrollTop = historyEl.scrollHeight;
-    }
-    sc3d.syncBoard(gs.board, {
-      perspective: myColor,
-      selectedSquare,
-      legalTargets: legalForSelected.map((m) => m.to),
-      lastMove: gs.lastMove || null,
-      inCheckKing,
-    });
+  if (gs.inCheck && gs.status === 'playing') {
+    const isMyTurnNow = gs.turn === (gs.yourColor || 'w');
+    setScFeedback(isMyTurnNow ? 'Check! Protect your King.' : 'Check! Opponent is in check.', isMyTurnNow);
   }
+  if (historyEl) {
+    historyEl.scrollTop = historyEl.scrollHeight;
+  }
+  syncSc3D(gs);
 }
 
 async function handleSquareClick(r, c) {

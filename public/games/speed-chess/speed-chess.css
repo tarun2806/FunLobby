@@ -109,8 +109,8 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.sc-square.light { background-color: #efe7d6; }
-.sc-square.dark  { background-color: #7b8a99; }
+.sc-square.light { background-color: #efe4cf; }
+.sc-square.dark  { background-color: #7c5c43; }
 .sc-square.last-move::after {
   content: '';
   position: absolute;
@@ -177,9 +177,9 @@
   pointer-events: none;
 }
 .sc-square.light .sc-coord-rank,
-.sc-square.light .sc-coord-file { color: #52525b; }
+.sc-square.light .sc-coord-file { color: #7c5c43; }
 .sc-square.dark .sc-coord-rank,
-.sc-square.dark .sc-coord-file { color: #f4f4f5; }
+.sc-square.dark .sc-coord-file { color: #efe4cf; }
 
 .sc-side-panel {
   padding: 16px;

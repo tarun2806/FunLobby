@@ -111,10 +111,10 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
 
     stage = await createThreeStage({
       container,
-      fov: 38,
-      cameraPos: [0, 6.8, 6.2],
+      fov: 40,
+      cameraPos: [0, 10.6, 0.4],
       lookAt: [0, 0, 0],
-      background: 0x060912,
+      background: 0x22201e,
       onPointerMove: (e) => {
         const pt = pointerToTableCoords(e.clientX, e.clientY);
         if (pt) onAimMove?.(pt, e);
@@ -247,11 +247,11 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     scene.add(ghostRing);
 
     stage.attachCameraPresets([
+      { label: 'Top View', pos: [0, 10.6, 0.4] },
       { label: 'Cinematic', pos: [0, 6.2, 6.6] },
       { label: 'Player POV', pos: [-5.6, 3.8, 4.8] },
-      { label: 'Top View', pos: [0, 10.6, 0.4] },
     ], 0);
-    stage.introFlyIn([0, 10.5, 9.5], 760);
+    stage.introFlyIn([0, 12.2, 3.2], 620);
 
     initialized = true;
     initializing = false;

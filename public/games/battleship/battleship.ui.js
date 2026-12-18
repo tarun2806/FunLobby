@@ -56,45 +56,7 @@ let bs3d = null;
 let bsUse3d = false;
 let bsEpoch = 0;
 
-export function disposeBs3D() {
-  bsEpoch += 1;
-  if (bs3d) {
-    bs3d.dispose();
-    bs3d = null;
-  }
-  bsUse3d = false;
-  bsStage3d?.classList.add('hidden');
-}
-
-async function ensureBs3D(myEpoch) {
-  if (!bsStage3d) return;
-  if (!bs3d) {
-    bs3d = createBs3DController({
-      container: bsStage3d,
-      onFallback: () => {
-        bsUse3d = false;
-        bsStage3d.classList.add('hidden');
-      },
-    });
-  }
-  const ctrl = bs3d;
-  if (!ctrl.isReady()) {
-    await ctrl.init();
-    if (myEpoch !== bsEpoch || ctrl !== bs3d) {
-      ctrl.dispose();
-      return;
-    }
-    if (ctrl.isReady()) {
-      bsUse3d = true;
-      bsStage3d.classList.remove('hidden');
-      if (State.gameState) ctrl.syncState(State.gameState);
-    }
-  } else if (myEpoch === bsEpoch) {
-    bsUse3d = true;
-    bsStage3d.classList.remove('hidden');
-    ctrl.start();
-  }
-}
+export function disposeBs3D() {}
 
 let bsListenersAttached = false;
 
@@ -119,22 +81,12 @@ function detachBsWindowListeners() {
 
 export function showBsView(visible) {
   if (!bsView) return;
-  const wasHidden = bsView.classList.contains('hidden');
   bsView.classList.toggle('hidden', !visible);
   if (visible) {
     attachBsWindowListeners();
-    if (wasHidden || !bs3d) {
-      const myEpoch = ++bsEpoch;
-      ensureBs3D(myEpoch);
-    } else if (bs3d.isReady()) {
-      bsUse3d = true;
-      bsStage3d?.classList.remove('hidden');
-      bs3d.start();
-    }
   } else {
     detachBsWindowListeners();
     bsEpoch += 1;
-    bs3d?.stop();
     hoverCoord = null;
     if (bsTimerInterval) {
       clearInterval(bsTimerInterval);

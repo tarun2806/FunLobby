@@ -415,15 +415,17 @@
 }
 .uno-hand .uno-card:first-child { margin-left: 0; }
 .uno-hand .uno-card.playable {
-  box-shadow: 0 0 0 2px #18181b, 0 10px 22px rgba(24, 24, 27, 0.28);
-  transform: rotate(var(--fan-angle, 0deg)) translateY(calc(var(--fan-drop, 0px) - 10px));
+  box-shadow: 0 0 0 2.5px #18181b, 0 12px 24px rgba(24, 24, 27, 0.28);
+  transform: rotate(var(--fan-angle, 0deg)) translateY(calc(var(--fan-drop, 0px) - 14px));
+  z-index: 2;
 }
 .uno-hand .uno-card.playable:hover:not(:disabled) {
-  transform: rotate(0deg) translateY(-18px) scale(1.06);
+  transform: rotate(0deg) translateY(-20px) scale(1.06);
   z-index: 5;
 }
 .uno-hand .uno-card:disabled {
-  opacity: 0.52;
+  opacity: 0.88;
+  filter: saturate(0.88);
   cursor: not-allowed;
 }
 

@@ -96,73 +96,15 @@ let ludo3d = null;
 let ludoUse3d = false;
 let ludoEpoch = 0;
 
-export function disposeLudo3D() {
-  ludoEpoch += 1;
-  if (ludo3d) {
-    ludo3d.dispose();
-    ludo3d = null;
-  }
-  ludoUse3d = false;
-  ludoStage3d?.classList.add('hidden');
-  ludoBoardWrap?.classList.remove('has-3d');
-}
-
-async function ensureLudo3D(gs, myEpoch = ludoEpoch) {
-  if (!ludoStage3d) return;
-  if (!ludo3d) {
-    ludo3d = createLudo3DController({
-      container: ludoStage3d,
-      onFallback: () => {
-        ludoUse3d = false;
-        ludoStage3d.classList.add('hidden');
-        ludoBoardWrap?.classList.remove('has-3d');
-      },
-    });
-  }
-  const ctrl = ludo3d;
-  if (!ctrl.isReady()) {
-    await ctrl.init();
-    if (myEpoch !== ludoEpoch || ctrl !== ludo3d) {
-      ctrl.dispose();
-      return;
-    }
-    if (ctrl.isReady()) {
-      ludoUse3d = true;
-      ludoStage3d.classList.remove('hidden');
-      ludoBoardWrap?.classList.add('has-3d');
-    }
-  } else if (myEpoch === ludoEpoch) {
-    ludoUse3d = true;
-    ludoStage3d.classList.remove('hidden');
-    ludoBoardWrap?.classList.add('has-3d');
-    ctrl.start();
-  }
-  if (myEpoch === ludoEpoch && ctrl === ludo3d && ludoUse3d && ctrl.isReady() && gs) {
-    ctrl.syncBoard(gs, (p, step, tIdx) => {
-      const [gx, gy] = getTokenCoords(p, tIdx);
-      return { r: gy, c: gx };
-    });
-  }
-}
+export function disposeLudo3D() {}
 
 export function showLudoView(visible) {
   if (!ludoView) return;
-  const wasHidden = ludoView.classList.contains('hidden');
   ludoView.classList.toggle('hidden', !visible);
   if (visible) {
     ensurePulseLoop();
-    if (wasHidden || !ludo3d) {
-      const myEpoch = ++ludoEpoch;
-      if (State.gameState) ensureLudo3D(State.gameState, myEpoch);
-    } else if (ludo3d.isReady()) {
-      ludoUse3d = true;
-      ludoStage3d?.classList.remove('hidden');
-      ludoBoardWrap?.classList.add('has-3d');
-      ludo3d.start();
-    }
   } else {
     ludoEpoch += 1;
-    ludo3d?.stop();
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
@@ -355,7 +297,6 @@ export function renderLudo() {
 
   drawLudoCanvas(gs);
   ensurePulseLoop();
-  ensureLudo3D(gs);
 
   if (gs.status === 'finished' || gs.phase === 'GAME_OVER') {
     const won = me && gs.winnerPlayerId === me.playerId;

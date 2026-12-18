@@ -104,22 +104,27 @@ test('Complete Browser Automation & Bot Testing across all 12 games + 390x844 mo
     await page.waitForFunction(() => document.querySelectorAll('#c4-board .c4-disc.y').length >= 1);
     await exitGameToHome(page, '#c4-return-lobby-btn');
 
-    // 4. Checkers vs Bot
+    // 4. Checkers vs Bot (verify actual board change, bot reply, and turn return to Red)
     await launchBotGame(page, '#create-ck-btn', '#ck-view');
     await page.locator('#ck-board .ck-piece.movable').first().click();
     await page.locator('#ck-board .ck-sq.valid-target').first().click();
     await page.waitForFunction(() => {
-      const text = document.getElementById('ck-history')?.textContent || '';
-      return text.split('\n').filter(Boolean).length >= 2 || document.querySelectorAll('#ck-board .ck-piece.movable').length > 0;
+      const rows = document.querySelectorAll('#ck-history > div');
+      const redActive = document.getElementById('ck-red-card')?.classList.contains('active');
+      return rows.length >= 2 && Boolean(redActive);
     });
     await exitGameToHome(page, '#ck-return-lobby-btn');
 
-    // 5. Speed Chess vs Bot
+    // 5. Speed Chess vs Bot (verify e4, bot Black reply, and White active turn)
     await launchBotGame(page, '#create-sc-btn', '#sc-view');
     await page.locator('#sc-board .sc-square[data-r="6"][data-c="4"]').click();
     await page.locator('#sc-board .sc-square[data-r="4"][data-c="4"]').click();
-    await page.waitForFunction(() => (document.getElementById('sc-history')?.textContent || '').includes('e4'));
-    await page.waitForTimeout(900);
+    await page.waitForFunction(() => {
+      const row = document.querySelector('#sc-history .sc-move-row');
+      const spans = row ? row.querySelectorAll('span') : [];
+      const whiteReplyReady = document.getElementById('sc-bar-bottom')?.classList.contains('active');
+      return spans.length >= 3 && spans[1]?.textContent?.includes('e4') && Boolean(spans[2]?.textContent?.trim()) && Boolean(whiteReplyReady);
+    });
     await exitGameToHome(page, '#sc-return-lobby-btn');
 
     // 6. Battleship vs Bot

@@ -93,7 +93,14 @@ export function renderWw() {
   if (wwReturnLobbyBtn) wwReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
 
   const aliveCount = gs.players.filter(p => p.isAlive).length;
-  if (wwPhaseTitle) wwPhaseTitle.textContent = `${gs.phase.replace('_', ' ')} · DAY ${gs.dayCount}`;
+  const phaseLabel = gs.phase === 'NIGHT'
+    ? `Night ${gs.dayCount}`
+    : gs.phase === 'DAY'
+      ? `Day ${gs.dayCount} · Discussion`
+      : gs.phase === 'VOTING'
+        ? `Day ${gs.dayCount} · Village Vote`
+        : `${gs.phase.replace('_', ' ')} · Day ${gs.dayCount}`;
+  if (wwPhaseTitle) wwPhaseTitle.textContent = phaseLabel;
   if (wwAliveMeta) wwAliveMeta.textContent = `${aliveCount} / ${gs.players.length} Players Alive`;
   if (wwBanner) wwBanner.classList.toggle('day-mode', gs.phase === 'DAY' || gs.phase === 'VOTING');
 
