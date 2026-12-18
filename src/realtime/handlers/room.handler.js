@@ -19,6 +19,8 @@ function registerRoomHandlers({ socket, io, ctx }) {
     gameRegistry,
     sessionManager,
     roomManager,
+    botManager,
+    botRegistry,
     rateLimits,
     checkRateLimit,
     checkIpRateLimit,
@@ -127,6 +129,148 @@ function registerRoomHandlers({ socket, io, ctx }) {
     socket.emit(SERVER_EVENTS.ROOM_CREATED, responsePayload);
     respond(ack, responsePayload);
     logger.info(`Room created: ${room.code} (${room.gameId}, max ${room.maxPlayers}) by ${nameCheck.name}`);
+  }
+
+  function handleCreateBotRoom(payload, ack) {
+    if (!checkRateLimit(socket, 'create', rateLimits.createPerSocketLimit, 60_000, SERVER_EVENTS.CREATE_ERROR, ack)) return;
+    if (!checkIpRateLimit(socket, 'create', rateLimits.createPerIpLimit, 60_000, SERVER_EVENTS.CREATE_ERROR, ack)) return;
+
+    if (!botManager || !botRegistry) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'BOT_UNAVAILABLE', 'Bot system is not configured.', ack);
+      return;
+    }
+
+    const existingSocketSession = sessionManager.getSessionBySocket(socket.id);
+    if (existingSocketSession?.activeRoomCode && roomManager.getRoom(existingSocketSession.activeRoomCode)) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'ALREADY_IN_ROOM', 'Leave your current game before creating a new one.', ack);
+      return;
+    }
+
+    const clientId = resolveClientHint(payload);
+    if (isClientAlreadyActive(clientId)) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'BROWSER_IN_GAME', 'This browser is already in an active game.', ack);
+      return;
+    }
+
+    const nameCheck = validatePlayerName(payload.playerName, { defaultName: 'Player 1' });
+    if (!nameCheck.ok) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'INVALID_NAME', nameCheck.message, ack);
+      return;
+    }
+
+    const gameId = payload.gameId;
+    if (!isValidGameId(gameId) || !gameRegistry.has(gameId)) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, 'UNSUPPORTED_GAME', 'Unsupported game type.', ack);
+      return;
+    }
+
+    const difficulty = typeof payload.difficulty === 'string' ? payload.difficulty.trim().toLowerCase() : 'medium';
+    const engine = gameRegistry.get(gameId);
+    const minBots = Math.max(1, (engine.metadata.minPlayers || 2) - 1);
+    const botCount = payload.botCount !== undefined ? Number(payload.botCount) : minBots;
+
+    const { validateBotMatchConfig } = require('../../modules/bots/bot.validation');
+    const cfgValid = validateBotMatchConfig({
+      gameRegistry,
+      botRegistry,
+      gameId,
+      difficulty,
+      botCount,
+      humanCount: 1,
+    });
+    if (!cfgValid.ok) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, cfgValid.code, cfgValid.message, ack);
+      return;
+    }
+
+    const sessionResult = sessionManager.getOrCreateSession({
+      playerId: payload.playerId,
+      sessionToken: payload.sessionToken,
+      playerName: nameCheck.name,
+      clientId,
+    });
+    if (!sessionResult.ok) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, sessionResult.code, sessionResult.message, ack);
+      return;
+    }
+
+    const { session, sessionToken } = sessionResult;
+    sessionManager.bindSocket(session.playerId, socket.id);
+
+    const roomConfig = {
+      ...(payload.config && typeof payload.config === 'object' ? payload.config : {}),
+      maxPlayers: cfgValid.totalPlayers,
+      autoStart: false,
+    };
+
+    const created = roomManager.createRoom({
+      playerId: session.playerId,
+      playerName: nameCheck.name,
+      gameId,
+      config: roomConfig,
+      onExpire(expiredRoom) {
+        io.to(expiredRoom.code).emit(SERVER_EVENTS.ROOM_CLOSED, {
+          roomCode: expiredRoom.code,
+          reason: 'expired',
+          message: 'Waiting room expired due to inactivity.',
+        });
+        logger.info(`Expired waiting room: ${expiredRoom.code}`);
+      },
+    });
+    if (!created.ok) {
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, created.code, created.message, ack);
+      return;
+    }
+
+    const { room } = created;
+    const attached = botManager.attachBotsToRoom({
+      room,
+      gameId,
+      difficulty: cfgValid.difficulty,
+      botCount: cfgValid.botCount,
+    });
+    if (!attached.ok) {
+      roomManager.leaveRoom({ roomCode: room.code, playerId: session.playerId });
+      emitError(socket, SERVER_EVENTS.CREATE_ERROR, attached.code, attached.message, ack);
+      return;
+    }
+
+    socket.join(room.code);
+
+    const startNow = payload.startNow !== false;
+    if (startNow) {
+      const started = roomManager.startGame({ roomCode: room.code, playerId: session.playerId });
+      if (!started.ok) {
+        emitError(socket, SERVER_EVENTS.CREATE_ERROR, started.code, started.message, ack);
+        return;
+      }
+      const snapshot = roomManager.buildPlayerSnapshot(room, session.playerId);
+      const responsePayload = {
+        ok: true,
+        ...snapshot,
+        mark: snapshot.assignedMark,
+        ...(sessionToken ? { sessionToken } : {}),
+      };
+      socket.emit(SERVER_EVENTS.ROOM_CREATED, responsePayload);
+      socket.emit(SERVER_EVENTS.GAME_STARTED, responsePayload);
+      respond(ack, responsePayload);
+      if (typeof ctx.scheduleGameSchedulers === 'function') {
+        ctx.scheduleGameSchedulers(room);
+      }
+      botManager.evaluateRoom(room);
+      logger.info(`Bot room started: ${room.code} (${gameId}, ${cfgValid.difficulty}, ${cfgValid.botCount} bots) by ${nameCheck.name}`);
+      return;
+    }
+
+    const snapshot = roomManager.buildPlayerSnapshot(room, session.playerId);
+    const responsePayload = {
+      ok: true,
+      ...snapshot,
+      mark: snapshot.assignedMark,
+      ...(sessionToken ? { sessionToken } : {}),
+    };
+    socket.emit(SERVER_EVENTS.ROOM_CREATED, responsePayload);
+    respond(ack, responsePayload);
   }
 
   function handleJoinRoom(payload, ack) {
@@ -355,6 +499,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
     if (typeof ctx.scheduleWerewolfPhase === 'function') {
       ctx.scheduleWerewolfPhase(res.room);
     }
+    botManager?.evaluateRoom(res.room);
     respond(ack, { ok: true, ...roomManager.buildPlayerSnapshot(res.room, session.playerId) });
     logger.info(`Room ${res.room.code} (${res.room.gameId}) started by host`);
   }
@@ -415,6 +560,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
   }
 
   socket.on('create-room', safeHandler('create-room', { socket, run: handleCreateRoom }));
+  socket.on('create-bot-room', safeHandler('create-bot-room', { socket, run: handleCreateBotRoom }));
   socket.on('create-game', safeHandler('create-game', { socket, run: handleCreateRoom }));
   socket.on('join-room', safeHandler('join-room', { socket, run: handleJoinRoom }));
   socket.on('join-game', safeHandler('join-game', { socket, run: handleJoinRoom }));

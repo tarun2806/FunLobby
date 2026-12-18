@@ -1,5 +1,6 @@
 const CLIENT_EVENTS = Object.freeze({
   CREATE_ROOM: 'create-room',
+  CREATE_BOT_ROOM: 'create-bot-room',
   CREATE_GAME: 'create-game', // backwards-compatible alias
   JOIN_ROOM: 'join-room',
   JOIN_GAME: 'join-game', // backwards-compatible alias
@@ -40,6 +41,8 @@ const SERVER_EVENTS = Object.freeze({
   GAME_UPDATE: 'game-update',
   GAME_OVER: 'game-over',
   GAME_FINISHED: 'game-finished',
+  BOT_THINKING: 'bot-thinking',
+  BOT_ACTION: 'bot-action',
   REMATCH_REQUESTED: 'rematch-requested',
   RESTART_REQUESTED: 'restart-requested',
   RESTART_ACCEPTED: 'restart-accepted',

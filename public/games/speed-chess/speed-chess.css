@@ -231,3 +231,23 @@
   }
   .sc-history { height: 140px; }
 }
+
+.sc-3d-stage {
+  width: 480px;
+  max-width: 92vw;
+  height: 460px;
+}
+
+.sc-board-wrap.has-3d .sc-board {
+  position: absolute;
+  inset: 0;
+  opacity: 0.001;
+  z-index: 2;
+}
+
+@media (max-width: 560px) {
+  .sc-3d-stage {
+    width: 330px;
+    height: 330px;
+  }
+}

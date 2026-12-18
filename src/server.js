@@ -17,11 +17,14 @@ require('./modules/games/draw-guess');
 require('./modules/games/werewolf');
 require('./modules/games/battleship');
 require('./modules/games/checkers');
+require('./modules/games/eight-ball-pool');
 
 const { createSessionManager } = require('./modules/identity/session.service');
 const { createRoomManager } = require('./modules/rooms/room.manager');
 const { createLobbyService } = require('./modules/lobby/lobby.service');
 const { createInvitationService } = require('./modules/invitations/invitation.service');
+const { createBotManager } = require('./modules/bots');
+const { createDefaultBotRegistry } = require('./modules/bots/bot.policies');
 const { createExpressApp } = require('./app/app');
 const { createSocketGateway } = require('./realtime/socket.gateway');
 
@@ -35,7 +38,8 @@ function createAppServer(overrides = {}) {
     waitingRoomTtlMs: overrides.waitingRoomTtlMs ?? config.waitingRoomTtlMs,
     reconnectGraceMs: overrides.reconnectGraceMs ?? config.reconnectGraceMs,
   });
-  const lobbyService = createLobbyService({ gameRegistry, roomManager });
+  const botRegistry = overrides.botRegistry || createDefaultBotRegistry();
+  const lobbyService = createLobbyService({ gameRegistry, roomManager, botRegistry });
   const invitationService = createInvitationService({ roomManager });
 
   const rateLimits = {
@@ -59,13 +63,27 @@ function createAppServer(overrides = {}) {
   });
 
   const server = http.createServer(app);
-  const io = createSocketGateway({
+  let io = null;
+  const botManager = createBotManager({
+    gameRegistry,
+    botRegistry,
+    roomManager,
+    fastMode: Boolean(overrides.fastBotMode),
+    logger,
+    onBotThinking: (payload) => io?.handleBotThinking?.(payload),
+    onBotMoveResult: (payload) => io?.handleBotMoveResult?.(payload),
+  });
+  roomManager.setBotManager(botManager);
+
+  io = createSocketGateway({
     server,
     config,
     logger,
     gameRegistry,
     sessionManager,
     roomManager,
+    botManager,
+    botRegistry,
     rateLimiter,
     rateLimits,
     reconnectGraceOverride: overrides.reconnectGraceMs,

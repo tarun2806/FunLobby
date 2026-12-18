@@ -12,9 +12,10 @@ require('../../src/modules/games/draw-guess');
 require('../../src/modules/games/werewolf');
 require('../../src/modules/games/battleship');
 require('../../src/modules/games/checkers');
+require('../../src/modules/games/eight-ball-pool');
 const registry = require('../../src/modules/games/game-registry/game.registry');
 
-test('game registry loads all 11 games independently and satisfies contract', () => {
+test('game registry loads all 12 games independently and satisfies contract', () => {
   const expected = [
     { id: 'tic-tac-toe', min: 2, max: 2 },
     { id: 'uno', min: 2, max: 6 },
@@ -27,6 +28,7 @@ test('game registry loads all 11 games independently and satisfies contract', ()
     { id: 'werewolf', min: 5, max: 12 },
     { id: 'battleship', min: 2, max: 2 },
     { id: 'checkers', min: 2, max: 2 },
+    { id: 'eight-ball-pool', min: 2, max: 2 },
   ];
 
   for (const spec of expected) {

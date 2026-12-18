@@ -9,8 +9,14 @@ function createRoomManager({
   roomRepository = createRoomRepository(),
   waitingRoomTtlMs = 10 * 60 * 1000,
   reconnectGraceMs = 60 * 1000,
+  botManager = null,
 } = {}) {
   const rooms = roomRepository.rooms;
+  let activeBotManager = botManager;
+
+  function setBotManager(bm) {
+    activeBotManager = bm;
+  }
 
   function clearPlayerTimers(room) {
     if (room.expireTimer) {
@@ -21,6 +27,7 @@ function createRoomManager({
       clearTimeout(room.wordDuelTimer);
       room.wordDuelTimer = null;
     }
+    activeBotManager?.cleanupRoom(room.code);
     for (const player of room.players) {
       if (player.reconnectTimer) {
         clearTimeout(player.reconnectTimer);
@@ -31,10 +38,13 @@ function createRoomManager({
 
   function cleanupRoom(room) {
     clearPlayerTimers(room);
+    activeBotManager?.cleanupRoom(room.code);
     room.roomStatus = ROOM_STATUS.CLOSED;
     roomRepository.delete(room.code);
     for (const player of room.players) {
-      sessionManager.clearActiveRoom(player.playerId, room.code);
+      if (!player.isBot) {
+        sessionManager.clearActiveRoom(player.playerId, room.code);
+      }
     }
   }
 
@@ -357,11 +367,13 @@ function createRoomManager({
     }
 
     room.restartVotes.add(playerId);
+    activeBotManager?.autoVoteRestartForBots(room);
     room.lastActivity = Date.now();
 
     if (room.restartVotes.size >= room.players.length) {
       const engine = room.gameId ? gameRegistry.get(room.gameId) : null;
-      engine.reset(room.gameState, room.players);
+      const resetResult = engine.reset(room.gameState, room.players);
+      if (resetResult) room.gameState = resetResult;
       room.roomStatus = ROOM_STATUS.PLAYING;
       room.restartVotes.clear();
       room.restartRequestedBy = null;
@@ -421,9 +433,9 @@ function createRoomManager({
 
     const remainingPlayers = room.players.filter(p => p.playerId !== playerId);
 
-    // If a non-host leaves during WAITING/READY lobby, keep the lobby alive for remaining players
+    // If a non-host leaves during WAITING/READY lobby, keep the lobby alive for remaining human players
     if ((room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY) &&
-        room.hostPlayerId !== playerId && remainingPlayers.length >= 1) {
+        room.hostPlayerId !== playerId && remainingPlayers.some(p => !p.isBot)) {
       if (player.reconnectTimer) {
         clearTimeout(player.reconnectTimer);
         player.reconnectTimer = null;
@@ -544,13 +556,18 @@ function createRoomManager({
         room.players.length >= room.minPlayers &&
         room.players.every(p => p.ready && p.connected) &&
         (room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY),
+      hasBots: room.players.some(p => Boolean(p.isBot)),
       players: room.players.map((p, seatIndex) => ({
         seatIndex,
         playerId: p.playerId,
         name: p.name,
+        avatar: p.avatar || null,
         mark: p.mark,
         ready: p.ready,
         isHost: room.hostPlayerId === p.playerId,
+        isBot: Boolean(p.isBot),
+        botDifficulty: p.botDifficulty || null,
+        botDifficultyLabel: p.botDifficultyLabel || null,
         connected: p.connected,
         isYou: p.playerId === playerId,
         score: room.scores.byPlayerId[p.playerId] || 0,
@@ -587,6 +604,7 @@ function createRoomManager({
   }
 
   function clearAll() {
+    activeBotManager?.shutdown();
     for (const room of roomRepository.values()) {
       clearPlayerTimers(room);
     }
@@ -616,6 +634,9 @@ function createRoomManager({
 
     const minPlayers = engine.metadata.minPlayers;
     const maxPlayers = validatedConfig.maxPlayers ?? engine.metadata.maxPlayers;
+    if (room.players.some(p => p.isBot)) {
+      activeBotManager?.removeBotsFromRoom(room);
+    }
     if (room.players.length > maxPlayers) {
       return {
         ok: false,
@@ -655,7 +676,7 @@ function createRoomManager({
     room.readyCheckAt = Date.now();
     room.lastActivity = Date.now();
     room.players.forEach((p) => {
-      if (p.playerId !== room.hostPlayerId) {
+      if (p.playerId !== room.hostPlayerId && !p.isBot) {
         p.ready = false;
       } else {
         p.ready = true;
@@ -680,6 +701,7 @@ function createRoomManager({
       clearTimeout(room.wordDuelTimer);
       room.wordDuelTimer = null;
     }
+    activeBotManager?.cleanupRoom(room.code);
     room.gameState = null;
     room.autoStart = false;
     room.restartVotes.clear();
@@ -717,6 +739,7 @@ function createRoomManager({
     handleDisconnect,
     reconnectPlayer,
     buildPlayerSnapshot,
+    setBotManager,
     clearAll,
   };
 }

@@ -108,6 +108,14 @@ import {
   showCkClosedOverlay,
   setCkFeedback,
 } from '../games/checkers/checkers.ui.js';
+import {
+  initPoolUI,
+  showPoolView,
+  renderPool,
+  syncPoolRestartOverlay,
+  showPoolClosedOverlay,
+  setPoolFeedback,
+} from '../games/eight-ball-pool/eight-ball-pool.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -145,6 +153,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
   State.minPlayers = payload.minPlayers ?? State.minPlayers;
   State.maxPlayers = payload.maxPlayers ?? State.maxPlayers;
   State.isHost = Boolean(payload.isHost);
+  State.hasBots = Boolean(payload.hasBots || (payload.players || []).some((p) => p.isBot));
   State.ready = payload.ready !== false;
   State.canStart = Boolean(payload.canStart);
   State.autoStart = Boolean(payload.autoStart);
@@ -212,8 +221,10 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showWwView(false);
     showBsView(false);
     showCkView(false);
+    showPoolView(false);
     renderLobby();
     showScreen('lobby');
+    syncBotStatusBanner();
     return;
   }
 
@@ -328,8 +339,25 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showWwView(false);
     showBsView(false);
     showCkView(true);
+    showPoolView(false);
     if (isRestart) stopConfetti();
     renderCk();
+  } else if (State.gameId === 'eight-ball-pool') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showQbView(false);
+    showLudoView(false);
+    showDgView(false);
+    showWwView(false);
+    showBsView(false);
+    showCkView(false);
+    showPoolView(true);
+    if (isRestart) stopConfetti();
+    renderPool(State.gameState);
+    syncPoolRestartOverlay(State.gameState, State.iAskedRestart ? [State.playerId] : []);
   } else {
     showUnoView(false);
     showC4View(false);
@@ -341,10 +369,41 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showWwView(false);
     showBsView(false);
     showCkView(false);
+    showPoolView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
   showScreen('game');
+  syncBotStatusBanner();
+}
+
+function syncBotStatusBanner(overrideText = null, { thinking = false, avatar = null, difficulty = null } = {}) {
+  const banner = $('bot-status-banner');
+  if (!banner) return;
+  const bots = (State.players || []).filter((p) => p.isBot);
+  if (!State.hasBots || bots.length === 0 || State.activeScreen !== 'game') {
+    banner.classList.add('hidden');
+    banner.classList.remove('thinking');
+    return;
+  }
+  const primary = bots[0];
+  const avEl = $('bot-status-avatar');
+  const txtEl = $('bot-status-text');
+  const diffEl = $('bot-status-diff');
+  if (avEl) avEl.textContent = avatar || primary.avatar || '🤖';
+  if (txtEl) {
+    txtEl.textContent = overrideText || (bots.length > 1
+      ? `${bots.length} AI Opponents Active`
+      : `${primary.name} (AI Opponent)`);
+  }
+  if (diffEl) {
+    const label = difficulty
+      ? difficulty.charAt(0).toUpperCase() + difficulty.slice(1)
+      : (primary.botDifficultyLabel || 'Medium');
+    diffEl.textContent = label;
+  }
+  banner.classList.toggle('thinking', Boolean(thinking));
+  banner.classList.remove('hidden');
 }
 
 function handleSessionLost(message) {
@@ -403,6 +462,7 @@ initDgUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initWwUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initBsUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initCkUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initPoolUI({ onLeaveRoom: leaveAndGoHome, onReturnLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -524,6 +584,11 @@ socket.on('game-update', (payload) => {
     renderCk();
     return;
   }
+  if (State.gameId === 'eight-ball-pool') {
+    State.gameState = payload.gameState || State.gameState;
+    renderPool(State.gameState);
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -587,6 +652,12 @@ socket.on('game-over', (payload) => {
     renderCk();
     return;
   }
+  if (State.gameId === 'eight-ball-pool') {
+    State.gameState = payload.gameState || State.gameState;
+    renderPool(State.gameState);
+    syncPoolRestartOverlay(State.gameState, []);
+    return;
+  }
 
   State.board = payload.board;
   State.winCells = payload.winCells || [];
@@ -627,6 +698,7 @@ socket.on('restart-requested', ({ fromName }) => {
   else if (State.gameId === 'werewolf') syncWwRestartOverlay();
   else if (State.gameId === 'battleship') syncBsRestartOverlay();
   else if (State.gameId === 'checkers') syncCkRestartOverlay();
+  else if (State.gameId === 'eight-ball-pool') syncPoolRestartOverlay(State.gameState, State.iAskedRestart ? [State.playerId] : []);
   else syncTttRestartOverlay();
 });
 
@@ -646,6 +718,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
   else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
   else if (State.gameId === 'checkers') syncCkRestartOverlay(msg);
+  else if (State.gameId === 'eight-ball-pool') syncPoolRestartOverlay(State.gameState, [], msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -665,6 +738,7 @@ socket.on('restart-rejected', ({ byName }) => {
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
   else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
   else if (State.gameId === 'checkers') syncCkRestartOverlay(msg);
+  else if (State.gameId === 'eight-ball-pool') syncPoolRestartOverlay(State.gameState, [], msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -679,6 +753,7 @@ socket.on('restart-error', ({ message }) => {
   else if (State.gameId === 'werewolf') setWwFeedback(message, true);
   else if (State.gameId === 'battleship') setBsFeedback(message, true);
   else if (State.gameId === 'checkers') setCkFeedback(message, true);
+  else if (State.gameId === 'eight-ball-pool') setPoolFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -722,5 +797,14 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   else if (State.gameId === 'werewolf') showWwClosedOverlay(title, msg);
   else if (State.gameId === 'battleship') showBsClosedOverlay(title, msg);
   else if (State.gameId === 'checkers') showCkClosedOverlay(title, msg);
+  else if (State.gameId === 'eight-ball-pool') showPoolClosedOverlay(msg);
   else showTttClosedOverlay(title, msg);
+});
+
+socket.on('bot-thinking', ({ botName, avatar, difficulty } = {}) => {
+  syncBotStatusBanner(`${botName || 'AI Opponent'} is thinking…`, { thinking: true, avatar, difficulty });
+});
+
+socket.on('bot-action', ({ botName, avatar, difficulty, actionText } = {}) => {
+  syncBotStatusBanner(actionText || `${botName || 'AI Opponent'} made a move.`, { thinking: false, avatar, difficulty });
 });

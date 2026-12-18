@@ -31,6 +31,7 @@ const leaderDgBtn = $('leader-game-dg');
 const leaderWwBtn = $('leader-game-ww');
 const leaderBsBtn = $('leader-game-bs');
 const leaderCkBtn = $('leader-game-ck');
+const leaderPoolBtn = $('leader-game-pool');
 const leaderUnoRow = $('leader-uno-row');
 const leaderUnoMax = $('leader-uno-max');
 const readyCheckBtn = $('ready-check-btn');
@@ -84,7 +85,7 @@ export function renderLobby() {
     const avatar = document.createElement('span');
     avatar.className = 'lobby-avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    avatar.textContent = getInitials(player.name);
+    avatar.textContent = player.isBot && player.avatar ? player.avatar : getInitials(player.name);
 
     const nameEl = document.createElement('span');
     nameEl.className = 'lobby-player-name';
@@ -94,6 +95,20 @@ export function renderLobby() {
 
     const badges = document.createElement('span');
     badges.className = 'lobby-player-badges';
+
+    if (player.isBot) {
+      const botBadge = document.createElement('span');
+      botBadge.className = 'badge-pill bot';
+      botBadge.textContent = 'BOT';
+      badges.appendChild(botBadge);
+
+      if (player.botDifficultyLabel) {
+        const diffBadge = document.createElement('span');
+        diffBadge.className = 'badge-pill bot-diff-pill';
+        diffBadge.textContent = player.botDifficultyLabel;
+        badges.appendChild(diffBadge);
+      }
+    }
 
     if (player.isHost) {
       const hostBadge = document.createElement('span');
@@ -192,6 +207,10 @@ export function renderLobby() {
     if (leaderCkBtn) {
       leaderCkBtn.classList.toggle('active', State.gameId === 'checkers');
       leaderCkBtn.disabled = State.players.length > 2;
+    }
+    if (leaderPoolBtn) {
+      leaderPoolBtn.classList.toggle('active', State.gameId === 'eight-ball-pool');
+      leaderPoolBtn.disabled = State.players.length > 2;
     }
     if (leaderUnoRow) {
       leaderUnoRow.classList.toggle('hidden', State.gameId !== 'uno');
@@ -329,6 +348,14 @@ export function initLobbyPage({ onLeaveComplete }) {
     leaderCkBtn.addEventListener('click', async () => {
       if (!socket.connected || !State.isHost) return;
       const res = await emitWithAck('select-game', { gameId: 'checkers' });
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
+    });
+  }
+
+  if (leaderPoolBtn) {
+    leaderPoolBtn.addEventListener('click', async () => {
+      if (!socket.connected || !State.isHost) return;
+      const res = await emitWithAck('select-game', { gameId: 'eight-ball-pool' });
       if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
     });
   }

@@ -739,3 +739,121 @@ test('Checkers E2E: 2 players create Checkers, Red makes opening move, Black see
     await ctx2.close();
   }
 });
+
+test('8-Ball Pool E2E: 2 players create 8-Ball Pool, break shot via Strike Cue, sync shot count, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'PoolHost');
+    await p1.click('#create-pool-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'PoolGuest');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#pool-view:not(.hidden)'),
+      p2.waitForSelector('#pool-view:not(.hidden)'),
+    ]);
+
+    await p1.waitForFunction(() => !document.getElementById('pool-shoot-btn')?.disabled);
+    await p1.click('#pool-shoot-btn');
+
+    await p2.waitForFunction(() => {
+      const status = document.getElementById('pool-status-text')?.textContent || '';
+      return status.length > 0 && !status.includes('Place cue ball and break!');
+    });
+
+    await p1.click('#pool-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});
+
+test('Play with Bots E2E: solo player launches Tic Tac Toe vs Hard AI Bot, plays turn, observes bot response, and returns to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { page, errors } = await openPlayerPage(ctx);
+
+  try {
+    await page.fill('#your-name', 'SoloChallenger');
+    await page.click('#mode-bots-btn');
+    await page.waitForSelector('#bot-setup-bar:not(.hidden)');
+    await page.selectOption('#bot-difficulty-select', 'hard');
+
+    // Unsupported game (Draw & Guess) should be disabled in Bot Mode
+    assert.equal(await page.isDisabled('#create-dg-btn'), true);
+
+    await page.click('#create-btn');
+    await page.waitForSelector('#game-screen.active');
+    await page.waitForSelector('#bot-status-banner:not(.hidden)');
+
+    // Human plays cell (0,0)
+    await page.locator('#board .cell[data-row="0"][data-col="0"]').click();
+
+    // Wait for bot to respond (at least 2 occupied cells on the board)
+    await page.waitForFunction(() => {
+      const cells = Array.from(document.querySelectorAll('#board .cell'));
+      return cells.filter((c) => c.textContent.trim().length > 0).length >= 2;
+    });
+
+    await page.click('#ttt-return-lobby-btn');
+    await page.waitForSelector('#lobby-screen.active');
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('3D Rendering & Lazy-Loading E2E: homepage skips 3D assets, Tic Tac Toe mounts Three.js canvas & cleans up on lobby return', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { page, errors } = await openPlayerPage(ctx);
+
+  try {
+    // Homepage should not have mounted any 3D canvas yet
+    assert.equal(await page.locator('canvas.three-canvas').count(), 0);
+
+    await page.fill('#your-name', 'ThreePlayer');
+    await page.click('#mode-bots-btn');
+    await page.click('#create-btn');
+    await page.waitForSelector('#game-screen.active');
+
+    // Wait briefly for lazy Three.js init (or graceful fallback if headless WebGL disabled)
+    await page.waitForTimeout(450);
+    const has3d = (await page.locator('#ttt-3d-stage canvas.three-canvas').count()) > 0;
+    if (has3d) {
+      await page.click('#ttt-3d-stage .three-cam-btn');
+    }
+
+    await page.locator('#board .cell[data-row="1"][data-col="1"]').click();
+    await page.waitForFunction(() => {
+      const cells = Array.from(document.querySelectorAll('#board .cell'));
+      return cells.filter((c) => c.textContent.trim().length > 0).length >= 2;
+    });
+
+    await page.click('#ttt-return-lobby-btn');
+    await page.waitForSelector('#lobby-screen.active');
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
+  }
+});

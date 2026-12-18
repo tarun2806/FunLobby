@@ -2,9 +2,12 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
+import { createLudo3DController } from './ludo.3d.js';
 
 const ludoView = $('ludo-view');
 const ludoCanvas = $('ludo-board');
+const ludoBoardWrap = ludoCanvas?.parentElement;
+const ludoStage3d = $('ludo-3d-stage');
 const ludoCtx = ludoCanvas ? ludoCanvas.getContext('2d') : null;
 const ludoTurnBanner = $('ludo-turn-banner');
 const ludoDice = $('ludo-dice');
@@ -89,14 +92,50 @@ function ensurePulseLoop() {
   animFrameId = requestAnimationFrame(tick);
 }
 
+let ludo3d = null;
+let ludoUse3d = false;
+
+async function ensureLudo3D(gs) {
+  if (!ludoStage3d) return;
+  if (!ludo3d) {
+    ludo3d = createLudo3DController({
+      container: ludoStage3d,
+      onFallback: () => {
+        ludoUse3d = false;
+        ludoStage3d.classList.add('hidden');
+        ludoBoardWrap?.classList.remove('has-3d');
+      },
+    });
+  }
+  if (!ludo3d.isReady()) {
+    await ludo3d.init();
+    if (ludo3d.isReady()) {
+      ludoUse3d = true;
+      ludoStage3d.classList.remove('hidden');
+      ludoBoardWrap?.classList.add('has-3d');
+    }
+  }
+  if (ludoUse3d && ludo3d?.isReady() && gs) {
+    ludo3d.syncBoard(gs, (p, step, tIdx) => {
+      const [gx, gy] = getTokenCoords(p, tIdx);
+      return { r: gy, c: gx };
+    });
+  }
+}
+
 export function showLudoView(visible) {
   if (!ludoView) return;
   ludoView.classList.toggle('hidden', !visible);
   if (visible) {
     ensurePulseLoop();
-  } else if (animFrameId) {
-    cancelAnimationFrame(animFrameId);
-    animFrameId = null;
+    if (State.gameState) ensureLudo3D(State.gameState);
+    ludo3d?.start();
+  } else {
+    ludo3d?.stop();
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
   }
 }
 
@@ -285,6 +324,7 @@ export function renderLudo() {
 
   drawLudoCanvas(gs);
   ensurePulseLoop();
+  ensureLudo3D(gs);
 
   if (gs.status === 'finished' || gs.phase === 'GAME_OVER') {
     const won = me && gs.winnerPlayerId === me.playerId;

@@ -2,8 +2,10 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
+import { createWw3DController } from './werewolf.3d.js';
 
 const wwView = $('ww-view');
+const wwStage3d = $('ww-3d-stage');
 const wwBanner = $('ww-banner');
 const wwPhaseTitle = $('ww-phase-title');
 const wwAliveMeta = $('ww-alive-meta');
@@ -41,13 +43,42 @@ let selectedTargetId = null;
 let wwTimerInterval = null;
 let lastPhase = null;
 let lastWinVersion = -1;
+let ww3d = null;
+let wwUse3d = false;
+
+async function ensureWw3D() {
+  if (!wwStage3d) return;
+  if (!ww3d) {
+    ww3d = createWw3DController({
+      container: wwStage3d,
+      onFallback: () => {
+        wwUse3d = false;
+        wwStage3d.classList.add('hidden');
+      },
+    });
+  }
+  if (!ww3d.isReady()) {
+    await ww3d.init();
+    if (ww3d.isReady()) {
+      wwUse3d = true;
+      wwStage3d.classList.remove('hidden');
+      if (State.gameState) ww3d.syncState(State.gameState);
+    }
+  }
+}
 
 export function showWwView(visible) {
   if (!wwView) return;
   wwView.classList.toggle('hidden', !visible);
-  if (!visible && wwTimerInterval) {
-    clearInterval(wwTimerInterval);
-    wwTimerInterval = null;
+  if (visible) {
+    ensureWw3D();
+    ww3d?.start();
+  } else {
+    ww3d?.stop();
+    if (wwTimerInterval) {
+      clearInterval(wwTimerInterval);
+      wwTimerInterval = null;
+    }
   }
 }
 
@@ -85,6 +116,7 @@ export function renderWw() {
     lastPhase = gs.phase;
     selectedTargetId = null;
   }
+  if (wwUse3d && ww3d?.isReady()) ww3d.syncState(gs);
 
   if (wwRoomBadge) wwRoomBadge.textContent = State.roomCode || '------';
   if (wwReturnLobbyBtn) wwReturnLobbyBtn.classList.toggle('hidden', !State.isHost);

@@ -2,9 +2,12 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
+import { createTtt3DController } from './tic-tac-toe.3d.js';
 
 const viewEl = $('ttt-view');
 const boardEl = $('board');
+const boardWrapEl = boardEl?.parentElement;
+const stage3dEl = $('ttt-3d-stage');
 const turnMark = $('turn-mark');
 const turnText = $('turn-text');
 const gameFeedback = $('game-feedback');
@@ -40,6 +43,8 @@ let resultTimers = [];
 let leaveCallback = () => {};
 let returnToLobbyCallback = () => {};
 let sessionHistory = [];
+let ttt3d = null;
+let use3d = false;
 
 export function clearTttTimers() {
   resultTimers.forEach(t => clearTimeout(t));
@@ -48,6 +53,38 @@ export function clearTttTimers() {
 
 export function showTttView(visible) {
   viewEl.classList.toggle('hidden', !visible);
+  if (visible) {
+    ensureTtt3D();
+    ttt3d?.start();
+  } else {
+    ttt3d?.stop();
+  }
+}
+
+async function ensureTtt3D() {
+  if (!stage3dEl) return;
+  if (!ttt3d) {
+    ttt3d = createTtt3DController({
+      container: stage3dEl,
+      onCellSelect: (row, col) => submitTttMove(row, col),
+      onFallback: () => {
+        use3d = false;
+        stage3dEl.classList.add('hidden');
+        boardWrapEl?.classList.remove('has-3d');
+      },
+    });
+  }
+  if (!ttt3d.isReady()) {
+    await ttt3d.init();
+    if (ttt3d.isReady()) {
+      use3d = true;
+      stage3dEl.classList.remove('hidden');
+      boardWrapEl?.classList.add('has-3d');
+      const isMyTurn = socket.connected && !State.pendingMove &&
+        State.currentTurn === State.myMark && State.status === 'PLAYING';
+      ttt3d.syncBoard(State.board, { canPlay: isMyTurn, winCells: State.winCells });
+    }
+  }
 }
 
 export function setTttFeedback(message = '', isError = false) {
@@ -164,6 +201,10 @@ export function renderTttBoard(lastMove = null) {
     }
     boardEl.appendChild(rowEl);
   }
+
+  if (use3d && ttt3d?.isReady()) {
+    ttt3d.syncBoard(State.board, { canPlay: isMyTurn, winCells: State.winCells });
+  }
 }
 
 export function updateTttTurnUI() {
@@ -233,6 +274,10 @@ function highlightWinners(winCells) {
     winLineEl.classList.remove('animate');
     void winLineEl.getBoundingClientRect();
     winLineEl.classList.add('animate');
+  }
+
+  if (use3d && ttt3d?.isReady()) {
+    ttt3d.syncBoard(State.board, { canPlay: false, winCells: list });
   }
 }
 
@@ -321,12 +366,10 @@ export function resetTttControls() {
   disconnectActions.classList.add('hidden');
 }
 
-async function handleCellClick(e) {
+async function submitTttMove(row, col) {
   if (!socket.connected || State.pendingMove || State.status !== 'PLAYING') return;
   if (State.currentTurn !== State.myMark) return;
-
-  const row = Number(e.currentTarget.dataset.row);
-  const col = Number(e.currentTarget.dataset.col);
+  if (State.board?.[row]?.[col]) return;
 
   State.pendingMove = true;
   setTttFeedback('');
@@ -344,6 +387,12 @@ async function handleCellClick(e) {
     updateTttTurnUI();
     if (res.message) setTttFeedback(res.message, true);
   }
+}
+
+async function handleCellClick(e) {
+  const row = Number(e.currentTarget.dataset.row);
+  const col = Number(e.currentTarget.dataset.col);
+  await submitTttMove(row, col);
 }
 
 export function initTttUI({ onLeave, onReturnToLobby = () => {} }) {

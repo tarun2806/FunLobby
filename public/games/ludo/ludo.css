@@ -106,3 +106,23 @@
     max-width: 560px;
   }
 }
+
+.ludo-3d-stage {
+  width: 500px;
+  max-width: 92vw;
+  height: 480px;
+}
+
+.ludo-board-wrap.has-3d #ludo-board {
+  position: absolute;
+  inset: 0;
+  opacity: 0.001;
+  z-index: 2;
+}
+
+@media (max-width: 560px) {
+  .ludo-3d-stage {
+    width: 330px;
+    height: 330px;
+  }
+}

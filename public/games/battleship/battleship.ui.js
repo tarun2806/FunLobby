@@ -2,8 +2,10 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
+import { createBs3DController } from './battleship.3d.js';
 
 const bsView = $('bs-view');
+const bsStage3d = $('bs-3d-stage');
 const bsPhaseBadge = $('bs-phase-badge');
 const bsTimer = $('bs-timer');
 const bsEnemyGrid = $('bs-enemy-grid');
@@ -50,13 +52,42 @@ let orientation = 'H';
 let hoverCoord = null;
 let bsTimerInterval = null;
 let lastWinVersion = -1;
+let bs3d = null;
+let bsUse3d = false;
+
+async function ensureBs3D() {
+  if (!bsStage3d) return;
+  if (!bs3d) {
+    bs3d = createBs3DController({
+      container: bsStage3d,
+      onFallback: () => {
+        bsUse3d = false;
+        bsStage3d.classList.add('hidden');
+      },
+    });
+  }
+  if (!bs3d.isReady()) {
+    await bs3d.init();
+    if (bs3d.isReady()) {
+      bsUse3d = true;
+      bsStage3d.classList.remove('hidden');
+      if (State.gameState) bs3d.syncState(State.gameState);
+    }
+  }
+}
 
 export function showBsView(visible) {
   if (!bsView) return;
   bsView.classList.toggle('hidden', !visible);
-  if (!visible && bsTimerInterval) {
-    clearInterval(bsTimerInterval);
-    bsTimerInterval = null;
+  if (visible) {
+    ensureBs3D();
+    bs3d?.start();
+  } else {
+    bs3d?.stop();
+    if (bsTimerInterval) {
+      clearInterval(bsTimerInterval);
+      bsTimerInterval = null;
+    }
   }
 }
 
@@ -241,6 +272,7 @@ export function renderBs() {
 
   if (bsRoomBadge) bsRoomBadge.textContent = State.roomCode || '------';
   if (bsReturnLobbyBtn) bsReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
+  if (bsUse3d && bs3d?.isReady()) bs3d.syncState(gs);
 
   const me = gs.players.find(p => p.isYou) || gs.players[0];
   const opp = gs.players.find(p => !p.isYou) || gs.players[1];

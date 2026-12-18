@@ -111,5 +111,15 @@ module.exports = {
       description: '2-player American Checkers with forced captures, multi-jump chains, king promotions, and move log.',
       accent: 'amber',
     },
+    'eight-ball-pool': {
+      id: 'eight-ball-pool',
+      name: '8-Ball Pool',
+      category: 'Sports & Physics',
+      minPlayers: 2,
+      maxPlayers: 2,
+      defaultMaxPlayers: 2,
+      description: '2-player pro billiard physics with cue spin, solids & stripes, and WPA 8-ball rules.',
+      accent: 'emerald',
+    },
   },
 };

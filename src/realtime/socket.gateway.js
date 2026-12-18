@@ -15,6 +15,8 @@ function createSocketGateway({
   roomManager,
   rateLimiter,
   rateLimits,
+  botManager = null,
+  botRegistry = null,
   reconnectGraceOverride,
   pingIntervalOverride,
   pingTimeoutOverride,
@@ -126,6 +128,7 @@ function createSocketGateway({
         engine.startNextRound(room.gameState);
         emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
         scheduleWordDuelRound(room);
+        botManager?.evaluateRoom(room);
       }, room.gameState.revealDurationMs || 7000);
       if (typeof revealTimer.unref === 'function') revealTimer.unref();
       room.wordDuelTimer = revealTimer;
@@ -162,6 +165,7 @@ function createSocketGateway({
 
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
       scheduleQuizBattlePhase(room);
+      botManager?.evaluateRoom(room);
     }, delay);
     if (typeof timer.unref === 'function') timer.unref();
     room.quizBattleTimer = timer;
@@ -250,6 +254,7 @@ function createSocketGateway({
 
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
       scheduleWerewolfPhase(room);
+      botManager?.evaluateRoom(room);
     }, delay);
     if (typeof timer.unref === 'function') timer.unref();
     room.werewolfTimer = timer;
@@ -287,6 +292,71 @@ function createSocketGateway({
     }, delay);
     if (typeof timer.unref === 'function') timer.unref();
     room.battleshipTimer = timer;
+  }
+
+  function scheduleGameSchedulers(room) {
+    scheduleWordDuelRound(room);
+    scheduleQuizBattlePhase(room);
+    scheduleDrawGuessPhase(room);
+    scheduleWerewolfPhase(room);
+    scheduleBattleshipTurn(room);
+  }
+
+  function handleBotThinking({ room, bot }) {
+    if (!room || !bot) return;
+    io.to(room.code).emit(SERVER_EVENTS.BOT_THINKING, {
+      roomCode: room.code,
+      botId: bot.playerId,
+      botName: bot.name,
+      avatar: bot.avatar || '🤖',
+      difficulty: bot.botDifficulty || 'medium',
+    });
+  }
+
+  function handleBotMoveResult({ room, bot, move, moveResult }) {
+    if (!room || !moveResult) return;
+    const { outcome, gameStatus, lastMove } = moveResult;
+
+    if (room.gameId === 'quiz-battle' && room.gameState && gameStatus !== 'finished') {
+      const gs = room.gameState;
+      const allVoted = gs.phase === 'VOTING' && gs.players.every((p) => p.voteCategory !== null);
+      const allAnswered = gs.phase === 'ANSWERING' && gs.players.every((p) => p.hasAnswered);
+      if (allVoted || allAnswered) {
+        const fastMs = allVoted ? 150 : Math.min(500, gs.durations?.answeringMs || 500);
+        gs.stateEndsAt = Math.min(gs.stateEndsAt || Date.now() + fastMs, Date.now() + fastMs);
+        scheduleQuizBattlePhase(room);
+      }
+    }
+
+    if (room.gameId === 'draw-guess' && room.gameState && gameStatus !== 'finished' && moveResult.phaseChanged) {
+      scheduleDrawGuessPhase(room);
+    }
+    if (room.gameId === 'werewolf' && room.gameState && gameStatus !== 'finished' && moveResult.phaseChanged) {
+      scheduleWerewolfPhase(room);
+    }
+    if (room.gameId === 'battleship' && room.gameState && gameStatus !== 'finished') {
+      if (moveResult.phaseChanged || room.gameState.phase === 'COMBAT') {
+        scheduleBattleshipTurn(room);
+      }
+    }
+
+    io.to(room.code).emit(SERVER_EVENTS.BOT_ACTION, {
+      roomCode: room.code,
+      botId: bot.playerId,
+      botName: bot.name,
+      avatar: bot.avatar || '🤖',
+      difficulty: bot.botDifficulty || 'medium',
+      actionText: moveResult.details?.botActionText || `${bot.name} made a move.`,
+    });
+
+    if (gameStatus === 'finished') {
+      botManager?.cleanupRoom(room.code);
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED, () => ({ lastMove }));
+      logger.info(`Game ${room.code} (${room.gameId}) finished — ${outcome}`);
+    } else {
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE, () => ({ lastMove }));
+    }
   }
 
   function safeHandler(handlerName, fn) {
@@ -329,16 +399,21 @@ function createSocketGateway({
       gameRegistry,
       sessionManager,
       roomManager,
+      botManager,
+      botRegistry,
       rateLimits,
       checkRateLimit,
       checkIpRateLimit,
       emitError,
       emitSnapshotsToRoom,
+      scheduleGameSchedulers,
       scheduleWordDuelRound,
       scheduleQuizBattlePhase,
       scheduleDrawGuessPhase,
       scheduleWerewolfPhase,
       scheduleBattleshipTurn,
+      handleBotThinking,
+      handleBotMoveResult,
       respond,
       safeHandler,
       reconnectGraceOverride,
@@ -350,6 +425,8 @@ function createSocketGateway({
     registerVoiceHandlers({ socket, io, ctx, voiceRegistry });
   });
 
+  io.handleBotThinking = handleBotThinking;
+  io.handleBotMoveResult = handleBotMoveResult;
   return io;
 }
 

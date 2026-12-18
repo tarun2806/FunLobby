@@ -24,8 +24,22 @@ const createWwBtn = $('create-ww-btn');
 const wwMaxPlayersSelect = $('ww-max-players');
 const createBsBtn = $('create-bs-btn');
 const createCkBtn = $('create-ck-btn');
+const createPoolBtn = $('create-pool-btn');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
+const modeFriendsBtn = $('mode-friends-btn');
+const modeBotsBtn = $('mode-bots-btn');
+const botSetupBar = $('bot-setup-bar');
+const botDifficultySelect = $('bot-difficulty-select');
+const botCountSelect = $('bot-count-select');
+
+let botMode = false;
+const gameMetaMap = new Map([
+  ['tic-tac-toe', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['connect-4', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['checkers', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+]);
+const originalBtnLabels = new Map();
 
 function updateAvatarPreview() {
   if (!playerAvatarPreview) return;
@@ -70,6 +84,75 @@ export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
     setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
   }
   setButtonLabel(joinBtn, busy && activeBtn === joinBtn ? activeLabel : 'Join');
+  if (!busy && botMode) {
+    syncPlayModeUI();
+  }
+}
+
+function syncPlayModeUI() {
+  if (modeFriendsBtn) {
+    modeFriendsBtn.classList.toggle('active', !botMode);
+    modeFriendsBtn.setAttribute('aria-pressed', String(!botMode));
+  }
+  if (modeBotsBtn) {
+    modeBotsBtn.classList.toggle('active', botMode);
+    modeBotsBtn.setAttribute('aria-pressed', String(botMode));
+  }
+  if (botSetupBar) {
+    botSetupBar.classList.toggle('hidden', !botMode);
+  }
+  if (createPartyBtn) {
+    createPartyBtn.disabled = botMode;
+  }
+
+  const desiredBots = Number(botCountSelect?.value) || 1;
+  document.querySelectorAll('.game-card[data-game-id]').forEach((card) => {
+    const gameId = card.dataset.gameId;
+    const btn = card.querySelector('.create-game-btn');
+    if (!btn) return;
+    if (!originalBtnLabels.has(btn)) {
+      originalBtnLabels.set(btn, btn.querySelector('.btn-label')?.textContent || btn.textContent.trim());
+    }
+
+    if (!botMode) {
+      btn.disabled = false;
+      setButtonLabel(btn, originalBtnLabels.get(btn));
+      return;
+    }
+
+    const meta = gameMetaMap.get(gameId);
+    const supported = Boolean(meta?.botSupported);
+    btn.disabled = !supported;
+    if (!supported) {
+      setButtonLabel(btn, 'Friends Only');
+    } else if (meta.supportsMultipleBots && desiredBots > 1) {
+      const clamped = Math.min(desiredBots, (meta.maxPlayers || 2) - 1);
+      setButtonLabel(btn, `Play vs ${clamped} Bots`);
+    } else {
+      setButtonLabel(btn, 'Play vs Bot');
+    }
+  });
+}
+
+async function loadGameBotMetadata() {
+  try {
+    const base = window.FUNLOBBY_API_BASE || '';
+    const res = await fetch(`${base}/api/games`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data?.games)) return;
+    for (const g of data.games) {
+      gameMetaMap.set(g.id, {
+        minPlayers: g.minPlayers,
+        maxPlayers: g.maxPlayers,
+        botSupported: Boolean(g.botSupported),
+        supportsMultipleBots: Boolean(g.supportsMultipleBots),
+      });
+    }
+    if (botMode) syncPlayModeUI();
+  } catch {
+    // Ignore transient fetch errors; fallback map remains active
+  }
 }
 
 export function setHomeError(message = '') {
@@ -148,6 +231,9 @@ export function initHomePage() {
   if (createCkBtn) {
     createCkBtn.addEventListener('click', () => sendCreate('checkers', createCkBtn));
   }
+  if (createPoolBtn) {
+    createPoolBtn.addEventListener('click', () => sendCreate('eight-ball-pool', createPoolBtn));
+  }
   if (createPartyBtn) {
     createPartyBtn.addEventListener('click', () => sendCreate(null, createPartyBtn, {
       isPartyRoom: true,
@@ -159,6 +245,20 @@ export function initHomePage() {
   roomCodeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendJoin();
   });
+
+  modeFriendsBtn?.addEventListener('click', () => {
+    botMode = false;
+    syncPlayModeUI();
+  });
+  modeBotsBtn?.addEventListener('click', () => {
+    botMode = true;
+    syncPlayModeUI();
+  });
+  botCountSelect?.addEventListener('change', () => {
+    if (botMode) syncPlayModeUI();
+  });
+
+  loadGameBotMetadata();
 }
 
 async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
@@ -193,6 +293,25 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   }
   if (extraConfig.timeControl) {
     payload.config = { timeControl: extraConfig.timeControl };
+  }
+
+  if (botMode && gameId) {
+    const meta = gameMetaMap.get(gameId) || { minPlayers: 2, maxPlayers: 2, supportsMultipleBots: false };
+    const minBots = Math.max(1, (meta.minPlayers || 2) - 1);
+    const maxBots = Math.max(1, (meta.maxPlayers || 2) - 1);
+    const requestedBots = Number(botCountSelect?.value) || 1;
+    const botCount = meta.supportsMultipleBots
+      ? Math.max(minBots, Math.min(maxBots, requestedBots))
+      : minBots;
+    payload.difficulty = botDifficultySelect?.value || 'medium';
+    payload.botCount = botCount;
+
+    const res = await emitWithAck('create-bot-room', payload);
+    setHomeBusy(false);
+    if (!res.ok) {
+      joinError.textContent = res.message || 'Could not start bot match.';
+    }
+    return;
   }
 
   const res = await emitWithAck('create-room', payload);

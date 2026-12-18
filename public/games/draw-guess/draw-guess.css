@@ -237,3 +237,21 @@
     height: 180px;
   }
 }
+
+/* 3D Studio Easel Depth for Draw & Guess */
+.dg-canvas-wrap {
+  transform: perspective(1100px) rotateX(1.5deg);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.55),
+    0 8px 0 rgba(17, 24, 39, 0.9);
+  transition: transform 0.25s ease;
+}
+.dg-canvas-wrap:hover {
+  transform: perspective(1100px) rotateX(0deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-canvas-wrap,
+  .dg-canvas-wrap:hover {
+    transform: none;
+  }
+}

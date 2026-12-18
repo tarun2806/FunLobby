@@ -2,6 +2,7 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
+import { createSc3DController } from './speed-chess.3d.js';
 
 const GLYPHS = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -10,6 +11,8 @@ const GLYPHS = {
 
 const viewEl = $('sc-view');
 const boardEl = $('sc-board');
+const boardWrapEl = boardEl?.parentElement;
+const scStage3d = $('sc-3d-stage');
 const topBar = $('sc-bar-top');
 const bottomBar = $('sc-bar-bottom');
 const topName = $('sc-name-top');
@@ -47,6 +50,32 @@ let selectedSquare = null;
 let rafId = null;
 let clockSnapshot = null;
 let flagSentForVersion = -1;
+let sc3d = null;
+let use3d = false;
+
+async function ensureSc3D() {
+  if (!scStage3d) return;
+  if (!sc3d) {
+    sc3d = createSc3DController({
+      container: scStage3d,
+      onSquareSelect: (r, c) => handleSquareClick(r, c),
+      onFallback: () => {
+        use3d = false;
+        scStage3d.classList.add('hidden');
+        boardWrapEl?.classList.remove('has-3d');
+      },
+    });
+  }
+  if (!sc3d.isReady()) {
+    await sc3d.init();
+    if (sc3d.isReady()) {
+      use3d = true;
+      scStage3d.classList.remove('hidden');
+      boardWrapEl?.classList.add('has-3d');
+      renderSc();
+    }
+  }
+}
 
 function formatClock(ms) {
   const clamped = Math.max(0, ms);
@@ -98,7 +127,11 @@ function tickClock() {
 
 export function showScView(visible) {
   viewEl.classList.toggle('hidden', !visible);
-  if (!visible) {
+  if (visible) {
+    ensureSc3D();
+    sc3d?.start();
+  } else {
+    sc3d?.stop();
     stopClockLoop();
     selectedSquare = null;
   }
@@ -224,6 +257,27 @@ function renderScBoard(gs, myColor) {
       sq.addEventListener('click', () => handleSquareClick(r, c));
       boardEl.appendChild(sq);
     }
+  }
+
+  if (use3d && sc3d?.isReady()) {
+    let inCheckKing = null;
+    if (gs.inCheck) {
+      for (let rr = 0; rr < 8; rr++) {
+        for (let cc = 0; cc < 8; cc++) {
+          const pc = gs.board?.[rr]?.[cc];
+          if (pc && pc.type === 'k' && pc.color === gs.turn) {
+            inCheckKing = { r: rr, c: cc };
+          }
+        }
+      }
+    }
+    sc3d.syncBoard(gs.board, {
+      perspective: myColor,
+      selectedSquare,
+      legalTargets: legalForSelected.map((m) => m.to),
+      lastMove: gs.lastMove || null,
+      inCheckKing,
+    });
   }
 }
 

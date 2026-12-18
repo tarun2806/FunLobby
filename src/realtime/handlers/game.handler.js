@@ -5,6 +5,7 @@ function registerGameHandlers({ socket, io, ctx }) {
     logger,
     sessionManager,
     roomManager,
+    botManager,
     rateLimits,
     checkRateLimit,
     emitError,
@@ -65,11 +66,13 @@ function registerGameHandlers({ socket, io, ctx }) {
     }
 
     if (gameStatus === 'finished') {
+      botManager?.cleanupRoom(room.code);
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED, () => ({ lastMove }));
       logger.info(`Game ${room.code} (${room.gameId}) finished — ${outcome}`);
     } else {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE, () => ({ lastMove }));
+      botManager?.evaluateRoom(room);
     }
 
     const callerSnapshot = roomManager.buildPlayerSnapshot(room, player.playerId);
@@ -116,6 +119,7 @@ function registerGameHandlers({ socket, io, ctx }) {
       if (typeof ctx.scheduleWerewolfPhase === 'function') {
         ctx.scheduleWerewolfPhase(room);
       }
+      botManager?.evaluateRoom(room);
       logger.info(`Room ${room.code} (${room.gameId}) restarted`);
     } else {
       for (const other of room.players) {

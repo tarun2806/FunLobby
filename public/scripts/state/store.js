@@ -29,6 +29,7 @@ export const State = {
   minPlayers: 2,
   maxPlayers: 2,
   isHost: false,
+  hasBots: false,
   ready: true,
   canStart: false,
   autoStart: false,

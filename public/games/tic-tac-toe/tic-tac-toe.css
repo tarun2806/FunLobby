@@ -347,3 +347,32 @@
 @media (max-height: 640px) {
   .cell { width: 78px; height: 78px; font-size: 2rem; }
 }
+
+/* 3D Stage Integration */
+.ttt-3d-stage {
+  width: 390px;
+  max-width: 92vw;
+  height: 390px;
+}
+
+.board-wrap.has-3d .board {
+  position: absolute;
+  inset: 0;
+  opacity: 0.001;
+  z-index: 2;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.board-wrap.has-3d .ttt-win-line-svg {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  .ttt-3d-stage {
+    width: 310px;
+    height: 310px;
+  }
+}

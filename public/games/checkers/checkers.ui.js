@@ -2,9 +2,12 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
+import { createCk3DController } from './checkers.3d.js';
 
 const ckView = $('ck-view');
 const ckBoard = $('ck-board');
+const ckBoardFrame = ckBoard?.parentElement;
+const ckStage3d = $('ck-3d-stage');
 const ckTurnDot = $('ck-turn-dot');
 const ckTurnLabel = $('ck-turn-label');
 const ckAlertWrap = $('ck-alert-wrap');
@@ -36,10 +39,74 @@ const ckLeaveBtnDisc = $('ck-leave-btn-disc');
 
 let selectedPos = null;
 let lastWinVersion = -1;
+let ck3d = null;
+let use3d = false;
 
 export function showCkView(visible) {
   if (!ckView) return;
   ckView.classList.toggle('hidden', !visible);
+  if (visible) {
+    ensureCk3D();
+    ck3d?.start();
+  } else {
+    ck3d?.stop();
+  }
+}
+
+async function ensureCk3D() {
+  if (!ckStage3d) return;
+  if (!ck3d) {
+    ck3d = createCk3DController({
+      container: ckStage3d,
+      onSquareSelect: (r, c) => handleCkSquareClick(r, c),
+      onFallback: () => {
+        use3d = false;
+        ckStage3d.classList.add('hidden');
+        ckBoardFrame?.classList.remove('has-3d');
+      },
+    });
+  }
+  if (!ck3d.isReady()) {
+    await ck3d.init();
+    if (ck3d.isReady()) {
+      use3d = true;
+      ckStage3d.classList.remove('hidden');
+      ckBoardFrame?.classList.add('has-3d');
+      renderCk();
+    }
+  }
+}
+
+async function handleCkSquareClick(r, c) {
+  const gs = State.gameState;
+  if (!gs) return;
+  const me = gs.players.find(p => p.isYou) || gs.players[0];
+  const isMyTurn = gs.status === 'playing' && me && gs.turn === me.mark;
+  if (!isMyTurn) return;
+
+  const legalMoves = gs.legalMoves || [];
+  if (selectedPos) {
+    const chosen = legalMoves.find(
+      m => m.fromR === selectedPos.r && m.fromC === selectedPos.c && m.toR === r && m.toC === c
+    );
+    if (chosen) {
+      selectedPos = null;
+      const res = await emitWithAck('make-move', {
+        from: { r: chosen.fromR, c: chosen.fromC },
+        to: { r: chosen.toR, c: chosen.toC },
+      });
+      if (!res?.ok) setCkFeedback(res?.error?.message || 'Illegal move.', true);
+      else setCkFeedback('');
+      return;
+    }
+  }
+  const piece = gs.board?.[r]?.[c];
+  if (!gs.lockedJumpPos && piece && piece.color === me.mark) {
+    if (legalMoves.some(m => m.fromR === r && m.fromC === c)) {
+      selectedPos = { r, c };
+      renderCk();
+    }
+  }
 }
 
 export function setCkFeedback(message, isError = false) {
@@ -138,34 +205,15 @@ export function renderCk() {
             sq.appendChild(pEl);
           }
 
-          sq.addEventListener('click', async () => {
-            if (!isMyTurn) return;
-            if (selectedPos) {
-              const chosen = legalMoves.find(
-                m => m.fromR === selectedPos.r && m.fromC === selectedPos.c && m.toR === r && m.toC === c
-              );
-              if (chosen) {
-                selectedPos = null;
-                const res = await emitWithAck('make-move', {
-                  from: { r: chosen.fromR, c: chosen.fromC },
-                  to: { r: chosen.toR, c: chosen.toC },
-                });
-                if (!res?.ok) setCkFeedback(res?.error?.message || 'Illegal move.', true);
-                else setCkFeedback('');
-                return;
-              }
-            }
-            if (!gs.lockedJumpPos && piece && piece.color === me.mark) {
-              if (legalMoves.some(m => m.fromR === r && m.fromC === c)) {
-                selectedPos = { r, c };
-                renderCk();
-              }
-            }
-          });
+          sq.addEventListener('click', () => handleCkSquareClick(r, c));
         }
         ckBoard.appendChild(sq);
       }
     }
+  }
+
+  if (use3d && ck3d?.isReady()) {
+    ck3d.syncBoard(gs.board, { selectedPos, activeTargets });
   }
 
   if (ckHistory) {

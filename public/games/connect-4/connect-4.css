@@ -150,3 +150,27 @@
   .c4-board { padding: 10px; gap: 6px; border-radius: 16px; }
   .c4-preview-row { padding: 0 10px; gap: 6px; }
 }
+
+.c4-3d-stage {
+  width: 520px;
+  max-width: 94vw;
+  height: 390px;
+}
+
+.c4-board-stage.has-3d .c4-preview-row,
+.c4-board-stage.has-3d .c4-board {
+  position: absolute;
+  inset: 0;
+  opacity: 0.001;
+  z-index: 2;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 560px) {
+  .c4-3d-stage {
+    width: 340px;
+    height: 290px;
+  }
+}
