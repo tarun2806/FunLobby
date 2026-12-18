@@ -101,5 +101,15 @@ module.exports = {
       description: '2-player 10x10 naval warfare with secret fleet deployment, fog-of-war radar, and sunk ship tracking.',
       accent: 'cyan',
     },
+    checkers: {
+      id: 'checkers',
+      name: 'Checkers',
+      category: 'Strategy',
+      minPlayers: 2,
+      maxPlayers: 2,
+      defaultMaxPlayers: 2,
+      description: '2-player American Checkers with forced captures, multi-jump chains, king promotions, and move log.',
+      accent: 'amber',
+    },
   },
 };

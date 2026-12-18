@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="games/draw-guess/draw-guess.css" />
   <link rel="stylesheet" href="games/werewolf/werewolf.css" />
   <link rel="stylesheet" href="games/battleship/battleship.css" />
+  <link rel="stylesheet" href="games/checkers/checkers.css" />
 </head>
 <body>
 
@@ -145,7 +146,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">10 Live Arenas</span>
+          <span class="section-count">11 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -530,23 +531,39 @@
               </div>
             </div>
           </article>
-        </div>
 
-        <section class="coming-soon-section" aria-label="Upcoming games">
-          <div class="section-header-row">
-            <h2 class="section-heading">Expanding Arena · Coming Soon</h2>
-            <span class="section-count">1 Game on Roadmap</span>
-          </div>
-          <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Checkers</div>
-                <div class="coming-soon-meta">2 Players · Captures &amp; Kings</div>
-              </div>
-              <span class="badge-pill">Soon</span>
+          <!-- Checkers Card -->
+          <article class="game-card accent-amber" data-game-id="checkers">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="44" y="10" width="80" height="80" rx="10" fill="#4a3525" stroke="#f1c40f" stroke-width="2"/>
+                <rect x="48" y="14" width="36" height="36" fill="#e6d5b8"/>
+                <rect x="84" y="50" width="36" height="36" fill="#e6d5b8"/>
+                <circle cx="102" cy="32" r="12" fill="#c0392b" stroke="#e05a4b" stroke-width="2"/>
+                <circle cx="66" cy="68" r="12" fill="#23272d" stroke="#f1c40f" stroke-width="2"/>
+              </svg>
+              <span class="badge-pill">Strategy</span>
             </div>
-          </div>
-        </section>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Checkers</h3>
+                  <span class="badge-pill">~8 min</span>
+                </div>
+                <p class="game-card-desc">2-player American Checkers with forced captures, multi-jump chains, and King promotions.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2 Players</span>
+                  <span class="badge-pill">Forced Captures</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <button type="button" id="create-ck-btn" class="btn btn-primary create-game-btn" data-game-id="checkers">
+                  <span class="btn-label">Create Checkers</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -594,6 +611,7 @@
                 <button type="button" id="leader-game-dg" class="leader-game-btn">Draw &amp; Guess · 3–8p</button>
                 <button type="button" id="leader-game-ww" class="leader-game-btn">Werewolf · 5–12p</button>
                 <button type="button" id="leader-game-bs" class="leader-game-btn">Battleship · 2p</button>
+                <button type="button" id="leader-game-ck" class="leader-game-btn">Checkers · 2p</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -1336,6 +1354,73 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ── CHECKERS VIEW ── -->
+      <div id="ck-view" class="game-view ck-shell hidden">
+        <div class="ck-stage">
+          <div class="ck-banner">
+            <div class="ck-turn-indicator">
+              <span id="ck-turn-dot" class="ck-turn-dot red"></span>
+              <span id="ck-turn-label">Red's Turn</span>
+            </div>
+            <div id="ck-alert-wrap"></div>
+          </div>
+
+          <div class="ck-board-frame">
+            <div id="ck-board" class="ck-board" role="grid" aria-label="Checkers Board"></div>
+            <div id="ck-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ck-result-title">
+              <div class="result-card glass-card">
+                <div class="result-emoji" id="ck-result-emoji" aria-hidden="true">👑</div>
+                <h2 class="result-title" id="ck-result-title">Red Wins!</h2>
+                <p class="result-subtitle" id="ck-result-subtitle">Black has no legal moves remaining.</p>
+                <div id="ck-restart-actions" class="result-actions">
+                  <button type="button" id="ck-play-again-btn" class="btn btn-primary">
+                    <span class="btn-label">Play Again</span>
+                  </button>
+                  <button type="button" id="ck-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+                  <button type="button" id="ck-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+                  <button type="button" id="ck-leave-btn" class="btn btn-ghost">Leave</button>
+                </div>
+                <div id="ck-restart-waiting" class="restart-waiting hidden">
+                  <span>⌛ Waiting for opponent to agree…</span>
+                  <button id="ck-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+                </div>
+                <div id="ck-disconnect-actions" class="result-actions hidden">
+                  <button type="button" id="ck-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ck-sidebar" aria-label="Checkers Controls">
+          <div>
+            <h2 style="font-size: 1.2rem; font-weight: 800;">CHECKERS</h2>
+            <p style="font-size: 0.82rem; color: #a69888;">Forced Captures · Multi-Jump · Kings</p>
+          </div>
+          <div class="ck-score-grid">
+            <div id="ck-red-card" class="ck-score-card active">
+              <div style="font-size: 0.78rem; color: #e74c3c; font-weight: 800;">RED</div>
+              <div id="ck-red-count" style="font-size: 1.4rem; font-weight: 800;">12</div>
+              <div id="ck-red-kings" style="font-size: 0.72rem; color: #a69888;">0 Kings</div>
+            </div>
+            <div id="ck-black-card" class="ck-score-card">
+              <div style="font-size: 0.78rem; color: #cbd5e1; font-weight: 800;">BLACK</div>
+              <div id="ck-black-count" style="font-size: 1.4rem; font-weight: 800;">12</div>
+              <div id="ck-black-kings" style="font-size: 0.72rem; color: #a69888;">0 Kings</div>
+            </div>
+          </div>
+          <div id="ck-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+          <div id="ck-history" class="ck-history" aria-label="Move history"></div>
+          <div class="sc-controls">
+            <button type="button" id="ck-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+          </div>
+          <footer class="game-footer">
+            <span class="room-info">Room: <strong id="ck-room-badge">------</strong></span>
+            <button type="button" id="ck-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </footer>
+        </aside>
       </div>
 
     </section>

@@ -30,6 +30,7 @@ const leaderLudoBtn = $('leader-game-ludo');
 const leaderDgBtn = $('leader-game-dg');
 const leaderWwBtn = $('leader-game-ww');
 const leaderBsBtn = $('leader-game-bs');
+const leaderCkBtn = $('leader-game-ck');
 const leaderUnoRow = $('leader-uno-row');
 const leaderUnoMax = $('leader-uno-max');
 const readyCheckBtn = $('ready-check-btn');
@@ -188,6 +189,10 @@ export function renderLobby() {
       leaderBsBtn.classList.toggle('active', State.gameId === 'battleship');
       leaderBsBtn.disabled = State.players.length > 2;
     }
+    if (leaderCkBtn) {
+      leaderCkBtn.classList.toggle('active', State.gameId === 'checkers');
+      leaderCkBtn.disabled = State.players.length > 2;
+    }
     if (leaderUnoRow) {
       leaderUnoRow.classList.toggle('hidden', State.gameId !== 'uno');
     }
@@ -316,6 +321,14 @@ export function initLobbyPage({ onLeaveComplete }) {
     leaderBsBtn.addEventListener('click', async () => {
       if (!socket.connected || !State.isHost) return;
       const res = await emitWithAck('select-game', { gameId: 'battleship' });
+      if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
+    });
+  }
+
+  if (leaderCkBtn) {
+    leaderCkBtn.addEventListener('click', async () => {
+      if (!socket.connected || !State.isHost) return;
+      const res = await emitWithAck('select-game', { gameId: 'checkers' });
       if (!res.ok) lobbyError.textContent = res.message || 'Could not switch game.';
     });
   }

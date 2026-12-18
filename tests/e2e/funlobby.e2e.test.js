@@ -696,3 +696,46 @@ test('Battleship E2E: 2 players create Battleship, lock fleets, fire shot, and r
     await ctx2.close();
   }
 });
+
+test('Checkers E2E: 2 players create Checkers, Red makes opening move, Black sees update, and return to lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+
+  const { page: p1, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: p2, errors: e2 } = await openPlayerPage(ctx2);
+
+  try {
+    await p1.fill('#your-name', 'RedHost');
+    await p1.click('#create-ck-btn');
+    await p1.waitForSelector('#lobby-screen.active');
+
+    const roomCode = (await p1.textContent('#room-code-text')).trim();
+    await p2.fill('#your-name', 'BlackGuest');
+    await p2.fill('#room-code-input', roomCode);
+    await p2.click('#join-btn');
+
+    await Promise.all([
+      p1.waitForSelector('#ck-view:not(.hidden)'),
+      p2.waitForSelector('#ck-view:not(.hidden)'),
+    ]);
+    assert.equal(await p1.locator('#ck-board .ck-sq').count(), 64);
+
+    await p1.locator('#ck-board .ck-sq[data-r="5"][data-c="0"]').click();
+    await p1.locator('#ck-board .ck-sq[data-r="4"][data-c="1"]').click();
+    await p2.waitForFunction(() => document.getElementById('ck-turn-label')?.textContent.includes('Your Turn'));
+
+    await p1.click('#ck-return-lobby-btn');
+    await Promise.all([
+      p1.waitForSelector('#lobby-screen.active'),
+      p2.waitForSelector('#lobby-screen.active'),
+    ]);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
+  }
+});

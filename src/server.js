@@ -16,6 +16,7 @@ require('./modules/games/ludo');
 require('./modules/games/draw-guess');
 require('./modules/games/werewolf');
 require('./modules/games/battleship');
+require('./modules/games/checkers');
 
 const { createSessionManager } = require('./modules/identity/session.service');
 const { createRoomManager } = require('./modules/rooms/room.manager');

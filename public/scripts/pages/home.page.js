@@ -23,6 +23,7 @@ const dgMaxPlayersSelect = $('dg-max-players');
 const createWwBtn = $('create-ww-btn');
 const wwMaxPlayersSelect = $('ww-max-players');
 const createBsBtn = $('create-bs-btn');
+const createCkBtn = $('create-ck-btn');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -143,6 +144,9 @@ export function initHomePage() {
   }
   if (createBsBtn) {
     createBsBtn.addEventListener('click', () => sendCreate('battleship', createBsBtn));
+  }
+  if (createCkBtn) {
+    createCkBtn.addEventListener('click', () => sendCreate('checkers', createCkBtn));
   }
   if (createPartyBtn) {
     createPartyBtn.addEventListener('click', () => sendCreate(null, createPartyBtn, {

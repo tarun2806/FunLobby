@@ -100,6 +100,14 @@ import {
   showBsClosedOverlay,
   setBsFeedback,
 } from '../games/battleship/battleship.ui.js';
+import {
+  initCkUI,
+  showCkView,
+  renderCk,
+  syncCkRestartOverlay,
+  showCkClosedOverlay,
+  setCkFeedback,
+} from '../games/checkers/checkers.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -203,6 +211,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showDgView(false);
     showWwView(false);
     showBsView(false);
+    showCkView(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -303,9 +312,24 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showLudoView(false);
     showDgView(false);
     showWwView(false);
+    showCkView(false);
     showBsView(true);
     if (isRestart) stopConfetti();
     renderBs();
+  } else if (State.gameId === 'checkers') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showQbView(false);
+    showLudoView(false);
+    showDgView(false);
+    showWwView(false);
+    showBsView(false);
+    showCkView(true);
+    if (isRestart) stopConfetti();
+    renderCk();
   } else {
     showUnoView(false);
     showC4View(false);
@@ -316,6 +340,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showDgView(false);
     showWwView(false);
     showBsView(false);
+    showCkView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -377,6 +402,7 @@ initLudoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initDgUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initWwUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initBsUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initCkUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -493,6 +519,11 @@ socket.on('game-update', (payload) => {
     renderBs();
     return;
   }
+  if (State.gameId === 'checkers') {
+    State.gameState = payload.gameState || State.gameState;
+    renderCk();
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -551,6 +582,11 @@ socket.on('game-over', (payload) => {
     renderBs();
     return;
   }
+  if (State.gameId === 'checkers') {
+    State.gameState = payload.gameState || State.gameState;
+    renderCk();
+    return;
+  }
 
   State.board = payload.board;
   State.winCells = payload.winCells || [];
@@ -590,6 +626,7 @@ socket.on('restart-requested', ({ fromName }) => {
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay();
   else if (State.gameId === 'werewolf') syncWwRestartOverlay();
   else if (State.gameId === 'battleship') syncBsRestartOverlay();
+  else if (State.gameId === 'checkers') syncCkRestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -608,6 +645,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
   else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
+  else if (State.gameId === 'checkers') syncCkRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -626,6 +664,7 @@ socket.on('restart-rejected', ({ byName }) => {
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
   else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
+  else if (State.gameId === 'checkers') syncCkRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -639,6 +678,7 @@ socket.on('restart-error', ({ message }) => {
   else if (State.gameId === 'draw-guess') setDgFeedback(message, true);
   else if (State.gameId === 'werewolf') setWwFeedback(message, true);
   else if (State.gameId === 'battleship') setBsFeedback(message, true);
+  else if (State.gameId === 'checkers') setCkFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -681,5 +721,6 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   else if (State.gameId === 'draw-guess') showDgClosedOverlay(title, msg);
   else if (State.gameId === 'werewolf') showWwClosedOverlay(title, msg);
   else if (State.gameId === 'battleship') showBsClosedOverlay(title, msg);
+  else if (State.gameId === 'checkers') showCkClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });
