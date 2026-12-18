@@ -290,6 +290,11 @@
 }
 
 @media (max-width: 560px) {
+  .sc-player-bar { padding: 7px 10px; }
+  .sc-player-name { font-size: 0.84rem; }
+  .sc-clock { font-size: 0.98rem; padding: 4px 10px; min-width: 68px; }
+  .sc-side-panel { padding: 12px; gap: 10px; }
+  .sc-history { height: 105px; }
   .sc-3d-stage {
     width: 330px;
     height: 330px;

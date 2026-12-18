@@ -387,18 +387,24 @@
 }
 
 @media (max-width: 680px) {
+  .qb-shell { padding: 14px 12px 18px; gap: 10px; }
   .qb-hud {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
   }
+  .qb-question-card { padding: 14px 12px; }
+  .qb-question-text { font-size: 1.05rem; line-height: 1.4; }
   .qb-vote-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
   .qb-options-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .qb-option-btn {
-    min-height: 54px;
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
   }
 }

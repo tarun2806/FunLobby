@@ -580,13 +580,16 @@
 }
 
 @media (max-width: 520px) {
-  .uno-card { width: 68px; height: 102px; border-radius: 12px; }
-  .uno-card-oval { width: 52px; height: 80px; }
-  .uno-back-oval { width: 52px; height: 80px; }
-  .uno-back-word { font-size: 0.94rem; }
-  .uno-card-center { font-size: 1.5rem; }
-  .uno-piles { gap: 24px; }
-  .uno-hand { min-height: 140px; padding: 18px 12px 10px; }
+  .uno-topbar { padding: 8px 10px; gap: 6px; }
+  .uno-felt-table { padding: 12px 10px; gap: 10px; }
+  .uno-opp-card { padding: 7px 10px; min-width: 112px; }
+  .uno-card { width: 60px; height: 90px; border-radius: 10px; }
+  .uno-card-oval { width: 46px; height: 70px; }
+  .uno-back-oval { width: 46px; height: 70px; }
+  .uno-back-word { font-size: 0.85rem; }
+  .uno-card-center { font-size: 1.35rem; }
+  .uno-piles { gap: 18px; }
+  .uno-hand { min-height: 118px; padding: 14px 10px 8px; }
   .uno-hand .uno-card { margin-left: -10px; }
-  .uno-hand-panel { padding: 12px 14px; }
+  .uno-hand-panel { padding: 10px 12px; }
 }

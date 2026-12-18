@@ -664,40 +664,135 @@
 }
 
 @media (max-width: 768px) {
+  .library-shell {
+    gap: 18px;
+    padding: 4px 0 20px;
+  }
   .launcher-nav {
     display: none;
   }
   .game-title {
-    font-size: 2rem;
+    font-size: 1.65rem;
   }
   .hero-headline {
-    font-size: 1.35rem;
+    font-size: 1.22rem;
+    margin-bottom: 8px;
+  }
+  .game-subtitle {
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .brand-lockup {
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+  .brand-mark svg {
+    width: 24px;
+    height: 24px;
+  }
+  .brand-highlights {
+    margin-top: 12px;
+    gap: 6px;
+  }
+  .session-activity-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .session-stat-box {
+    padding: 8px 10px;
+  }
+  .session-stat-value {
+    font-size: 1.05rem;
+  }
+  .session-stat-sub {
+    font-size: 0.68rem;
   }
   .game-cards-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
   .bot-setup-bar {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px;
   }
 }
 
 @media (max-width: 480px) {
+  .library-shell {
+    gap: 14px;
+  }
   .hub-hero {
     padding: 0;
     gap: 0;
+    border-radius: var(--radius-lg);
   }
   .brand-header {
-    padding: 22px 18px;
+    padding: 16px 14px;
   }
   .identity-join-panel {
-    padding: 18px 16px;
+    padding: 14px;
+    gap: 10px;
+  }
+  .identity-join-bar {
+    gap: 10px;
+  }
+  .player-avatar-preview {
+    width: 38px;
+    height: 38px;
+    font-size: 0.82rem;
   }
   .join-group {
-    flex-direction: column;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .join-group .btn {
+    flex-shrink: 0;
+    padding: 8px 16px;
   }
   .section-header-row {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 8px;
+  }
+  .section-heading {
+    font-size: 1.2rem;
+  }
+  .section-sub {
+    font-size: 0.78rem;
+  }
+  .discovery-search-input {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+  }
+  .filter-pill {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+  .game-card-banner {
+    height: 90px;
+    padding: 10px 14px;
+  }
+  .game-card-artwork {
+    height: 64px;
+  }
+  .game-card-body {
+    padding: 12px 14px 14px;
+    gap: 10px;
+  }
+  .game-card-title {
+    font-size: 1.08rem;
+  }
+  .game-card-desc {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    margin-bottom: 8px;
   }
 }

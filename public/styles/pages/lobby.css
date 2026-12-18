@@ -396,13 +396,25 @@
 }
 
 @media (max-width: 768px) {
-  .lobby-card { padding: 20px 18px; max-width: 560px; }
-  .lobby-grid { grid-template-columns: 1fr; gap: 20px; }
-  #room-code-text { font-size: 1.65rem; letter-spacing: 0.16em; }
+  .lobby-card { padding: 16px 14px; max-width: 560px; }
+  .lobby-grid { grid-template-columns: 1fr; gap: 16px; }
+  .lobby-left { padding: 16px 14px; gap: 8px; }
+  .lobby-title { font-size: 1.3rem; }
+  .lobby-sub { font-size: 0.82rem; }
+  #room-code-text { font-size: 1.45rem; letter-spacing: 0.14em; }
 }
 
 @media (max-width: 480px) {
-  .lobby-card { padding: 16px 14px; }
-  .leader-game-pills { grid-template-columns: 1fr; }
-  .lobby-actions { grid-template-columns: 1fr; }
+  .lobby-card { padding: 12px 10px; border-radius: var(--radius-lg); }
+  .lobby-left { padding: 14px 12px; gap: 7px; }
+  .lobby-emblem { width: 42px; height: 42px; font-size: 1.25rem; }
+  .room-code-display { padding: 10px 12px; }
+  #room-code-text { font-size: 1.3rem; letter-spacing: 0.12em; }
+  .leader-controls { padding: 10px; gap: 8px; }
+  .leader-game-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .leader-game-btn { padding: 6px 8px; min-height: 32px; font-size: 0.72rem; }
+  .lobby-player-row { padding: 9px 12px; gap: 8px; }
+  .lobby-avatar { width: 32px; height: 32px; font-size: 0.8rem; }
+  .lobby-player-name { font-size: 0.84rem; }
+  .lobby-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }

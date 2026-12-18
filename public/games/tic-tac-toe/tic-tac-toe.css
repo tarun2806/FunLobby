@@ -399,13 +399,20 @@
 .room-info strong { font-family: var(--mono); color: var(--text-primary); letter-spacing: 0.08em; }
 
 @media (max-width: 520px) {
-  .cell { width: 86px; height: 86px; font-size: 2.2rem; border-radius: var(--radius-sm); }
+  #ttt-view { padding: 14px 12px 18px; }
+  .ttt-topbar { padding: 6px 10px; }
+  .turn-indicator { padding: 5px 12px; font-size: 0.8rem; gap: 7px; }
+  .result-card { padding: 20px 16px; }
+  .result-emoji { font-size: 2rem; margin-bottom: 4px; }
+  .result-title { font-size: 1.25rem; }
+  .result-subtitle { font-size: 0.82rem; margin-bottom: 14px; }
+  .cell { width: 84px; height: 84px; font-size: 2.1rem; border-radius: var(--radius-sm); }
   .board { gap: 8px; padding: 12px; }
-  .score-bar { padding: 10px 12px; }
-  .score-card { padding: 6px; gap: 6px; }
-  .score-mark { width: 30px; height: 30px; font-size: 1.05rem; }
-  .score-name { max-width: 68px; }
-  .score-num, .draw-count { font-size: 1.15rem; }
+  .score-bar { padding: 8px 10px; }
+  .score-card { padding: 5px; gap: 6px; }
+  .score-mark { width: 28px; height: 28px; font-size: 1rem; }
+  .score-name { max-width: 68px; font-size: 0.76rem; }
+  .score-num, .draw-count { font-size: 1.05rem; }
 }
 @media (max-width: 360px) {
   .cell { width: 74px; height: 74px; font-size: 1.85rem; }

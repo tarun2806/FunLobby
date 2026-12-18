@@ -182,11 +182,44 @@
 
 @media (max-width: 768px) {
   .app-topbar {
-    padding: 10px 16px;
+    padding: 8px 14px;
+    gap: 8px;
   }
   .voice-count-pill,
   .voice-btn-text {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-topbar {
+    padding: 7px 10px;
+  }
+  .topbar-brand {
+    font-size: 0.94rem;
+    gap: 6px;
+  }
+  .topbar-brand svg {
+    width: 20px;
+    height: 20px;
+  }
+  .btn {
+    min-height: 38px;
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+  .btn-primary,
+  .btn-secondary {
+    padding: 8px 14px;
+  }
+  .btn-ghost-sm {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+  .badge-pill {
+    font-size: 0.62rem;
+    padding: 2px 7px;
   }
 }
 
