@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="games/ludo/ludo.css" />
   <link rel="stylesheet" href="games/draw-guess/draw-guess.css" />
   <link rel="stylesheet" href="games/werewolf/werewolf.css" />
+  <link rel="stylesheet" href="games/battleship/battleship.css" />
 </head>
 <body>
 
@@ -144,7 +145,7 @@
 
         <div class="section-header-row">
           <h2 class="section-heading">Featured Multiplayer Games</h2>
-          <span class="section-count">9 Live Arenas</span>
+          <span class="section-count">10 Live Arenas</span>
         </div>
 
         <div id="game-library-grid" class="game-cards-grid">
@@ -498,21 +499,45 @@
               </div>
             </div>
           </article>
+
+          <!-- Battleship Card -->
+          <article class="game-card accent-cyan" data-game-id="battleship">
+            <div class="game-card-banner" aria-hidden="true">
+              <svg class="game-card-artwork" viewBox="0 0 180 100" fill="none">
+                <rect x="26" y="14" width="128" height="72" rx="10" fill="#0f1c2e" stroke="#00e5ff" stroke-width="2"/>
+                <circle cx="90" cy="50" r="24" stroke="#00e5ff" stroke-opacity="0.45" stroke-width="2"/>
+                <circle cx="90" cy="50" r="12" stroke="#00e5ff" stroke-opacity="0.7" stroke-width="2"/>
+                <circle cx="104" cy="40" r="5" fill="#ff3b30"/>
+              </svg>
+              <span class="badge-pill">Naval Strategy</span>
+            </div>
+            <div class="game-card-body">
+              <div>
+                <div class="game-card-title-row">
+                  <h3 class="game-card-title">Battleship</h3>
+                  <span class="badge-pill">~8 min</span>
+                </div>
+                <p class="game-card-desc">2-player 10×10 secret fleet deployment, fog-of-war radar, and sunk ship tracking.</p>
+                <div class="game-card-meta">
+                  <span class="badge-pill">2 Players</span>
+                  <span class="badge-pill">10×10 Radar</span>
+                </div>
+              </div>
+              <div class="game-card-controls">
+                <button type="button" id="create-bs-btn" class="btn btn-primary create-game-btn" data-game-id="battleship">
+                  <span class="btn-label">Create Battleship</span>
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
 
         <section class="coming-soon-section" aria-label="Upcoming games">
           <div class="section-header-row">
             <h2 class="section-heading">Expanding Arena · Coming Soon</h2>
-            <span class="section-count">2 Games on Roadmap</span>
+            <span class="section-count">1 Game on Roadmap</span>
           </div>
           <div class="coming-soon-grid">
-            <div class="coming-soon-card">
-              <div>
-                <div class="coming-soon-name">Battleship</div>
-                <div class="coming-soon-meta">2 Players · Secret Fleet Grid</div>
-              </div>
-              <span class="badge-pill">Soon</span>
-            </div>
             <div class="coming-soon-card">
               <div>
                 <div class="coming-soon-name">Checkers</div>
@@ -568,6 +593,7 @@
                 <button type="button" id="leader-game-ludo" class="leader-game-btn">Ludo · 2–4p</button>
                 <button type="button" id="leader-game-dg" class="leader-game-btn">Draw &amp; Guess · 3–8p</button>
                 <button type="button" id="leader-game-ww" class="leader-game-btn">Werewolf · 5–12p</button>
+                <button type="button" id="leader-game-bs" class="leader-game-btn">Battleship · 2p</button>
               </div>
               <div id="leader-uno-row" class="leader-uno-row">
                 <label for="leader-uno-max">Max Players</label>
@@ -1236,6 +1262,77 @@
             </div>
             <div id="ww-disconnect-actions" class="result-actions hidden">
               <button type="button" id="ww-leave-btn-disc" class="btn btn-primary">Back to Home</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BATTLESHIP VIEW ── -->
+      <div id="bs-view" class="game-view bs-shell hidden">
+        <header class="bs-topbar">
+          <strong>BATTLESHIP // CIC</strong>
+          <span id="bs-phase-badge" class="bs-phase-badge">DEPLOY SECRET FLEET</span>
+          <span id="bs-timer" class="bs-timer">--:--</span>
+        </header>
+
+        <div class="bs-arena">
+          <section id="bs-enemy-card" class="bs-radar-card" aria-label="Tracking Radar">
+            <div class="bs-radar-header">
+              <span>Tracking Radar</span>
+              <span class="badge-pill">Enemy Waters</span>
+            </div>
+            <div id="bs-enemy-grid" class="bs-grid"></div>
+          </section>
+
+          <section id="bs-friendly-card" class="bs-radar-card" aria-label="Friendly Waters">
+            <div class="bs-radar-header">
+              <span>Friendly Waters</span>
+              <span class="badge-pill">Your Fleet</span>
+            </div>
+            <div id="bs-friendly-grid" class="bs-grid"></div>
+          </section>
+
+          <aside class="bs-radar-card bs-sidebar" aria-label="Fleet Dock and Telemetry">
+            <div class="bs-radar-header" style="margin-bottom: 0;">
+              <span>Fleet Status</span>
+            </div>
+            <div id="bs-fleet-dock" class="bs-fleet-list"></div>
+            <div id="bs-placement-controls" class="bs-actions-row">
+              <button type="button" id="bs-rotate-btn" class="btn btn-ghost-sm">Rotate (H) [R]</button>
+              <button type="button" id="bs-randomize-btn" class="btn btn-ghost-sm">Randomize</button>
+              <button type="button" id="bs-lock-fleet-btn" class="btn btn-primary" style="width: 100%;">Lock Fleet</button>
+            </div>
+            <div id="bs-feedback" class="game-feedback error" role="alert" aria-live="assertive"></div>
+            <div id="bs-battle-log" class="bs-log" role="log" aria-live="polite"></div>
+            <div class="sc-controls">
+              <button type="button" id="bs-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+            </div>
+            <footer class="game-footer">
+              <span class="room-info">Room: <strong id="bs-room-badge">------</strong></span>
+              <button type="button" id="bs-leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+            </footer>
+          </aside>
+        </div>
+
+        <div id="bs-result-overlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bs-result-title">
+          <div class="result-card glass-card">
+            <div class="result-emoji" id="bs-result-emoji" aria-hidden="true">⚓</div>
+            <h2 class="result-title" id="bs-result-title">Victory at Sea!</h2>
+            <p class="result-subtitle" id="bs-result-subtitle">All 5 enemy warships destroyed.</p>
+            <div id="bs-restart-actions" class="result-actions">
+              <button type="button" id="bs-play-again-btn" class="btn btn-primary">
+                <span class="btn-label">Play Again</span>
+              </button>
+              <button type="button" id="bs-result-lobby-btn" class="btn btn-secondary hidden">Back to Lobby</button>
+              <button type="button" id="bs-decline-restart-btn" class="btn btn-ghost hidden">Decline</button>
+              <button type="button" id="bs-leave-btn" class="btn btn-ghost">Leave</button>
+            </div>
+            <div id="bs-restart-waiting" class="restart-waiting hidden">
+              <span>⌛ Waiting for opponent to agree…</span>
+              <button id="bs-cancel-restart-btn" class="btn btn-ghost-sm" type="button">Cancel</button>
+            </div>
+            <div id="bs-disconnect-actions" class="result-actions hidden">
+              <button type="button" id="bs-leave-btn-disc" class="btn btn-primary">Back to Home</button>
             </div>
           </div>
         </div>

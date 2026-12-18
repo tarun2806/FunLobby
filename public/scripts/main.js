@@ -92,6 +92,14 @@ import {
   showWwClosedOverlay,
   setWwFeedback,
 } from '../games/werewolf/werewolf.ui.js';
+import {
+  initBsUI,
+  showBsView,
+  renderBs,
+  syncBsRestartOverlay,
+  showBsClosedOverlay,
+  setBsFeedback,
+} from '../games/battleship/battleship.ui.js';
 
 const screens = {
   home: $('home-screen'),
@@ -194,6 +202,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showLudoView(false);
     showDgView(false);
     showWwView(false);
+    showBsView(false);
     renderLobby();
     showScreen('lobby');
     return;
@@ -280,9 +289,23 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showQbView(false);
     showLudoView(false);
     showDgView(false);
+    showBsView(false);
     showWwView(true);
     if (isRestart) stopConfetti();
     renderWw();
+  } else if (State.gameId === 'battleship') {
+    showTttView(false);
+    showUnoView(false);
+    showC4View(false);
+    showWdView(false);
+    showScView(false);
+    showQbView(false);
+    showLudoView(false);
+    showDgView(false);
+    showWwView(false);
+    showBsView(true);
+    if (isRestart) stopConfetti();
+    renderBs();
   } else {
     showUnoView(false);
     showC4View(false);
@@ -292,6 +315,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
     showLudoView(false);
     showDgView(false);
     showWwView(false);
+    showBsView(false);
     showTttView(true);
     renderTttFull(payload, { isRestart });
   }
@@ -352,6 +376,7 @@ initQbUI({ onLeaveRoom: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initLudoUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initDgUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 initWwUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
+initBsUI({ onLeave: leaveAndGoHome, onReturnToLobby: returnToLobby });
 
 // ── Connection & Recovery ───────────────────────
 socket.on('connect', async () => {
@@ -463,6 +488,11 @@ socket.on('game-update', (payload) => {
     renderWw();
     return;
   }
+  if (State.gameId === 'battleship') {
+    State.gameState = payload.gameState || State.gameState;
+    renderBs();
+    return;
+  }
 
   State.board = payload.board;
   State.currentTurn = payload.currentTurn;
@@ -516,6 +546,11 @@ socket.on('game-over', (payload) => {
     renderWw();
     return;
   }
+  if (State.gameId === 'battleship') {
+    State.gameState = payload.gameState || State.gameState;
+    renderBs();
+    return;
+  }
 
   State.board = payload.board;
   State.winCells = payload.winCells || [];
@@ -554,6 +589,7 @@ socket.on('restart-requested', ({ fromName }) => {
   else if (State.gameId === 'ludo') syncLudoRestartOverlay();
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay();
   else if (State.gameId === 'werewolf') syncWwRestartOverlay();
+  else if (State.gameId === 'battleship') syncBsRestartOverlay();
   else syncTttRestartOverlay();
 });
 
@@ -571,6 +607,7 @@ socket.on('restart-cancelled', ({ byName }) => {
   else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
+  else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -588,6 +625,7 @@ socket.on('restart-rejected', ({ byName }) => {
   else if (State.gameId === 'ludo') syncLudoRestartOverlay(msg);
   else if (State.gameId === 'draw-guess') syncDgRestartOverlay(msg);
   else if (State.gameId === 'werewolf') syncWwRestartOverlay(msg);
+  else if (State.gameId === 'battleship') syncBsRestartOverlay(msg);
   else syncTttRestartOverlay(msg);
 });
 
@@ -600,6 +638,7 @@ socket.on('restart-error', ({ message }) => {
   else if (State.gameId === 'ludo') setLudoFeedback(message, true);
   else if (State.gameId === 'draw-guess') setDgFeedback(message, true);
   else if (State.gameId === 'werewolf') setWwFeedback(message, true);
+  else if (State.gameId === 'battleship') setBsFeedback(message, true);
   else setTttFeedback(message, true);
 });
 
@@ -641,5 +680,6 @@ socket.on('room-closed', ({ reason, message } = {}) => {
   else if (State.gameId === 'ludo') showLudoClosedOverlay(title, msg);
   else if (State.gameId === 'draw-guess') showDgClosedOverlay(title, msg);
   else if (State.gameId === 'werewolf') showWwClosedOverlay(title, msg);
+  else if (State.gameId === 'battleship') showBsClosedOverlay(title, msg);
   else showTttClosedOverlay(title, msg);
 });

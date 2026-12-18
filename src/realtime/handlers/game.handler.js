@@ -58,6 +58,11 @@ function registerGameHandlers({ socket, io, ctx }) {
         ctx.scheduleWerewolfPhase(room);
       }
     }
+    if (room.gameId === 'battleship' && room.gameState && gameStatus !== 'finished') {
+      if ((moveResult.phaseChanged || room.gameState.phase === 'COMBAT') && typeof ctx.scheduleBattleshipTurn === 'function') {
+        ctx.scheduleBattleshipTurn(room);
+      }
+    }
 
     if (gameStatus === 'finished') {
       emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER, () => ({ lastMove }));

@@ -22,6 +22,7 @@ const createDgBtn = $('create-dg-btn');
 const dgMaxPlayersSelect = $('dg-max-players');
 const createWwBtn = $('create-ww-btn');
 const wwMaxPlayersSelect = $('ww-max-players');
+const createBsBtn = $('create-bs-btn');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
 
@@ -139,6 +140,9 @@ export function initHomePage() {
     createWwBtn.addEventListener('click', () => sendCreate('werewolf', createWwBtn, {
       maxPlayers: Number(wwMaxPlayersSelect?.value) || 12,
     }));
+  }
+  if (createBsBtn) {
+    createBsBtn.addEventListener('click', () => sendCreate('battleship', createBsBtn));
   }
   if (createPartyBtn) {
     createPartyBtn.addEventListener('click', () => sendCreate(null, createPartyBtn, {

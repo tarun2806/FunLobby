@@ -91,5 +91,15 @@ module.exports = {
       description: '5-12 player hidden-role deduction with Night Priority Queue, Seer, Doctor, Witch, Hunter, and Jester.',
       accent: 'red',
     },
+    battleship: {
+      id: 'battleship',
+      name: 'Battleship',
+      category: 'Strategy',
+      minPlayers: 2,
+      maxPlayers: 2,
+      defaultMaxPlayers: 2,
+      description: '2-player 10x10 naval warfare with secret fleet deployment, fog-of-war radar, and sunk ship tracking.',
+      accent: 'cyan',
+    },
   },
 };

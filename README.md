@@ -2,7 +2,7 @@
 
 **A real-time multiplayer gaming arena for playing live with friends.**
 
-FunLobby is a full-stack multiplayer gaming platform built with Node.js, Express 5, Socket.IO 4, WebRTC, and vanilla ES modules. Players can open instant private rooms or Party Lobbies, switch games as Leader, run Ready Checks, talk over room-scoped voice chat, and play nine live multiplayer games.
+FunLobby is a full-stack multiplayer gaming platform built with Node.js, Express 5, Socket.IO 4, WebRTC, and vanilla ES modules. Players can open instant private rooms or Party Lobbies, switch games as Leader, run Ready Checks, talk over room-scoped voice chat, and play ten live multiplayer games.
 
 <p align="center">
   <a href="https://fun-lobby.vercel.app">Live Website</a>
@@ -24,7 +24,7 @@ FunLobby is a full-stack multiplayer gaming platform built with Node.js, Express
 | **Quiz Battle** | Live | 2–8 | Category voting, read-lock anti-cheat, speed bonus, streak & round multipliers |
 | **Ludo** | Live | 2–4 | 15×15 board, safe zones, stacked blocks, captures, three-sixes rule |
 | **Draw & Guess** | Live | 3–8 | Normalized 16:9 canvas, progressive hints, close-guess alerts |
-| **Battleship** | Coming Soon | 2 | Secret ship placement & attack grid |
+| **Battleship** | Live | 2 | 10×10 secret fleet deployment, fog-of-war radar, sunk ship tracking |
 | **Werewolf / Mafia** | Live | 5–12 | Night priority queue, Seer, Doctor, Witch, Hunter, Jester, hold-to-reveal |
 | **Checkers** | Coming Soon | 2 | Diagonal captures & king promotion |
 

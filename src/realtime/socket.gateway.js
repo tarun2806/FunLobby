@@ -255,6 +255,40 @@ function createSocketGateway({
     room.werewolfTimer = timer;
   }
 
+  function scheduleBattleshipTurn(room) {
+    if (!room || room.gameId !== 'battleship' || !room.gameState) return;
+    if (room.battleshipTimer) {
+      clearTimeout(room.battleshipTimer);
+      room.battleshipTimer = null;
+    }
+    if (room.gameState.phase !== 'COMBAT' || !room.gameState.stateEndsAt) return;
+    const engine = gameRegistry.get('battleship');
+    if (!engine) return;
+
+    const delay = Math.max(20, room.gameState.stateEndsAt - Date.now());
+    const timer = setTimeout(() => {
+      if (room.roomStatus !== roomManager.ROOM_STATUS.PLAYING || room.gameId !== 'battleship') return;
+      if (!room.gameState || room.gameState.status === 'finished' || room.gameState.phase !== 'COMBAT') return;
+
+      engine.advancePhase(room.gameState);
+      if (room.gameState.status === 'finished') {
+        room.roomStatus = roomManager.ROOM_STATUS.FINISHED;
+        if (room.gameState.winnerPlayerId) {
+          room.scores.byPlayerId[room.gameState.winnerPlayerId] =
+            (room.scores.byPlayerId[room.gameState.winnerPlayerId] || 0) + 1;
+        }
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_OVER);
+        emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_FINISHED);
+        return;
+      }
+
+      emitSnapshotsToRoom(room, SERVER_EVENTS.GAME_UPDATE);
+      scheduleBattleshipTurn(room);
+    }, delay);
+    if (typeof timer.unref === 'function') timer.unref();
+    room.battleshipTimer = timer;
+  }
+
   function safeHandler(handlerName, fn) {
     return (rawPayload, maybeAck) => {
       const ack = typeof rawPayload === 'function' ? rawPayload : maybeAck;
@@ -304,6 +338,7 @@ function createSocketGateway({
       scheduleQuizBattlePhase,
       scheduleDrawGuessPhase,
       scheduleWerewolfPhase,
+      scheduleBattleshipTurn,
       respond,
       safeHandler,
       reconnectGraceOverride,
