@@ -20,41 +20,45 @@ try {
 
 export const ClientIdentity = { clientId };
 
-export const State = {
-  activeScreen: 'home',
-  gameId: 'tic-tac-toe',
-  gameName: 'Tic Tac Toe',
-  roomCode: '',
-  roomStatus: 'IDLE',
-  minPlayers: 2,
-  maxPlayers: 2,
-  isHost: false,
-  hasBots: false,
-  ready: true,
-  canStart: false,
-  autoStart: false,
-  readyCheckAt: null,
-  players: [],
-  playerId: '',
-  sessionToken: '',
-  myMark: '',
-  myName: '',
-  oppName: '',
-  board: [],
-  currentTurn: 'X',
-  status: 'IDLE',
-  version: 0,
-  scores: { my: 0, opp: 0, draw: 0 },
-  winCells: [],
-  gameState: null,
-  iAskedRestart: false,
-  pendingMove: false,
-  pendingAction: false,
-  resultSubtitle: '',
-  restartPending: false,
-  restartRequestedBy: '',
-  opponentConnected: true,
-};
+export function createInitialState() {
+  return {
+    activeScreen: 'home',
+    gameId: 'tic-tac-toe',
+    gameName: 'Tic Tac Toe',
+    roomCode: '',
+    roomStatus: 'IDLE',
+    minPlayers: 2,
+    maxPlayers: 2,
+    isHost: false,
+    hasBots: false,
+    ready: true,
+    canStart: false,
+    autoStart: false,
+    readyCheckAt: null,
+    players: [],
+    playerId: '',
+    sessionToken: '',
+    myMark: '',
+    myName: '',
+    oppName: '',
+    board: [],
+    currentTurn: 'X',
+    status: 'IDLE',
+    version: 0,
+    scores: { my: 0, opp: 0, draw: 0 },
+    winCells: [],
+    gameState: null,
+    iAskedRestart: false,
+    pendingMove: false,
+    pendingAction: false,
+    resultSubtitle: '',
+    restartPending: false,
+    restartRequestedBy: '',
+    opponentConnected: true,
+  };
+}
+
+export const State = createInitialState();
 
 export function saveGameSession({ roomCode, mark, playerId, sessionToken, gameId }) {
   try {
@@ -100,29 +104,7 @@ export function restoreSavedSession() {
 }
 
 export function resetState() {
-  State.roomCode = '';
-  State.roomStatus = 'IDLE';
-  State.isHost = false;
-  State.ready = true;
-  State.canStart = false;
-  State.players = [];
-  State.playerId = '';
-  State.sessionToken = '';
-  State.myMark = '';
-  State.oppName = '';
-  State.board = [];
-  State.currentTurn = 'X';
-  State.status = 'IDLE';
-  State.version = 0;
-  State.scores = { my: 0, opp: 0, draw: 0 };
-  State.winCells = [];
-  State.gameState = null;
-  State.iAskedRestart = false;
-  State.pendingMove = false;
-  State.pendingAction = false;
-  State.resultSubtitle = '';
-  State.restartPending = false;
-  State.restartRequestedBy = '';
-  State.opponentConnected = true;
+  const preservedName = State.myName;
+  Object.assign(State, createInitialState(), { myName: preservedName });
   clearGameSession();
 }

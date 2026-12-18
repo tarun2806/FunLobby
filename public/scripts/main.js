@@ -134,6 +134,13 @@ gameLifecycle.register('tic-tac-toe', {
     if (eventType === 'game-over') renderTttGameOver(payload);
     else renderTttUpdate(payload);
   },
+  setFeedback(message, { isError = false, reason = 'info' } = {}) {
+    if (reason === 'move-error') {
+      renderTttBoard();
+      updateTttTurnUI();
+    }
+    setTttFeedback(message, isError);
+  },
   deactivate() {
     showTttView(false);
   },
@@ -152,6 +159,10 @@ gameLifecycle.register('uno', {
   },
   update() {
     renderUno();
+  },
+  setFeedback(message, { reason = 'info' } = {}) {
+    setUnoError(message);
+    if (reason === 'move-error') renderUno();
   },
   deactivate() {
     hideUnoResult();
@@ -172,6 +183,10 @@ gameLifecycle.register('connect-4', {
   update(payload, eventType) {
     if (eventType === 'game-over') renderC4GameOver(payload);
     else renderC4Update(payload);
+  },
+  setFeedback(message, { isError = false, reason = 'info' } = {}) {
+    if (reason === 'move-error') renderC4Board();
+    setC4Feedback(message, isError);
   },
   deactivate() {
     hideC4Result();
@@ -194,6 +209,9 @@ gameLifecycle.register('word-duel', {
   update() {
     renderWd();
   },
+  setFeedback(message, { isError = false } = {}) {
+    setWdFeedback(message, isError);
+  },
   deactivate() {
     hideWdResult();
     showWdView(false);
@@ -213,6 +231,9 @@ gameLifecycle.register('speed-chess', {
   },
   update() {
     renderSc();
+  },
+  setFeedback(message, { isError = false } = {}) {
+    setScFeedback(message, isError);
   },
   deactivate() {
     hideScResult();
@@ -235,6 +256,9 @@ gameLifecycle.register('quiz-battle', {
   update() {
     renderQb();
   },
+  setFeedback(message, { isError = false } = {}) {
+    setQbFeedback(message, isError);
+  },
   deactivate() {
     showQbView(false);
   },
@@ -252,6 +276,9 @@ gameLifecycle.register('ludo', {
   },
   update() {
     renderLudo();
+  },
+  setFeedback(message, { isError = false } = {}) {
+    setLudoFeedback(message, isError);
   },
   deactivate() {
     showLudoView(false);
@@ -272,6 +299,9 @@ gameLifecycle.register('draw-guess', {
   update() {
     renderDg();
   },
+  setFeedback(message, { isError = false } = {}) {
+    setDgFeedback(message, isError);
+  },
   deactivate() {
     showDgView(false);
   },
@@ -290,6 +320,9 @@ gameLifecycle.register('werewolf', {
   update() {
     renderWw();
   },
+  setFeedback(message, { isError = false } = {}) {
+    setWwFeedback(message, isError);
+  },
   deactivate() {
     showWwView(false);
   },
@@ -307,6 +340,9 @@ gameLifecycle.register('battleship', {
   },
   update() {
     renderBs();
+  },
+  setFeedback(message, { isError = false } = {}) {
+    setBsFeedback(message, isError);
   },
   deactivate() {
     showBsView(false);
@@ -327,6 +363,9 @@ gameLifecycle.register('checkers', {
   update() {
     renderCk();
   },
+  setFeedback(message, { isError = false } = {}) {
+    setCkFeedback(message, isError);
+  },
   deactivate() {
     showCkView(false);
   },
@@ -346,6 +385,9 @@ gameLifecycle.register('eight-ball-pool', {
   update(_payload, eventType) {
     renderPool(State.gameState);
     if (eventType === 'game-over') syncPoolRestartOverlay(State.gameState, []);
+  },
+  setFeedback(message, { isError = false } = {}) {
+    setPoolFeedback(message, isError);
   },
   deactivate() {
     showPoolView(false);
@@ -669,17 +711,11 @@ socket.on('game-over', (payload) => {
 
 socket.on('move-error', ({ message }) => {
   State.pendingMove = false;
-  if (State.gameId === 'uno') {
-    setUnoError(message || 'Invalid action.');
-    renderUno();
-  } else if (State.gameId === 'connect-4') {
-    renderC4Board();
-    setC4Feedback(message || 'Invalid move.', true);
-  } else {
-    renderTttBoard();
-    updateTttTurnUI();
-    setTttFeedback(message || 'Invalid move.', true);
-  }
+  const fallback = State.gameId === 'uno' ? 'Invalid action.' : 'Invalid move.';
+  gameLifecycle.notifyFeedback(State.gameId || 'tic-tac-toe', message || fallback, {
+    isError: true,
+    reason: 'move-error',
+  });
 });
 
 // ── Rematch / Restart Events ────────────────────
@@ -742,18 +778,10 @@ socket.on('restart-rejected', ({ byName }) => {
 });
 
 socket.on('restart-error', ({ message }) => {
-  if (State.gameId === 'uno') setUnoError(message);
-  else if (State.gameId === 'connect-4') setC4Feedback(message, true);
-  else if (State.gameId === 'word-duel') setWdFeedback(message, true);
-  else if (State.gameId === 'speed-chess') setScFeedback(message, true);
-  else if (State.gameId === 'quiz-battle') setQbFeedback(message, true);
-  else if (State.gameId === 'ludo') setLudoFeedback(message, true);
-  else if (State.gameId === 'draw-guess') setDgFeedback(message, true);
-  else if (State.gameId === 'werewolf') setWwFeedback(message, true);
-  else if (State.gameId === 'battleship') setBsFeedback(message, true);
-  else if (State.gameId === 'checkers') setCkFeedback(message, true);
-  else if (State.gameId === 'eight-ball-pool') setPoolFeedback(message, true);
-  else setTttFeedback(message, true);
+  gameLifecycle.notifyFeedback(State.gameId || 'tic-tac-toe', message, {
+    isError: true,
+    reason: 'restart-error',
+  });
 });
 
 // ── Disconnect / Leave / Closed ─────────────────
@@ -761,13 +789,10 @@ socket.on('opponent-disconnected', ({ name, gracePeriodMs } = {}) => {
   State.opponentConnected = false;
   const seconds = Math.max(1, Math.round((gracePeriodMs || 60000) / 1000));
   const msg = `${name || 'Opponent'} disconnected — waiting up to ${seconds}s for reconnection…`;
-  if (State.gameId === 'uno') {
-    setUnoError(msg);
-  } else if (State.gameId === 'connect-4') {
-    setC4Feedback(msg);
-  } else {
-    setTttFeedback(msg);
-  }
+  gameLifecycle.notifyFeedback(State.gameId || 'tic-tac-toe', msg, {
+    isError: false,
+    reason: 'opponent-disconnected',
+  });
 });
 
 socket.on('opponent-reconnected', ({ state }) => {
@@ -785,18 +810,19 @@ socket.on('room-closed', ({ reason, message } = {}) => {
     return;
   }
   const title = reason === 'opponent_left' ? 'Opponent Left' : 'Room Closed';
+  const closedGameId = State.gameId;
   resetState();
-  if (State.gameId === 'uno') showUnoClosedOverlay(title, msg);
-  else if (State.gameId === 'connect-4') showC4ClosedOverlay(title, msg);
-  else if (State.gameId === 'word-duel') showWdClosedOverlay(title, msg);
-  else if (State.gameId === 'speed-chess') showScClosedOverlay(title, msg);
-  else if (State.gameId === 'quiz-battle') showQbClosedOverlay(title, msg);
-  else if (State.gameId === 'ludo') showLudoClosedOverlay(title, msg);
-  else if (State.gameId === 'draw-guess') showDgClosedOverlay(title, msg);
-  else if (State.gameId === 'werewolf') showWwClosedOverlay(title, msg);
-  else if (State.gameId === 'battleship') showBsClosedOverlay(title, msg);
-  else if (State.gameId === 'checkers') showCkClosedOverlay(title, msg);
-  else if (State.gameId === 'eight-ball-pool') showPoolClosedOverlay(msg);
+  if (closedGameId === 'uno') showUnoClosedOverlay(title, msg);
+  else if (closedGameId === 'connect-4') showC4ClosedOverlay(title, msg);
+  else if (closedGameId === 'word-duel') showWdClosedOverlay(title, msg);
+  else if (closedGameId === 'speed-chess') showScClosedOverlay(title, msg);
+  else if (closedGameId === 'quiz-battle') showQbClosedOverlay(title, msg);
+  else if (closedGameId === 'ludo') showLudoClosedOverlay(title, msg);
+  else if (closedGameId === 'draw-guess') showDgClosedOverlay(title, msg);
+  else if (closedGameId === 'werewolf') showWwClosedOverlay(title, msg);
+  else if (closedGameId === 'battleship') showBsClosedOverlay(title, msg);
+  else if (closedGameId === 'checkers') showCkClosedOverlay(title, msg);
+  else if (closedGameId === 'eight-ball-pool') showPoolClosedOverlay(msg);
   else showTttClosedOverlay(title, msg);
 });
 

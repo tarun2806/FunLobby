@@ -147,3 +147,116 @@ test('game-lifecycle: unsupported gameId returns error and hides all views; upda
     global.document = prevDocument;
   }
 });
+
+test('game-lifecycle: activation failure hides views, resets activeGameId, and returns error', async () => {
+  const prevDocument = global.document;
+  global.document = createMockDocument(['crash-view']);
+  try {
+    const { createGameLifecycleManager } = await loadLifecycle();
+    const mgr = createGameLifecycleManager();
+    let deactivated = false;
+
+    mgr.register('crash-game', {
+      viewId: 'crash-view',
+      activate() {
+        global.document.getElementById('crash-view').classList.remove('hidden');
+        throw new Error('render boom');
+      },
+      deactivate() {
+        deactivated = true;
+        global.document.getElementById('crash-view').classList.add('hidden');
+      },
+    });
+
+    const res = mgr.activateGame('crash-game', {});
+    assert.equal(res.ok, false);
+    assert.equal(res.error, 'render boom');
+    assert.equal(deactivated, true);
+    assert.equal(mgr.getActiveGameId(), null);
+    assert.equal(global.document.getElementById('crash-view').classList.contains('hidden'), true);
+  } finally {
+    global.document = prevDocument;
+  }
+});
+
+test('game-lifecycle: notifyFeedback routes to per-game setFeedback adapter', async () => {
+  const prevDocument = global.document;
+  global.document = createMockDocument(['pool-view', 'ludo-view']);
+  try {
+    const { createGameLifecycleManager } = await loadLifecycle();
+    const mgr = createGameLifecycleManager();
+    const received = [];
+
+    mgr.register('eight-ball-pool', {
+      viewId: 'pool-view',
+      setFeedback(message, options) {
+        received.push({ game: 'eight-ball-pool', message, options });
+      },
+    });
+    mgr.register('ludo', {
+      viewId: 'ludo-view',
+      setFeedback(message, options) {
+        received.push({ game: 'ludo', message, options });
+      },
+    });
+
+    assert.equal(mgr.notifyFeedback('eight-ball-pool', 'Invalid shot', { isError: true, reason: 'move-error' }), true);
+    assert.equal(mgr.notifyFeedback('ludo', 'Opponent disconnected', { isError: false, reason: 'opponent-disconnected' }), true);
+    assert.equal(mgr.notifyFeedback('missing', 'Nope'), false);
+    assert.deepEqual(received, [
+      { game: 'eight-ball-pool', message: 'Invalid shot', options: { isError: true, reason: 'move-error' } },
+      { game: 'ludo', message: 'Opponent disconnected', options: { isError: false, reason: 'opponent-disconnected' } },
+    ]);
+  } finally {
+    global.document = prevDocument;
+  }
+});
+
+test('store: resetState restores all room-scoped fields while preserving myName', () => {
+  const prevWindow = global.window;
+  const prevStorage = global.sessionStorage;
+  global.window = {};
+  global.sessionStorage = {
+    getItem() { return null; },
+    setItem() {},
+    removeItem() {},
+  };
+
+  try {
+    const storePath = path.resolve(__dirname, '../../../public/scripts/state/store.js');
+    const src = fs.readFileSync(storePath, 'utf8')
+      .replace(/\bexport\s+function\s+/g, 'function ')
+      .replace(/\bexport\s+const\s+/g, 'const ');
+    const factory = new Function(`${src}\nreturn { State, resetState };`);
+    const { State, resetState } = factory();
+
+    State.myName = 'Tarun';
+    State.gameId = 'eight-ball-pool';
+    State.gameName = '8-Ball Pool';
+    State.roomCode = 'AB12CD';
+    State.roomStatus = 'PLAYING';
+    State.minPlayers = 3;
+    State.maxPlayers = 8;
+    State.hasBots = true;
+    State.autoStart = true;
+    State.readyCheckAt = 123456789;
+    State.isHost = true;
+
+    resetState();
+
+    assert.equal(State.myName, 'Tarun');
+    assert.equal(State.gameId, 'tic-tac-toe');
+    assert.equal(State.gameName, 'Tic Tac Toe');
+    assert.equal(State.roomCode, '');
+    assert.equal(State.roomStatus, 'IDLE');
+    assert.equal(State.minPlayers, 2);
+    assert.equal(State.maxPlayers, 2);
+    assert.equal(State.hasBots, false);
+    assert.equal(State.autoStart, false);
+    assert.equal(State.readyCheckAt, null);
+    assert.equal(State.isHost, false);
+  } finally {
+    global.window = prevWindow;
+    global.sessionStorage = prevStorage;
+  }
+});

@@ -65,8 +65,19 @@ export function createGameLifecycleManager() {
 
     hideAllViewsExcept(gameId);
     activeGameId = gameId;
-    adapter.activate?.(payload, opts);
-    return { ok: true, gameId };
+    try {
+      adapter.activate?.(payload, opts);
+      return { ok: true, gameId };
+    } catch (err) {
+      try {
+        adapter.deactivate?.();
+      } catch {
+        // Ignore cleanup failure after failed activation
+      }
+      hideAllViewsExcept(null);
+      activeGameId = null;
+      return { ok: false, error: err?.message || `Failed to activate game: ${gameId}` };
+    }
   }
 
   function updateActiveGame(gameId, payload, eventType = 'update') {
@@ -92,10 +103,23 @@ export function createGameLifecycleManager() {
     return activeGameId;
   }
 
+  function notifyFeedback(gameId, message, options = {}) {
+    const targetId = gameId || activeGameId;
+    const adapter = targetId ? registry.get(targetId) : null;
+    if (!adapter || typeof adapter.setFeedback !== 'function') return false;
+    try {
+      adapter.setFeedback(message, options);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     register,
     activateGame,
     updateActiveGame,
+    notifyFeedback,
     deactivateAll,
     disposeAll,
     getActiveGameId,
