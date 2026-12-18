@@ -1,7 +1,7 @@
 # FunLobby — Master Upgrade Roadmap
 
 **Repository:** `https://github.com/tarun2806/FunLobby`  
-**Baseline Commit:** `0808fc4` (`main`)
+**Baseline Commit:** `0808fc4` (`main`) — **Phases 1, 2 & Lifecycle Hardening Implemented in `54a0559` + follow-up**
 
 ---
 

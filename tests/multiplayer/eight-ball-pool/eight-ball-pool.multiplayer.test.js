@@ -91,6 +91,17 @@ test('8-Ball Pool multiplayer: 2 players join, place cue, break shot, and sync s
     assert.equal(p2Payload.gameState.shotCount, 1);
     assert.equal(p2Payload.gameState.lastShot.version, 1);
     assert.equal(p2Payload.gameState.balls.length, 16);
+
+    // Non-host cannot return-to-lobby; host can return both players to WAITING lobby
+    const guestBack = await emitAck(s2, 'return-to-lobby', {});
+    assert.equal(guestBack.ok, false);
+
+    const p2LobbyPromise = waitForEvent(s2, 'room-updated');
+    const hostBack = await emitAck(s1, 'return-to-lobby', {});
+    assert.equal(hostBack.ok, true);
+    assert.equal(hostBack.roomStatus, 'READY');
+    const p2Lobby = await p2LobbyPromise;
+    assert.equal(p2Lobby.roomStatus, 'READY');
   } finally {
     closeAll(s1, s2);
   }

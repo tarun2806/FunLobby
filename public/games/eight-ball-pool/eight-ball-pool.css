@@ -402,10 +402,12 @@
 }
 
 .pool-3d-stage {
-  width: 100%;
-  aspect-ratio: 1040 / 560;
+  position: absolute;
+  inset: 10px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .pool-table-frame.has-3d #pool-canvas {
-  display: none;
+  visibility: hidden;
 }

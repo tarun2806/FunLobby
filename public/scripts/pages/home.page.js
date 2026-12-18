@@ -142,6 +142,7 @@ function syncPlayModeUI() {
 
     if (!botMode) {
       btn.disabled = false;
+      btn.removeAttribute('title');
       setButtonLabel(btn, originalBtnLabels.get(btn));
       return;
     }
@@ -150,11 +151,14 @@ function syncPlayModeUI() {
     const supported = Boolean(meta?.botSupported);
     btn.disabled = !supported;
     if (!supported) {
+      btn.title = meta?.reason || 'Friends Only — AI bots are not supported for this game.';
       setButtonLabel(btn, 'Friends Only');
     } else if (meta.supportsMultipleBots && desiredBots > 1) {
+      btn.removeAttribute('title');
       const clamped = Math.min(desiredBots, (meta.maxPlayers || 2) - 1);
       setButtonLabel(btn, `Play vs ${clamped} Bots`);
     } else {
+      btn.removeAttribute('title');
       setButtonLabel(btn, 'Play vs Bot');
     }
   });
@@ -173,6 +177,7 @@ async function loadGameBotMetadata() {
         maxPlayers: g.maxPlayers,
         botSupported: Boolean(g.botSupported),
         supportsMultipleBots: Boolean(g.supportsMultipleBots),
+        reason: g.reason || '',
       });
     }
     if (botMode) syncPlayModeUI();

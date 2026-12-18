@@ -84,8 +84,12 @@ export function createGameLifecycleManager() {
     if (!activeGameId || activeGameId !== gameId) return false;
     const adapter = registry.get(gameId);
     if (!adapter) return false;
-    adapter.update?.(payload, eventType);
-    return true;
+    try {
+      adapter.update?.(payload, eventType);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function disposeAll() {

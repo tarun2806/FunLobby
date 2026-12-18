@@ -216,7 +216,13 @@ export function showPoolView(visible) {
     }
   } else {
     poolEpoch += 1;
-    pool3d?.stop();
+    try {
+      pool3d?.stop();
+    } catch {
+      // Ignore WebGL cleanup error on deactivate
+    }
+    poolResultOverlay?.classList.add('hidden');
+    stopConfetti();
     isDraggingAim = false;
     isPlacingCue = false;
     isSettingSpin = false;
@@ -981,8 +987,8 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
     submitShot(shotPower);
   });
 
-  poolReturnLobbyBtn?.addEventListener('click', () => onReturnLobby?.());
-  poolResultLobbyBtn?.addEventListener('click', () => onReturnLobby?.());
+  poolReturnLobbyBtn?.addEventListener('click', () => onReturnLobby?.(poolReturnLobbyBtn));
+  poolResultLobbyBtn?.addEventListener('click', () => onReturnLobby?.(poolResultLobbyBtn));
   poolLeaveGameBtn?.addEventListener('click', () => onLeaveRoom?.());
   poolLeaveBtn?.addEventListener('click', () => onLeaveRoom?.());
   poolLeaveBtnDisc?.addEventListener('click', () => onLeaveRoom?.());

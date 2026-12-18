@@ -573,8 +573,14 @@ async function leaveAndGoHome(triggerBtn = null) {
 async function returnToLobby(triggerBtn = null) {
   if (!socket.connected || !State.roomCode || !State.isHost) return;
   if (triggerBtn) triggerBtn.disabled = true;
-  await emitWithAck('return-to-lobby', {});
+  const res = await emitWithAck('return-to-lobby', {});
   if (triggerBtn) triggerBtn.disabled = false;
+  if (!res?.ok) {
+    gameLifecycle.notifyFeedback(State.gameId, res?.message || 'Could not return to lobby.', {
+      isError: true,
+      reason: 'return-to-lobby-error',
+    });
+  }
 }
 
 // ── Initialize UI Modules ───────────────────────

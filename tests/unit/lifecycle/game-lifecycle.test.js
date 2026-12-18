@@ -260,3 +260,25 @@ test('store: resetState restores all room-scoped fields while preserving myName'
     global.sessionStorage = prevStorage;
   }
 });
+
+test('game-lifecycle: updateActiveGame catches adapter exceptions without crashing', async () => {
+  const prevDocument = global.document;
+  global.document = createMockDocument(['pool-view']);
+  try {
+    const { createGameLifecycleManager } = await loadLifecycle();
+    const mgr = createGameLifecycleManager();
+
+    mgr.register('eight-ball-pool', {
+      viewId: 'pool-view',
+      activate() { global.document.getElementById('pool-view').classList.remove('hidden'); },
+      update() { throw new Error('render crash'); },
+      deactivate() { global.document.getElementById('pool-view').classList.add('hidden'); },
+    });
+
+    mgr.activateGame('eight-ball-pool', {});
+    assert.equal(mgr.updateActiveGame('eight-ball-pool', {}, 'game-update'), false);
+    assert.equal(mgr.getActiveGameId(), 'eight-ball-pool');
+  } finally {
+    global.document = prevDocument;
+  }
+});

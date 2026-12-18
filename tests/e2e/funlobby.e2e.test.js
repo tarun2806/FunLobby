@@ -949,6 +949,7 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
             btnDisabled: el?.disabled,
             rect: r ? { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) } : null,
             hitId: hit?.id || hit?.className || hit?.tagName,
+            poolFeedback: document.getElementById('pool-feedback')?.textContent || '',
           };
         }, step.returnBtn).catch(() => '?');
         const gScreen = await guest.evaluate(() => document.querySelector('.screen.active')?.id).catch(() => '?');

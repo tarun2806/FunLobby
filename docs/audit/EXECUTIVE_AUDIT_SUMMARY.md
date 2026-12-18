@@ -1,7 +1,7 @@
 # FunLobby — Executive Audit Summary
 
 **Repository:** `https://github.com/tarun2806/FunLobby`  
-**Branch / Commit Audited:** `main` (`0808fc4`)  
+**Baseline Audited:** `main` (`0808fc4`), **Updated Post-Fix:** `54a0559` + lifecycle/Pool hardening  
 **Audit Date:** 2026-12-18  
 **Audit Scope:** Full-stack architecture, all 12 games, Party Lobby, WebRTC Voice, AI Bots, 184 interactive DOM elements, security, performance, and test coverage.
 
@@ -9,17 +9,15 @@
 
 ## 1. Overall Health Verdict
 
-FunLobby has a **strong backend foundation**: all 12 game engines, anti-cheat `getPublicState()` filtering, SHA-256 session tokens, Socket.IO rate limiting, and `117 / 117` unit + multiplayer tests pass cleanly (`npm run check` + `npm test`).
+FunLobby has a **strong backend foundation**: all 12 game engines, anti-cheat `getPublicState()` filtering, SHA-256 session tokens, Socket.IO rate limiting, and all unit + multiplayer tests pass cleanly (`npm run check` + `npm test`).
 
-However, several **high-impact frontend/backend integration bugs** currently break user-facing flows in production:
-
-### Top Critical & High Findings
-1. **Broken Cancel/Decline Rematch in 6 Games (`ARCH-02` / `GAME-02` — Critical)**: `checkers`, `ludo`, `draw-guess`, `quiz-battle`, `battleship`, and `werewolf` emit `'cancel-rematch'` and `'decline-rematch'`, which have **no server handler** (`game.handler.js` only listens to `'cancel-restart'` and `'reject-restart'`). Additionally, `eight-ball-pool` wires Decline Rematch to `return-to-lobby` (`UI-05` / `GAME-06`).
-2. **Leaked Game Phase Timers (`ARCH-01` / `GAME-03` — Critical)**: `room.manager.js` `clearPlayerTimers()` and `returnToLobby()` only clear `wordDuelTimer`, leaking `quizBattleTimer`, `drawGuessTimer`, `werewolfTimer`, and `battleshipTimer`.
-3. **Home Page Config Selectors Silently Dropped (`UI-02` / `GAME-04` — High)**: `home.page.js:sendCreate()` drops `totalRounds` (Quiz Battle), `maxPlayers` (Ludo, Draw & Guess, Werewolf, Party Room), and `isPartyRoom`.
-4. **Incomplete Busy-State Locking (`UI-01` — High)**: `home.page.js:setHomeBusy()` only disables/restores 6 of the 12 game create buttons.
-5. **No Host Migration in Party Lobby (`ARCH-03` / `PARTY-01` — High)**: If the Party Room host leaves, `room.manager.js:leaveRoom()` closes the entire room instead of promoting another connected human player.
-6. **Voice Chat State & Cleanup Bugs (`VOICE-01`, `VOICE-02` — High)**: `voice.service.js:joinVoice()` sets `inVoice = true` before server ack; `main.js:socket.on('room-closed')` does not call `leaveVoice()` when closing mid-game.
+### Resolution Status (Post-`54a0559` & Lifecycle Hardening)
+1. **Broken Cancel/Decline Rematch in 6 Games (`ARCH-02` / `GAME-02` — Fixed)**: Standardized all 6 game UIs to `'cancel-restart'` / `'reject-restart'`, added server aliases in `game.handler.js`, and wired `#pool-decline-restart-btn` in `eight-ball-pool.ui.js` to `'reject-restart'`.
+2. **Leaked Game Phase Timers (`ARCH-01` / `GAME-03` — Fixed)**: Centralized `clearGameTimers(room)` in `room.manager.js` for all 5 timed games in `clearPlayerTimers()` and `returnToLobby()`.
+3. **Home Page Configs & Busy Locking (`UI-01`, `UI-02`, `GAME-04` — Fixed)**: `home.page.js` forwards `maxPlayers`, `isPartyRoom`, `config.totalRounds`, and `avatar`, locks/restores all 12 create buttons, and adds tooltip reasons for `Friends Only` games (`draw-guess`).
+4. **Party Host Migration (`ARCH-03` / `PARTY-01` — Fixed)**: `leaveRoom()` promotes the next connected human player when the host leaves a waiting lobby.
+5. **Voice Chat & Session Hygiene (`VOICE-02`, `SEC-01`, `SEC-03` — Fixed)**: `room-closed` calls `leaveVoice({ silent: true })`, `voice.handler.js` validates signal types and SDP size, and `session.service.js` prunes stale unbound sessions.
+6. **Lifecycle Containment & Return-to-Lobby Feedback (`P1` — Fixed)**: `game-lifecycle.js` `updateActiveGame()` wraps `adapter.update()` in `try/catch`; `main.js` `returnToLobby()` checks ack errors and shows feedback; `showPoolView(false)` safely stops 3D and hides overlays.
 
 ---
 
