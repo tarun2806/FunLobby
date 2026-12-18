@@ -248,10 +248,10 @@ export function initCkUI({ onLeave, onReturnToLobby }) {
   ckCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncCkRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   ckDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   ckReturnLobbyBtn?.addEventListener('click', () => { selectedPos = null; onReturnToLobby(); });
   ckResultLobbyBtn?.addEventListener('click', () => { selectedPos = null; onReturnToLobby(); });

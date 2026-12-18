@@ -340,3 +340,74 @@ test('20. game-neutral party room requires game selection before start and valid
   assert.equal(started.ok, true);
   roomManager.clearAll();
 });
+
+test('21. returnToLobby and cleanupRoom clear all game phase timers', () => {
+  const { sessionManager, roomManager } = setup();
+  try {
+    const p1 = newPlayer(sessionManager, 'Host');
+    const p2 = newPlayer(sessionManager, 'Guest');
+    const { room } = roomManager.createRoom({
+      playerId: p1.playerId,
+      playerName: p1.name,
+      gameId: 'uno',
+      config: { maxPlayers: 4 },
+    });
+    roomManager.joinRoom({ roomCode: room.code, playerId: p2.playerId, playerName: p2.name });
+    roomManager.startGame({ roomCode: room.code, playerId: p1.playerId });
+
+    let fired = 0;
+    const keys = ['wordDuelTimer', 'quizBattleTimer', 'drawGuessTimer', 'werewolfTimer', 'battleshipTimer'];
+    for (const k of keys) {
+      room[k] = setTimeout(() => { fired += 1; }, 10_000);
+    }
+
+    const ret = roomManager.returnToLobby({ roomCode: room.code, playerId: p1.playerId });
+    assert.equal(ret.ok, true);
+    for (const k of keys) {
+      assert.equal(room[k], null);
+    }
+    assert.equal(fired, 0);
+  } finally {
+    roomManager.clearAll();
+  }
+});
+
+test('22. party lobby promotes next connected human when host leaves', () => {
+  const { sessionManager, roomManager } = setup();
+  try {
+    const p1 = newPlayer(sessionManager, 'Leader', '🚀');
+    const p2 = newPlayer(sessionManager, 'Guest2');
+    const { room } = roomManager.createRoom({
+      playerId: p1.playerId,
+      playerName: p1.name,
+      avatar: '🚀',
+      gameId: null,
+      config: { isPartyRoom: true, autoStart: false, maxPlayers: 12 },
+    });
+    roomManager.joinRoom({ roomCode: room.code, playerId: p2.playerId, playerName: p2.name, avatar: '🎮' });
+    assert.equal(room.players[0].avatar, '🚀');
+    assert.equal(room.players[1].avatar, '🎮');
+
+    const res = roomManager.leaveRoom({ roomCode: room.code, playerId: p1.playerId });
+    assert.equal(res.ok, true);
+    assert.equal(res.roomClosed, false);
+    assert.equal(room.hostPlayerId, p2.playerId);
+    assert.equal(room.players.length, 1);
+  } finally {
+    roomManager.clearAll();
+  }
+});
+
+test('23. sessionManager.pruneStaleSessions removes expired unbound sessions only', () => {
+  const { sessionManager } = setup();
+  const s1 = sessionManager.createSession({ playerName: 'Stale' }).session;
+  const s2 = sessionManager.createSession({ playerName: 'Active' }).session;
+  s1.lastSeenAt = Date.now() - 100_000;
+  s2.lastSeenAt = Date.now() - 100_000;
+  s2.activeRoomCode = 'ABCDEF';
+
+  const removed = sessionManager.pruneStaleSessions(50_000);
+  assert.equal(removed, 1);
+  assert.equal(sessionManager.getSessionById(s1.playerId), null);
+  assert.ok(sessionManager.getSessionById(s2.playerId));
+});

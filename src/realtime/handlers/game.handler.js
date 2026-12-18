@@ -196,7 +196,9 @@ function registerGameHandlers({ socket, io, ctx }) {
   socket.on('request-restart', safeHandler('request-restart', { socket, run: handleRequestRestart }));
   socket.on('request-rematch', safeHandler('request-rematch', { socket, run: handleRequestRestart }));
   socket.on('cancel-restart', safeHandler('cancel-restart', { socket, run: handleCancelRestart }));
+  socket.on('cancel-rematch', safeHandler('cancel-rematch', { socket, run: handleCancelRestart }));
   socket.on('reject-restart', safeHandler('reject-restart', { socket, run: handleRejectRestart }));
+  socket.on('decline-rematch', safeHandler('decline-rematch', { socket, run: handleRejectRestart }));
 }
 
 module.exports = { registerGameHandlers };

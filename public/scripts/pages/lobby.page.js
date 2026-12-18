@@ -85,7 +85,7 @@ export function renderLobby() {
     const avatar = document.createElement('span');
     avatar.className = 'lobby-avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    avatar.textContent = player.isBot && player.avatar ? player.avatar : getInitials(player.name);
+    avatar.textContent = player.avatar ? player.avatar : getInitials(player.name);
 
     const nameEl = document.createElement('span');
     nameEl.className = 'lobby-player-name';

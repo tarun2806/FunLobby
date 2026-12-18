@@ -293,19 +293,32 @@ export function showWwClosedOverlay(title, msg) {
 }
 
 export function initWwUI({ onLeave, onReturnToLobby }) {
+  let roleRevealedByKey = false;
   const showRole = () => {
     const me = State.gameState?.me;
     if (!me || !wwRoleText) return;
     wwRoleText.textContent = `${me.role} — ${me.roleDesc}`;
+    wwRoleCard?.setAttribute('aria-pressed', 'true');
   };
   const hideRole = () => {
+    roleRevealedByKey = false;
     if (wwRoleText) wwRoleText.textContent = '••••••••';
+    wwRoleCard?.setAttribute('aria-pressed', 'false');
   };
   wwRoleCard?.addEventListener('mousedown', showRole);
   wwRoleCard?.addEventListener('mouseup', hideRole);
   wwRoleCard?.addEventListener('mouseleave', hideRole);
   wwRoleCard?.addEventListener('touchstart', (e) => { e.preventDefault(); showRole(); });
   wwRoleCard?.addEventListener('touchend', hideRole);
+  wwRoleCard?.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      roleRevealedByKey = !roleRevealedByKey;
+      if (roleRevealedByKey) showRole();
+      else hideRole();
+    }
+  });
+  wwRoleCard?.addEventListener('blur', hideRole);
 
   wwChatForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -325,10 +338,10 @@ export function initWwUI({ onLeave, onReturnToLobby }) {
   wwCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncWwRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   wwDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   wwReturnLobbyBtn?.addEventListener('click', onReturnToLobby);
   wwResultLobbyBtn?.addEventListener('click', onReturnToLobby);

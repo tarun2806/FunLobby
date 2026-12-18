@@ -323,10 +323,10 @@ export function initQbUI({ onLeaveRoom, onReturnToLobby }) {
   qbCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncQbRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   qbDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   qbReturnLobbyBtn?.addEventListener('click', onReturnToLobby);
   qbResultLobbyBtn?.addEventListener('click', onReturnToLobby);

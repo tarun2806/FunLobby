@@ -18,15 +18,28 @@ function createRoomManager({
     activeBotManager = bm;
   }
 
+  function clearGameTimers(room) {
+    const timerKeys = [
+      'wordDuelTimer',
+      'quizBattleTimer',
+      'drawGuessTimer',
+      'werewolfTimer',
+      'battleshipTimer',
+    ];
+    for (const key of timerKeys) {
+      if (room[key]) {
+        clearTimeout(room[key]);
+        room[key] = null;
+      }
+    }
+  }
+
   function clearPlayerTimers(room) {
     if (room.expireTimer) {
       clearTimeout(room.expireTimer);
       room.expireTimer = null;
     }
-    if (room.wordDuelTimer) {
-      clearTimeout(room.wordDuelTimer);
-      room.wordDuelTimer = null;
-    }
+    clearGameTimers(room);
     activeBotManager?.cleanupRoom(room.code);
     for (const player of room.players) {
       if (player.reconnectTimer) {
@@ -89,7 +102,7 @@ function createRoomManager({
     room.expireTimer = expireTimer;
   }
 
-  function createRoom({ playerId, playerName, gameId = 'tic-tac-toe', config = {}, onExpire } = {}) {
+  function createRoom({ playerId, playerName, avatar = null, gameId = 'tic-tac-toe', config = {}, onExpire } = {}) {
     const isNeutralParty = gameId === null || (config?.isPartyRoom === true && !gameId);
     const engine = isNeutralParty ? null : gameRegistry.get(gameId);
     if (!isNeutralParty && !engine) {
@@ -148,6 +161,7 @@ function createRoomManager({
         {
           playerId,
           name: playerName,
+          avatar: avatar || null,
           mark: roles[0] || 'P1',
           ready: true,
           connected: true,
@@ -178,7 +192,7 @@ function createRoomManager({
     return { ok: true, room, player: room.players[0] };
   }
 
-  function joinRoom({ roomCode, playerId, playerName } = {}) {
+  function joinRoom({ roomCode, playerId, playerName, avatar = null } = {}) {
     const code = normalizeRoomCode(roomCode);
     if (!isValidRoomCode(code)) {
       return { ok: false, code: 'INVALID_ROOM_CODE', message: 'Room not found. Check the code and try again.' };
@@ -223,6 +237,7 @@ function createRoomManager({
     const guest = {
       playerId,
       name: playerName,
+      avatar: avatar || null,
       mark: roles[seatIdx] || `P${seatIdx + 1}`,
       ready: true,
       connected: true,
@@ -433,9 +448,10 @@ function createRoomManager({
 
     const remainingPlayers = room.players.filter(p => p.playerId !== playerId);
 
-    // If a non-host leaves during WAITING/READY lobby, keep the lobby alive for remaining human players
-    if ((room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY) &&
-        room.hostPlayerId !== playerId && remainingPlayers.some(p => !p.isBot)) {
+    // During WAITING/READY lobby, keep the lobby alive if at least one connected human remains;
+    // promote the next connected human to host when the current host leaves.
+    const nextHumanHost = remainingPlayers.find(p => !p.isBot && p.connected);
+    if ((room.roomStatus === ROOM_STATUS.WAITING || room.roomStatus === ROOM_STATUS.READY) && nextHumanHost) {
       if (player.reconnectTimer) {
         clearTimeout(player.reconnectTimer);
         player.reconnectTimer = null;
@@ -443,6 +459,10 @@ function createRoomManager({
       room.players = remainingPlayers;
       delete room.scores.byPlayerId[playerId];
       sessionManager.clearActiveRoom(playerId, room.code);
+      if (room.hostPlayerId === playerId) {
+        room.hostPlayerId = nextHumanHost.playerId;
+        nextHumanHost.ready = true;
+      }
       syncLobbyStatus(room);
       room.lastActivity = Date.now();
       return { ok: true, roomClosed: false, room, leavingPlayer: player, remainingPlayers };
@@ -697,10 +717,7 @@ function createRoomManager({
       return { ok: false, code: 'ROOM_CLOSED', message: 'Room is closed.' };
     }
 
-    if (room.wordDuelTimer) {
-      clearTimeout(room.wordDuelTimer);
-      room.wordDuelTimer = null;
-    }
+    clearGameTimers(room);
     activeBotManager?.cleanupRoom(room.code);
     room.gameState = null;
     room.autoStart = false;

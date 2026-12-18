@@ -370,10 +370,10 @@ export function initDgUI({ onLeave, onReturnToLobby }) {
   dgCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncDgRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   dgDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   dgReturnLobbyBtn?.addEventListener('click', onReturnToLobby);
   dgResultLobbyBtn?.addEventListener('click', onReturnToLobby);

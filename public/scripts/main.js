@@ -60,7 +60,6 @@ import {
   showScClosedOverlay,
   setScFeedback,
   hideScResult,
-  disposeSc3D,
 } from '../games/speed-chess/speed-chess.ui.js';
 import {
   initQbUI,
@@ -77,7 +76,6 @@ import {
   syncLudoRestartOverlay,
   showLudoClosedOverlay,
   setLudoFeedback,
-  disposeLudo3D,
 } from '../games/ludo/ludo.ui.js';
 import {
   initDgUI,
@@ -102,7 +100,6 @@ import {
   syncBsRestartOverlay,
   showBsClosedOverlay,
   setBsFeedback,
-  disposeBs3D,
 } from '../games/battleship/battleship.ui.js';
 import {
   initCkUI,
@@ -242,7 +239,6 @@ gameLifecycle.register('speed-chess', {
   dispose() {
     hideScResult();
     showScView(false);
-    disposeSc3D();
   },
 });
 
@@ -285,7 +281,6 @@ gameLifecycle.register('ludo', {
   },
   dispose() {
     showLudoView(false);
-    disposeLudo3D();
   },
 });
 
@@ -349,7 +344,6 @@ gameLifecycle.register('battleship', {
   },
   dispose() {
     showBsView(false);
-    disposeBs3D();
   },
 });
 
@@ -632,6 +626,12 @@ socket.on('disconnect', () => {
   } else if (State.gameId === 'uno' && State.gameState) {
     renderUno();
   }
+  if (State.activeScreen === 'game' && State.gameId) {
+    gameLifecycle.notifyFeedback(State.gameId, 'Connection lost — attempting to reconnect…', {
+      isError: true,
+      reason: 'disconnect',
+    });
+  }
 });
 
 socket.io.on('reconnect_attempt', () => {
@@ -808,6 +808,7 @@ socket.on('opponent-reconnected', ({ state }) => {
 });
 
 socket.on('room-closed', ({ reason, message } = {}) => {
+  leaveVoice({ silent: true });
   const fallback = reason === 'expired'
     ? 'Waiting room expired due to inactivity.'
     : 'This room has been closed.';

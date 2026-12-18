@@ -2,7 +2,6 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
-import { createBs3DController } from './battleship.3d.js';
 
 const bsView = $('bs-view');
 const bsStage3d = $('bs-3d-stage');
@@ -52,11 +51,6 @@ let orientation = 'H';
 let hoverCoord = null;
 let bsTimerInterval = null;
 let lastWinVersion = -1;
-let bs3d = null;
-let bsUse3d = false;
-let bsEpoch = 0;
-
-export function disposeBs3D() {}
 
 let bsListenersAttached = false;
 
@@ -86,7 +80,6 @@ export function showBsView(visible) {
     attachBsWindowListeners();
   } else {
     detachBsWindowListeners();
-    bsEpoch += 1;
     hoverCoord = null;
     if (bsTimerInterval) {
       clearInterval(bsTimerInterval);
@@ -276,7 +269,6 @@ export function renderBs() {
 
   if (bsRoomBadge) bsRoomBadge.textContent = State.roomCode || '------';
   if (bsReturnLobbyBtn) bsReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
-  if (bsUse3d && bs3d?.isReady()) bs3d.syncState(gs);
 
   const me = gs.players.find(p => p.isYou) || gs.players[0];
   const opp = gs.players.find(p => !p.isYou) || gs.players[1];
@@ -443,10 +435,10 @@ export function initBsUI({ onLeave, onReturnToLobby }) {
   bsCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncBsRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   bsDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   bsReturnLobbyBtn?.addEventListener('click', () => {
     draftShips = [];

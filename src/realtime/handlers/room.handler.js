@@ -13,6 +13,13 @@ function resolveClientHint(payload) {
   return null;
 }
 
+function sanitizeAvatar(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 8 || /[<>]/.test(trimmed)) return null;
+  return trimmed;
+}
+
 function registerRoomHandlers({ socket, io, ctx }) {
   const {
     logger,
@@ -98,6 +105,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
     const created = roomManager.createRoom({
       playerId: session.playerId,
       playerName: nameCheck.name,
+      avatar: sanitizeAvatar(payload.avatar),
       gameId,
       config: roomConfig,
       onExpire(expiredRoom) {
@@ -206,6 +214,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
     const created = roomManager.createRoom({
       playerId: session.playerId,
       playerName: nameCheck.name,
+      avatar: sanitizeAvatar(payload.avatar),
       gameId,
       config: roomConfig,
       onExpire(expiredRoom) {
@@ -316,6 +325,7 @@ function registerRoomHandlers({ socket, io, ctx }) {
       roomCode: code,
       playerId: session.playerId,
       playerName: nameCheck.name,
+      avatar: sanitizeAvatar(payload.avatar),
     });
 
     if (!joined.ok) {

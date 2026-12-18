@@ -2,7 +2,6 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
-import { createLudo3DController } from './ludo.3d.js';
 
 const ludoView = $('ludo-view');
 const ludoCanvas = $('ludo-board');
@@ -92,19 +91,12 @@ function ensurePulseLoop() {
   animFrameId = requestAnimationFrame(tick);
 }
 
-let ludo3d = null;
-let ludoUse3d = false;
-let ludoEpoch = 0;
-
-export function disposeLudo3D() {}
-
 export function showLudoView(visible) {
   if (!ludoView) return;
   ludoView.classList.toggle('hidden', !visible);
   if (visible) {
     ensurePulseLoop();
   } else {
-    ludoEpoch += 1;
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
@@ -380,10 +372,10 @@ export function initLudoUI({ onLeave, onReturnToLobby }) {
   ludoCancelRestartBtn?.addEventListener('click', async () => {
     State.iAskedRestart = false;
     syncLudoRestartOverlay();
-    await emitWithAck('cancel-rematch', {});
+    await emitWithAck('cancel-restart', {});
   });
   ludoDeclineRestartBtn?.addEventListener('click', async () => {
-    await emitWithAck('decline-rematch', {});
+    await emitWithAck('reject-restart', {});
   });
   ludoReturnLobbyBtn?.addEventListener('click', onReturnToLobby);
   ludoResultLobbyBtn?.addEventListener('click', onReturnToLobby);

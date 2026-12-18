@@ -2,7 +2,6 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
-import { createSc3DController } from './speed-chess.3d.js';
 
 const GLYPHS = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -50,11 +49,6 @@ let selectedSquare = null;
 let rafId = null;
 let clockSnapshot = null;
 let flagSentForVersion = -1;
-let sc3d = null;
-let use3d = false;
-let scEpoch = 0;
-
-export function disposeSc3D() {}
 
 function formatClock(ms) {
   const clamped = Math.max(0, ms);
@@ -107,7 +101,6 @@ function tickClock() {
 export function showScView(visible) {
   viewEl.classList.toggle('hidden', !visible);
   if (!visible) {
-    scEpoch += 1;
     stopClockLoop();
     selectedSquare = null;
   }
@@ -117,34 +110,6 @@ export function setScFeedback(message = '', isError = false) {
   if (!feedbackEl) return;
   feedbackEl.textContent = message;
   feedbackEl.classList.toggle('error', Boolean(isError));
-}
-
-function syncSc3D(gs) {
-  if (!use3d || !sc3d?.isReady() || !gs) return;
-  const myColor = gs.yourColor || 'w';
-  const isMyTurn = gs.status === 'playing' && gs.turn === myColor;
-  const legalForSelected = (isMyTurn && selectedSquare)
-    ? (gs.legalMoves || []).filter((m) => m.from.r === selectedSquare.r && m.from.c === selectedSquare.c)
-    : [];
-
-  let inCheckKing = null;
-  if (gs.inCheck) {
-    for (let rr = 0; rr < 8; rr++) {
-      for (let cc = 0; cc < 8; cc++) {
-        const pc = gs.board?.[rr]?.[cc];
-        if (pc && pc.type === 'k' && pc.color === gs.turn) {
-          inCheckKing = { r: rr, c: cc };
-        }
-      }
-    }
-  }
-  sc3d.syncBoard(gs.board, {
-    perspective: myColor,
-    selectedSquare,
-    legalTargets: legalForSelected.map((m) => m.to),
-    lastMove: gs.lastMove || null,
-    inCheckKing,
-  });
 }
 
 export function renderSc() {
@@ -270,7 +235,6 @@ function renderScBoard(gs, myColor) {
   if (historyEl) {
     historyEl.scrollTop = historyEl.scrollHeight;
   }
-  syncSc3D(gs);
 }
 
 async function handleSquareClick(r, c) {

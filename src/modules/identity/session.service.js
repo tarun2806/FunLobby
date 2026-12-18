@@ -10,7 +10,25 @@ function createSessionManager() {
   const socketToPlayer = new Map(); // socketId -> playerId
   const clientToPlayer = new Map(); // clientId -> playerId
 
+  function pruneStaleSessions(maxAgeMs = 24 * 60 * 60 * 1000) {
+    const cutoff = Date.now() - maxAgeMs;
+    let removed = 0;
+    for (const [playerId, session] of sessions.entries()) {
+      if (!session.socketId && !session.activeRoomCode && session.lastSeenAt < cutoff) {
+        sessions.delete(playerId);
+        if (session.clientId && clientToPlayer.get(session.clientId) === playerId) {
+          clientToPlayer.delete(session.clientId);
+        }
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
   function createSession({ playerName, clientId = null } = {}) {
+    if (sessions.size > 1000) {
+      pruneStaleSessions();
+    }
     const playerId = 'p_' + crypto.randomBytes(16).toString('base64url');
     const sessionToken = 'st_' + crypto.randomBytes(24).toString('base64url');
     const tokenHash = hashToken(sessionToken);
@@ -148,6 +166,7 @@ function createSessionManager() {
     getSessionByClientId,
     setActiveRoom,
     clearActiveRoom,
+    pruneStaleSessions,
     clearAll,
   };
 }

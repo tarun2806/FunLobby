@@ -88,32 +88,27 @@ function updateAvatarPreview() {
 
 export function setHomeBusy(busy, activeBtn = null, activeLabel = '') {
   State.pendingAction = busy;
-  createTttBtn.disabled = busy;
-  createUnoBtn.disabled = busy;
-  if (createC4Btn) createC4Btn.disabled = busy;
-  if (createWdBtn) createWdBtn.disabled = busy;
-  if (createScBtn) createScBtn.disabled = busy;
-  if (scTimeControlSelect) scTimeControlSelect.disabled = busy;
-  if (createPartyBtn) createPartyBtn.disabled = busy;
+  document.querySelectorAll('.create-game-btn').forEach((btn) => {
+    if (!originalBtnLabels.has(btn)) {
+      originalBtnLabels.set(btn, btn.querySelector('.btn-label')?.textContent || btn.textContent.trim());
+    }
+    btn.disabled = busy;
+    setButtonLabel(btn, busy && activeBtn === btn ? activeLabel : originalBtnLabels.get(btn));
+  });
+  document.querySelectorAll('.game-card select').forEach((sel) => {
+    sel.disabled = busy;
+  });
+  if (createPartyBtn) {
+    createPartyBtn.disabled = busy || botMode;
+    setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
+  }
+  if (modeFriendsBtn) modeFriendsBtn.disabled = busy;
+  if (modeBotsBtn) modeBotsBtn.disabled = busy;
+  if (botDifficultySelect) botDifficultySelect.disabled = busy;
+  if (botCountSelect) botCountSelect.disabled = busy;
   joinBtn.disabled = busy;
   yourNameInput.disabled = busy;
   roomCodeInput.disabled = busy;
-  unoMaxPlayersSelect.disabled = busy;
-
-  setButtonLabel(createTttBtn, busy && activeBtn === createTttBtn ? activeLabel : 'Create Tic Tac Toe');
-  setButtonLabel(createUnoBtn, busy && activeBtn === createUnoBtn ? activeLabel : 'Create UNO Room');
-  if (createC4Btn) {
-    setButtonLabel(createC4Btn, busy && activeBtn === createC4Btn ? activeLabel : 'Create Connect 4');
-  }
-  if (createWdBtn) {
-    setButtonLabel(createWdBtn, busy && activeBtn === createWdBtn ? activeLabel : 'Create Word Duel');
-  }
-  if (createScBtn) {
-    setButtonLabel(createScBtn, busy && activeBtn === createScBtn ? activeLabel : 'Create Speed Chess');
-  }
-  if (createPartyBtn) {
-    setButtonLabel(createPartyBtn, busy && activeBtn === createPartyBtn ? activeLabel : 'Create Party Lobby');
-  }
   setButtonLabel(joinBtn, busy && activeBtn === joinBtn ? activeLabel : 'Join');
   if (!busy && botMode) {
     syncPlayModeUI();
@@ -351,6 +346,8 @@ export function initHomePage() {
     filterPills?.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p.dataset.filter === 'all'));
     applyLibraryFilters();
   });
+
+  loadGameBotMetadata();
 }
 
 async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
@@ -376,15 +373,28 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
     gameId,
     playerName: nameCheck.name,
     installationId: ClientIdentity.clientId,
+    ...(selectedAvatar ? { avatar: selectedAvatar } : {}),
   };
-  if (gameId === 'uno') {
-    payload.maxPlayers = extraConfig.maxPlayers || Number(unoMaxPlayersSelect.value) || 4;
+  if (extraConfig.maxPlayers !== undefined) {
+    payload.maxPlayers = Number(extraConfig.maxPlayers);
+  } else if (gameId === 'uno') {
+    payload.maxPlayers = Number(unoMaxPlayersSelect.value) || 4;
+  }
+  if (extraConfig.isPartyRoom !== undefined) {
+    payload.isPartyRoom = Boolean(extraConfig.isPartyRoom);
   }
   if (extraConfig.autoStart !== undefined) {
     payload.autoStart = extraConfig.autoStart;
   }
+  const gameConfig = {};
   if (extraConfig.timeControl) {
-    payload.config = { timeControl: extraConfig.timeControl };
+    gameConfig.timeControl = extraConfig.timeControl;
+  }
+  if (extraConfig.totalRounds !== undefined) {
+    gameConfig.totalRounds = Number(extraConfig.totalRounds);
+  }
+  if (Object.keys(gameConfig).length > 0) {
+    payload.config = gameConfig;
   }
 
   if (botMode && gameId) {
@@ -445,6 +455,7 @@ async function sendJoin() {
     playerName: nameCheck.name,
     roomCode: code,
     installationId: ClientIdentity.clientId,
+    ...(selectedAvatar ? { avatar: selectedAvatar } : {}),
   });
   setHomeBusy(false);
 

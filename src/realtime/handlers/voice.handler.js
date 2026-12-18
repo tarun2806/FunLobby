@@ -117,7 +117,14 @@ function registerVoiceHandlers({ socket, io, ctx, voiceRegistry }) {
     }
 
     const { targetPlayerId, signal } = payload;
-    if (!isValidPlayerId(targetPlayerId) || !isPlainObject(signal)) {
+    const validTypes = new Set(['offer', 'answer', 'candidate']);
+    const sdpText = signal?.sdp?.sdp;
+    if (
+      !isValidPlayerId(targetPlayerId) ||
+      !isPlainObject(signal) ||
+      !validTypes.has(signal.type) ||
+      (typeof sdpText === 'string' && sdpText.length > 32768)
+    ) {
       emitError(socket, SERVER_EVENTS.ERROR_RESPONSE, 'INVALID_PAYLOAD', 'Invalid voice signaling payload.', ack);
       return;
     }

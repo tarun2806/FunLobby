@@ -990,7 +990,9 @@ export function initPoolUI({ onReturnLobby, onLeaveRoom }) {
   poolPlayAgainBtn?.addEventListener('click', async () => {
     await emitWithAck('request-restart');
   });
-  poolDeclineRestartBtn?.addEventListener('click', () => onReturnLobby?.());
+  poolDeclineRestartBtn?.addEventListener('click', async () => {
+    await emitWithAck('reject-restart', {});
+  });
   poolCancelRestartBtn?.addEventListener('click', async () => {
     await emitWithAck('cancel-restart');
   });
