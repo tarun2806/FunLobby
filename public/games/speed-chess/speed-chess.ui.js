@@ -302,6 +302,12 @@ function renderScBoard(gs, myColor) {
         }
       }
     }
+    if (gs.inCheck && gs.status === 'playing') {
+      setScFeedback(isMyTurn ? 'Check! Protect your King.' : 'Check! Opponent is in check.', isMyTurn);
+    }
+    if (historyEl) {
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
     sc3d.syncBoard(gs.board, {
       perspective: myColor,
       selectedSquare,

@@ -1,4 +1,6 @@
-/* ── LUDO ARENA ── */
+/* =============================================
+   LUDO — EDITORIAL TABLETOP ARENA
+   ============================================= */
 .ludo-shell {
   width: 100%;
   max-width: 980px;
@@ -13,11 +15,11 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 3px solid rgba(255, 255, 255, 0.14);
+  border: 2px solid var(--border-hv);
   background: #ffffff;
-  box-shadow: 0 20px 35px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-lg);
 }
 
 #ludo-board {
@@ -37,13 +39,14 @@
 
 .ludo-turn-banner {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   text-align: center;
-  font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: 0.4px;
-  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  color: #18181b;
   text-transform: uppercase;
+  border: 1px solid rgba(24, 24, 27, 0.14);
 }
 
 .ludo-dice-box {
@@ -52,22 +55,24 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
 }
 
 .ludo-dice {
   width: 64px;
   height: 64px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: #ffffff;
-  color: #0f172a;
+  color: #18181b;
+  border: 1px solid var(--border-hv);
   display: grid;
   place-items: center;
+  font-family: var(--mono);
   font-size: 2rem;
-  font-weight: 900;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
   user-select: none;
 }
 
@@ -82,19 +87,21 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.6);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
 
 .ludo-event-pill {
   padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.86rem;
-  color: #cbd5e1;
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
   min-height: 42px;
   display: flex;
   align-items: center;
@@ -108,21 +115,30 @@
 }
 
 .ludo-3d-stage {
-  width: 500px;
-  max-width: 92vw;
-  height: 480px;
-}
-
-.ludo-board-wrap.has-3d #ludo-board {
   position: absolute;
   inset: 0;
-  opacity: 0.001;
   z-index: 2;
 }
 
+.ludo-board-wrap.has-3d #ludo-board {
+  position: relative;
+  z-index: 3;
+  opacity: 0.001;
+}
+
 @media (max-width: 560px) {
-  .ludo-3d-stage {
-    width: 330px;
-    height: 330px;
+  .ludo-side-panel {
+    padding: 14px;
+    order: -1;
+  }
+  .ludo-dice-box {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 14px;
+  }
+  .ludo-dice {
+    width: 52px;
+    height: 52px;
+    font-size: 1.6rem;
   }
 }

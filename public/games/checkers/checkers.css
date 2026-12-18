@@ -1,4 +1,6 @@
-/* ── CHECKERS // WALNUT & BRASS ARENA ── */
+/* =============================================
+   CHECKERS — WALNUT & CREAM MAPLE TABLETOP
+   ============================================= */
 .ck-shell {
   width: 100%;
   max-width: 1020px;
@@ -19,13 +21,15 @@
 .ck-banner {
   width: 100%;
   padding: 12px 16px;
-  border-radius: 12px;
-  background: #1d1916;
-  border: 1px solid #332b24;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-weight: 700;
+  color: var(--text-primary);
 }
 
 .ck-turn-indicator {
@@ -38,10 +42,10 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(24, 24, 27, 0.25);
 }
-.ck-turn-dot.red { background: #e74c3c; }
-.ck-turn-dot.black { background: #3d434d; }
+.ck-turn-dot.red { background: #c93b2b; }
+.ck-turn-dot.black { background: #27272a; }
 
 .ck-alert-pill {
   font-size: 0.72rem;
@@ -49,27 +53,27 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .ck-alert-pill.capture {
-  background: rgba(230, 126, 34, 0.2);
-  color: #f39c12;
-  border: 1px solid rgba(243, 156, 18, 0.45);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid rgba(183, 121, 31, 0.4);
 }
 .ck-alert-pill.multijump {
-  background: rgba(46, 204, 113, 0.2);
-  color: #2ecc71;
-  border: 1px solid rgba(46, 204, 113, 0.45);
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid rgba(47, 122, 90, 0.4);
 }
 
 .ck-board-frame {
   position: relative;
   width: 100%;
-  padding: 12px;
-  background: #2a1e15;
-  border-radius: 16px;
-  border: 2px solid #3d2c20;
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.6);
+  padding: 14px;
+  background: #3d2c1e;
+  border-radius: var(--radius-lg);
+  border: 2px solid #2a1e14;
+  box-shadow: var(--shadow-lg);
 }
 
 .ck-board {
@@ -78,7 +82,7 @@
   grid-template-rows: repeat(8, 1fr);
   width: 100%;
   aspect-ratio: 1 / 1;
-  border: 2px solid #1c130d;
+  border: 2px solid #241910;
 }
 
 .ck-sq {
@@ -87,9 +91,9 @@
   align-items: center;
   justify-content: center;
 }
-.ck-sq.light { background: #e6d5b8; }
-.ck-sq.dark { background: #4a3525; }
-.ck-sq.dark.valid-target { cursor: pointer; background: #5c422e; }
+.ck-sq.light { background: #efe4cf; }
+.ck-sq.dark { background: #5a402c; }
+.ck-sq.dark.valid-target { cursor: pointer; background: #6e4f37; }
 
 .ck-sq-num {
   position: absolute;
@@ -97,21 +101,22 @@
   right: 4px;
   font-size: 0.6rem;
   font-weight: 700;
-  color: rgba(230, 213, 184, 0.35);
+  color: rgba(239, 228, 207, 0.45);
   pointer-events: none;
 }
 
 .ck-move-dot {
-  width: 34%;
-  height: 34%;
+  width: 32%;
+  height: 32%;
   border-radius: 50%;
-  background: rgba(46, 204, 113, 0.88);
-  box-shadow: 0 0 12px rgba(46, 204, 113, 0.7);
+  background: #34a86e;
+  border: 2px solid #ffffff;
+  box-shadow: var(--shadow-sm);
   pointer-events: none;
 }
 .ck-move-dot.jump {
-  background: rgba(241, 196, 15, 0.92);
-  box-shadow: 0 0 14px rgba(241, 196, 15, 0.8);
+  background: #e69d1a;
+  border: 2px solid #ffffff;
 }
 
 .ck-piece {
@@ -125,14 +130,14 @@
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 .ck-piece.red {
-  background: radial-gradient(circle at 35% 30%, #e74c3c, #c0392b 65%, #781f16);
-  box-shadow: 0 4px 0 #781f16, 0 7px 12px rgba(0, 0, 0, 0.55);
-  border: 2px solid #e05a4b;
+  background: radial-gradient(circle at 35% 30%, #e55343, #c0392b 65%, #781f16);
+  box-shadow: 0 3px 0 #781f16, 0 5px 10px rgba(0, 0, 0, 0.35);
+  border: 2px solid #df5e50;
 }
 .ck-piece.black {
-  background: radial-gradient(circle at 35% 30%, #3d434d, #23272d 65%, #101214);
-  box-shadow: 0 4px 0 #101214, 0 7px 12px rgba(0, 0, 0, 0.65);
-  border: 2px solid #4c535e;
+  background: radial-gradient(circle at 35% 30%, #3f444d, #23272d 65%, #101214);
+  box-shadow: 0 3px 0 #101214, 0 5px 10px rgba(0, 0, 0, 0.4);
+  border: 2px solid #525864;
 }
 .ck-piece::before {
   content: '';
@@ -140,27 +145,28 @@
   width: 68%;
   height: 68%;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
 }
 .ck-piece.movable { cursor: pointer; }
 .ck-piece.forced {
-  box-shadow: 0 0 0 3px #e67e22, 0 6px 14px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 3px #e69d1a, 0 6px 12px rgba(0, 0, 0, 0.4);
 }
 .ck-piece.selected {
-  transform: translateY(-4px) scale(1.06);
-  box-shadow: 0 0 0 3px #2ecc71, 0 10px 18px rgba(0, 0, 0, 0.7);
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 0 0 3px #34a86e, 0 8px 16px rgba(0, 0, 0, 0.45);
 }
 .ck-crown {
   width: 56%;
   height: 56%;
-  fill: #f1c40f;
+  fill: #f6c945;
   z-index: 2;
 }
 
 .ck-sidebar {
-  background: #1d1916;
-  border: 1px solid #332b24;
-  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -175,23 +181,25 @@
 
 .ck-score-card {
   padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid #332b24;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
 }
 .ck-score-card.active {
-  border-color: #f1c40f;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .ck-history {
   height: 180px;
   overflow-y: auto;
   padding: 10px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid #332b24;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
   font-family: var(--mono);
   font-size: 0.8rem;
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -202,8 +210,4 @@
     grid-template-columns: 1fr;
     max-width: 520px;
   }
-}
-
-.ck-board {
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
 }

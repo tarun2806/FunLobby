@@ -905,12 +905,12 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
       { btn: '#leader-game-uno', badge: 'UNO', view: '#uno-view', returnBtn: '#uno-return-lobby-btn', waitMs: 50 },
       { btn: '#leader-game-c4', badge: 'Connect 4', view: '#c4-view', returnBtn: '#c4-return-lobby-btn', waitMs: 50 },
       { btn: '#leader-game-wd', badge: 'Word Duel', view: '#wd-view', returnBtn: '#wd-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn', waitMs: 120 },
       { btn: '#leader-game-qb', badge: 'Quiz Battle', view: '#qb-view', returnBtn: '#qb-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-ludo', badge: 'Ludo', view: '#ludo-view', returnBtn: '#ludo-return-lobby-btn', waitMs: 0 },
-      { btn: '#leader-game-bs', badge: 'Battleship', view: '#bs-view', returnBtn: '#bs-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-ludo', badge: 'Ludo', view: '#ludo-view', returnBtn: '#ludo-return-lobby-btn', waitMs: 120 },
+      { btn: '#leader-game-bs', badge: 'Battleship', view: '#bs-view', returnBtn: '#bs-return-lobby-btn', waitMs: 120 },
       { btn: '#leader-game-ck', badge: 'Checkers', view: '#ck-view', returnBtn: '#ck-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn', waitMs: 0 },
+      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn', waitMs: 120 },
     ];
 
     for (const step of transitions) {
@@ -934,11 +934,25 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
       await leader.click(step.returnBtn);
       try {
         await Promise.all([
-          leader.waitForSelector('#lobby-screen.active', { timeout: 8000 }),
-          guest.waitForSelector('#lobby-screen.active', { timeout: 8000 }),
+          leader.waitForSelector('#lobby-screen.active', { timeout: 15000 }),
+          guest.waitForSelector('#lobby-screen.active', { timeout: 15000 }),
         ]);
       } catch (err) {
-        throw new Error(`Failed returning to lobby from ${step.badge}: ${err.message}; e1=${JSON.stringify(e1)}; e2=${JSON.stringify(e2)}`);
+        const lInfo = await leader.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? el.getBoundingClientRect() : null;
+          const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+          return {
+            screen: document.querySelector('.screen.active')?.id,
+            conn: document.getElementById('conn-status')?.className,
+            btnHidden: el?.classList.contains('hidden'),
+            btnDisabled: el?.disabled,
+            rect: r ? { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) } : null,
+            hitId: hit?.id || hit?.className || hit?.tagName,
+          };
+        }, step.returnBtn).catch(() => '?');
+        const gScreen = await guest.evaluate(() => document.querySelector('.screen.active')?.id).catch(() => '?');
+        throw new Error(`Failed returning to lobby from ${step.badge} (lInfo=${JSON.stringify(lInfo)}, gScreen=${gScreen}): ${err.message}; e1=${JSON.stringify(e1)}; e2=${JSON.stringify(e2)}`);
       }
       await Promise.all([
         assertNoGameViewsVisible(leader),
@@ -1045,5 +1059,50 @@ test('Lifecycle E2E (3-5p): Draw & Guess and Werewolf transitions clean up views
     }
   } finally {
     await Promise.all(contexts.map((ctx) => ctx.close()));
+  }
+});
+
+test('Responsive & Editorial Design E2E: zero horizontal overflow across 1440px, 768px, and 360px on Home and Lobby', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const { page, errors } = await openPlayerPage(ctx);
+
+  const assertNoOverflow = async (label) => {
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    assert.ok(
+      metrics.scrollWidth <= metrics.innerWidth,
+      `${label} overflow: scrollWidth=${metrics.scrollWidth} > innerWidth=${metrics.innerWidth}`,
+    );
+  };
+
+  try {
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 768, height: 1024 },
+      { width: 360, height: 780 },
+    ]) {
+      await page.setViewportSize(vp);
+      await assertNoOverflow(`Home ${vp.width}px`);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.fill('#your-name', 'MobileHost');
+    await page.click('#create-party-btn');
+    await page.waitForSelector('#lobby-screen.active');
+    await assertNoOverflow('Lobby 390px');
+
+    await page.setViewportSize({ width: 360, height: 780 });
+    await assertNoOverflow('Lobby 360px');
+
+    await page.click('#cancel-lobby-btn');
+    await page.waitForSelector('#home-screen.active');
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
   }
 });

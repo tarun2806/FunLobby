@@ -406,9 +406,13 @@ const screens = {
 const topbarBrand = $('topbar-brand');
 
 function showScreen(name) {
+  const changed = State.activeScreen !== name;
   State.activeScreen = name;
   if (name !== 'game') {
     gameLifecycle.deactivateAll();
+  }
+  if (changed && typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
   if (topbarBrand) {
     topbarBrand.classList.toggle('visible', name !== 'home');

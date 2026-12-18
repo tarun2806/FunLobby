@@ -98,6 +98,11 @@ export function renderC4Board(lastMove = null) {
     previewRowEl.appendChild(pCell);
   }
 
+  const activeEl = document.activeElement;
+  const focusedPos = activeEl && boardEl.contains(activeEl) && activeEl.classList.contains('c4-cell')
+    ? { row: activeEl.dataset.row, col: activeEl.dataset.col }
+    : null;
+
   const isMyTurn = socket.connected && !State.pendingMove &&
     State.currentTurn === State.myMark && State.status === 'PLAYING';
 
@@ -119,12 +124,15 @@ export function renderC4Board(lastMove = null) {
         if (lastMove && lastMove.row === r && lastMove.col === c) {
           disc.classList.add('drop');
           disc.style.setProperty('--drop-from', `${-(r + 1) * 115}%`);
+          disc.style.setProperty('--drop-duration', `${(0.18 + r * 0.04).toFixed(2)}s`);
         }
         cell.appendChild(disc);
         cell.disabled = true;
       } else if (isMyTurn && colOpen) {
         cell.addEventListener('mouseenter', () => { hoveredCol = c; updateHoverPreview(); });
         cell.addEventListener('mouseleave', () => { hoveredCol = -1; updateHoverPreview(); });
+        cell.addEventListener('focus', () => { hoveredCol = c; updateHoverPreview(); });
+        cell.addEventListener('blur', () => { hoveredCol = -1; updateHoverPreview(); });
         cell.addEventListener('click', () => handleDrop(c));
       } else {
         cell.disabled = true;
@@ -135,6 +143,12 @@ export function renderC4Board(lastMove = null) {
   }
 
   updateHoverPreview();
+  if (focusedPos) {
+    const nextFocus = boardEl.querySelector(`.c4-cell[data-row="${focusedPos.row}"][data-col="${focusedPos.col}"]`);
+    if (nextFocus && !nextFocus.disabled) {
+      nextFocus.focus({ preventScroll: true });
+    }
+  }
 }
 
 export function updateC4TurnUI() {

@@ -127,12 +127,46 @@ export function renderTttGameOver(payload) {
   }, 100));
 }
 
+function createMarkSvg(mark, isGhost = false) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('ttt-mark-svg');
+  if (isGhost) svg.classList.add('is-ghost');
+
+  if (mark === 'X') {
+    const l1 = document.createElementNS(ns, 'line');
+    l1.setAttribute('x1', '16'); l1.setAttribute('y1', '16');
+    l1.setAttribute('x2', '48'); l1.setAttribute('y2', '48');
+    l1.classList.add('ttt-stroke', 'ttt-stroke-x1');
+    const l2 = document.createElementNS(ns, 'line');
+    l2.setAttribute('x1', '48'); l2.setAttribute('y1', '16');
+    l2.setAttribute('x2', '16'); l2.setAttribute('y2', '48');
+    l2.classList.add('ttt-stroke', 'ttt-stroke-x2');
+    svg.append(l1, l2);
+  } else {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '32'); c.setAttribute('cy', '32');
+    c.setAttribute('r', '18');
+    c.classList.add('ttt-stroke', 'ttt-stroke-o');
+    svg.append(c);
+  }
+  return svg;
+}
+
 export function renderTttBoard(lastMove = null) {
+  const activeEl = document.activeElement;
+  const focusedPos = activeEl && boardEl.contains(activeEl) && activeEl.classList.contains('cell')
+    ? { row: activeEl.dataset.row, col: activeEl.dataset.col }
+    : null;
+
   boardEl.innerHTML = '';
   if (!Array.isArray(State.board) || State.board.length !== 3) return;
 
   const isMyTurn = socket.connected && !State.pendingMove &&
     State.currentTurn === State.myMark && State.status === 'PLAYING';
+  const myGhostMark = State.myMark === 'O' ? 'O' : 'X';
 
   for (let row = 0; row < 3; row += 1) {
     const rowEl = document.createElement('div');
@@ -151,14 +185,18 @@ export function renderTttBoard(lastMove = null) {
       cell.setAttribute('aria-label', `Row ${row + 1}, Column ${col + 1}: ${mark || 'empty'}`);
 
       if (mark) {
-        cell.textContent = mark;
+        const srMark = document.createElement('span');
+        srMark.className = 'visually-hidden';
+        srMark.textContent = mark;
+        cell.append(srMark, createMarkSvg(mark, false));
         cell.classList.add(mark.toLowerCase(), 'taken');
         cell.disabled = true;
         if (lastMove && lastMove.row === row && lastMove.col === col) {
           cell.classList.add('pop');
         }
       } else if (isMyTurn) {
-        cell.classList.add('hoverable');
+        cell.classList.add('hoverable', `ghost-${myGhostMark.toLowerCase()}`);
+        cell.append(createMarkSvg(myGhostMark, true));
         cell.addEventListener('click', handleCellClick);
       } else {
         cell.classList.add('disabled');
@@ -169,12 +207,21 @@ export function renderTttBoard(lastMove = null) {
     }
     boardEl.appendChild(rowEl);
   }
+
+  if (focusedPos) {
+    const nextFocus = boardEl.querySelector(`.cell[data-row="${focusedPos.row}"][data-col="${focusedPos.col}"]`);
+    if (nextFocus && !nextFocus.disabled) {
+      nextFocus.focus({ preventScroll: true });
+    }
+  }
 }
 
 export function updateTttTurnUI() {
+  const turnIndicator = $('turn-indicator');
   if (State.status === 'FINISHED' || State.status === 'RESTART_PENDING') {
     myScoreCard.classList.remove('active-turn');
     oppScoreCard.classList.remove('active-turn');
+    turnIndicator?.classList.remove('is-my-turn');
     turnText.textContent = 'Round complete';
     return;
   }
@@ -183,6 +230,7 @@ export function updateTttTurnUI() {
   turnMark.textContent = State.currentTurn;
   turnMark.className = 'turn-mark ' + State.currentTurn.toLowerCase();
   turnText.textContent = isMyTurn ? 'Your turn' : `${State.oppName || 'Opponent'}'s turn`;
+  turnIndicator?.classList.toggle('is-my-turn', isMyTurn);
 
   myScoreCard.classList.toggle('active-turn', isMyTurn);
   oppScoreCard.classList.toggle('active-turn', !isMyTurn);

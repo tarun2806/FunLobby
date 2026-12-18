@@ -4,39 +4,40 @@
 .app-main {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   z-index: 1;
 }
 
 .screen {
   width: 100%;
-  min-height: 100dvh;
+  flex: 1;
   display: none;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 56px 20px 28px;
+  justify-content: flex-start;
+  padding: 28px 28px 40px;
   opacity: 0;
-  transform: translateY(10px) scale(0.985);
+  transform: translateY(6px);
 }
 .screen.active {
   display: flex;
   opacity: 1;
-  transform: translateY(0) scale(1);
-  animation: screen-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: translateY(0);
+  animation: screen-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes screen-enter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -45,14 +46,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
-@media (max-width: 520px) {
-  .app-topbar { padding: 10px 12px; }
-  .conn-status { padding: 5px 10px; font-size: 0.68rem; }
-  .screen { padding: 48px 12px 20px; justify-content: flex-start; }
+@media (max-width: 768px) {
+  .screen {
+    padding: 18px 16px 32px;
+  }
 }
-@media (max-height: 680px) {
-  .screen { justify-content: flex-start; padding-top: 52px; }
+@media (max-width: 480px) {
+  .screen {
+    padding: 14px 12px 28px;
+  }
+  .conn-status {
+    padding: 4px 10px;
+    font-size: 0.68rem;
+  }
 }

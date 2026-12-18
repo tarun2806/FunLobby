@@ -1,5 +1,5 @@
 /* =============================================
-   SPEED CHESS — 2-PLAYER BLITZ ARENA
+   SPEED CHESS — TOURNAMENT BLITZ ARENA
    ============================================= */
 .sc-shell {
   width: 100%;
@@ -23,16 +23,17 @@
   align-items: center;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: rgba(17, 22, 43, 0.85);
+  background: var(--bg-card);
   border: 1.5px solid var(--border);
-  transition: border-color var(--transition), box-shadow var(--transition);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition), background var(--transition);
 }
 .sc-player-bar.active {
-  border-color: #10b981;
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.2);
+  border-color: var(--success);
+  background: var(--success-soft);
 }
 .sc-player-bar.low-time {
-  border-color: #ef4444;
+  border-color: var(--error);
 }
 
 .sc-player-info {
@@ -44,6 +45,7 @@
 .sc-player-name {
   font-weight: 700;
   font-size: 0.92rem;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -58,22 +60,25 @@
 .sc-clock {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.45rem;
-  font-weight: 800;
+  font-size: 1.4rem;
+  font-weight: 700;
   padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(7, 10, 22, 0.85);
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   min-width: 104px;
   text-align: center;
 }
 .sc-player-bar.active .sc-clock {
-  color: var(--text-primary);
-  background: #020617;
+  color: var(--bg-card);
+  background: var(--text-primary);
+  border-color: var(--text-primary);
 }
 .sc-player-bar.low-time .sc-clock {
-  color: #f87171;
-  animation: conn-pulse 0.8s ease-in-out infinite;
+  color: var(--error);
+  background: var(--error-soft);
+  border-color: rgba(185, 56, 41, 0.35);
 }
 
 .sc-board-wrap {
@@ -82,8 +87,8 @@
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 3px solid var(--border);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
 }
 
 .sc-board {
@@ -104,20 +109,20 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.sc-square.light { background-color: #cbd5e1; }
-.sc-square.dark  { background-color: #475569; }
+.sc-square.light { background-color: #efe7d6; }
+.sc-square.dark  { background-color: #7b8a99; }
 .sc-square.last-move::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(250, 204, 21, 0.36);
+  background: rgba(209, 148, 25, 0.36);
   pointer-events: none;
 }
 .sc-square.selected {
-  background-color: #34d399 !important;
+  background-color: #7ec4a0 !important;
 }
 .sc-square.in-check {
-  background: radial-gradient(circle, #ef4444 15%, #991b1b 95%) !important;
+  background: radial-gradient(circle, #dc2626 15%, #991b1b 95%) !important;
 }
 
 .sc-piece {
@@ -128,10 +133,10 @@
 }
 .sc-piece.w {
   color: #ffffff;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 1px #000;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65), 0 0 1px #18181b;
 }
 .sc-piece.b {
-  color: #0f172a;
+  color: #18181b;
   text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
 }
 
@@ -140,7 +145,7 @@
   width: 28%;
   height: 28%;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.72);
+  background: rgba(47, 122, 90, 0.72);
   z-index: 3;
   pointer-events: none;
 }
@@ -148,7 +153,7 @@
   position: absolute;
   inset: 7%;
   border-radius: 50%;
-  border: 4px solid rgba(239, 68, 68, 0.78);
+  border: 4px solid rgba(185, 56, 41, 0.78);
   z-index: 3;
   pointer-events: none;
 }
@@ -158,7 +163,7 @@
   top: 2px;
   left: 4px;
   font-size: 0.6rem;
-  font-weight: 800;
+  font-weight: 700;
   opacity: 0.75;
   pointer-events: none;
 }
@@ -167,14 +172,14 @@
   bottom: 2px;
   right: 4px;
   font-size: 0.6rem;
-  font-weight: 800;
+  font-weight: 700;
   opacity: 0.75;
   pointer-events: none;
 }
 .sc-square.light .sc-coord-rank,
-.sc-square.light .sc-coord-file { color: #334155; }
+.sc-square.light .sc-coord-file { color: #52525b; }
 .sc-square.dark .sc-coord-rank,
-.sc-square.dark .sc-coord-file { color: #cbd5e1; }
+.sc-square.dark .sc-coord-file { color: #f4f4f5; }
 
 .sc-side-panel {
   padding: 16px;
@@ -193,12 +198,13 @@
   border-bottom: 1px solid var(--border);
 }
 .sc-side-head h2 {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
 }
 
 .sc-history {
-  background: rgba(7, 10, 22, 0.75);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   height: 220px;
@@ -214,7 +220,7 @@
   border-radius: 4px;
 }
 .sc-move-row:nth-child(even) {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-secondary);
 }
 .sc-move-num { color: var(--text-muted); }
 
@@ -230,10 +236,6 @@
     max-width: 520px;
   }
   .sc-history { height: 140px; }
-}
-
-.sc-board-wrap {
-  position: relative;
 }
 
 .sc-3d-stage {

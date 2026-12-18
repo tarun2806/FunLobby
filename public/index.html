@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FunLobby — Real-Time Multiplayer Gaming Hub</title>
-  <meta name="description" content="Create instant private rooms and play real-time multiplayer games like Tic Tac Toe and UNO with friends." />
-  <meta name="theme-color" content="#070913" />
+  <title>FunLobby — Editorial Multiplayer Arcade</title>
+  <meta name="description" content="Create instant private rooms and play classic board, card, word, and parlor games with friends or AI opponents." />
+  <meta name="theme-color" content="#faf7f2" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="apple-touch-icon" href="assets/favicon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles/base/tokens.css" />
   <link rel="stylesheet" href="styles/components/shared.css" />
   <link rel="stylesheet" href="styles/layouts/screens.css" />
@@ -33,26 +33,13 @@
 </head>
 <body>
 
-  <div class="bg-orbs" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
   <header class="app-topbar">
     <div id="topbar-brand" class="topbar-brand" aria-hidden="true">
       <svg viewBox="0 0 64 64" fill="none">
-        <defs>
-          <linearGradient id="tb-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#22d3ee"/>
-            <stop offset="55%" stop-color="#6366f1"/>
-            <stop offset="100%" stop-color="#ec4899"/>
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" rx="16" fill="#0f172a"/>
-        <path d="M18 18H44V25H26V30H39V37H26V46H18V18Z" fill="url(#tb-grad)"/>
-        <path d="M33 33H40V40H46V46H33V33Z" fill="#fbbf24"/>
-        <circle cx="46" cy="21" r="4" fill="#22d3ee"/>
+        <rect width="64" height="64" rx="14" fill="#18181b"/>
+        <path d="M18 16H45V23.5H26.5V29.5H40V36.5H26.5V48H18V16Z" fill="#faf7f2"/>
+        <rect x="34" y="34" width="12" height="14" rx="3" fill="#c85a32"/>
+        <circle cx="46" cy="19.5" r="3.5" fill="#c85a32"/>
       </svg>
       <span>FunLobby</span>
     </div>
@@ -100,16 +87,9 @@
             <div class="brand-lockup">
               <div class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 64 64" fill="none">
-                  <defs>
-                    <linearGradient id="hero-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#22d3ee"/>
-                      <stop offset="55%" stop-color="#6366f1"/>
-                      <stop offset="100%" stop-color="#ec4899"/>
-                    </linearGradient>
-                  </defs>
-                  <path d="M16 14H46V22H25V29H40V37H25V50H16V14Z" fill="url(#hero-grad)"/>
-                  <path d="M33 33H41V41H49V50H33V33Z" fill="#fbbf24"/>
-                  <circle cx="47" cy="18" r="5" fill="#22d3ee"/>
+                  <path d="M18 16H45V23.5H26.5V29.5H40V36.5H26.5V48H18V16Z" fill="#faf7f2"/>
+                  <rect x="34" y="34" width="12" height="14" rx="3" fill="#c85a32"/>
+                  <circle cx="46" cy="19.5" r="3.5" fill="#c85a32"/>
                 </svg>
               </div>
               <h1 class="game-title" id="home-title">FunLobby</h1>
@@ -667,6 +647,11 @@
             </div>
           </article>
         </div>
+
+        <footer class="editorial-footer">
+          <span><strong>FunLobby</strong> — Private multiplayer rooms for friends &amp; AI matches.</span>
+          <span>12 Classic &amp; Modern Arenas · Real-Time Socket.IO + WebRTC Voice</span>
+        </footer>
       </div>
     </section>
 
@@ -769,6 +754,14 @@
 
       <!-- ── TIC TAC TOE VIEW ── -->
       <div id="ttt-view" class="game-view hidden">
+        <div class="ttt-topbar">
+          <span class="room-info">Room: <strong id="room-badge">------</strong></span>
+          <div class="ttt-topbar-actions">
+            <button type="button" id="ttt-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
+            <button type="button" id="leave-game-btn" class="btn btn-ghost-sm">Leave</button>
+          </div>
+        </div>
+
         <header class="score-bar">
           <div class="score-card" id="my-score-card">
             <div class="score-mark" id="my-score-mark" aria-hidden="true">X</div>
@@ -835,12 +828,6 @@
             </div>
           </div>
         </div>
-
-        <footer class="game-footer">
-          <span class="room-info">Room: <strong id="room-badge">------</strong></span>
-          <button type="button" id="ttt-return-lobby-btn" class="btn btn-ghost-sm hidden">Back to Lobby</button>
-          <button type="button" id="leave-game-btn" class="btn btn-ghost-sm">Leave</button>
-        </footer>
       </div>
 
       <!-- ── UNO VIEW ── -->

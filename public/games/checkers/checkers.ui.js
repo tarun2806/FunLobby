@@ -113,9 +113,9 @@ export function renderCk() {
   if (ckAlertWrap) {
     ckAlertWrap.innerHTML = '';
     if (gs.lockedJumpPos) {
-      ckAlertWrap.innerHTML = '<span class="ck-alert-pill multijump">Multi-Jump Active</span>';
+      ckAlertWrap.innerHTML = '<span class="ck-alert-pill multijump">Multi-Jump: Continue Jumping!</span>';
     } else if (gs.mustCapture) {
-      ckAlertWrap.innerHTML = '<span class="ck-alert-pill capture">Forced Capture</span>';
+      ckAlertWrap.innerHTML = '<span class="ck-alert-pill capture">Mandatory Capture Required</span>';
     }
   }
 

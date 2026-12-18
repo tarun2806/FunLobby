@@ -1,5 +1,5 @@
 /* =============================================
-   WORD DUEL — 4x4 TACTICAL SWIPE ARENA
+   WORD DUEL — EDITORIAL LETTERPRESS ARENA
    ============================================= */
 .wd-shell {
   width: 100%;
@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .wd-topbar {
@@ -19,19 +19,21 @@
   flex-wrap: wrap;
   padding: 12px 18px;
   border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 .wd-timer {
   font-family: var(--mono);
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: var(--brand-cyan);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-primary);
   min-width: 48px;
   text-align: center;
 }
 .wd-timer.urgent {
-  color: var(--brand-red);
-  animation: conn-pulse 0.8s ease-in-out infinite;
+  color: var(--error);
 }
 
 .wd-players {
@@ -44,15 +46,16 @@
 .wd-player-card {
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: rgba(17, 22, 43, 0.78);
+  background: var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .wd-player-card.is-you {
-  border-color: rgba(34, 211, 238, 0.45);
-  background: rgba(34, 211, 238, 0.07);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .wd-player-head {
   display: flex;
@@ -61,6 +64,7 @@
   gap: 6px;
   font-size: 0.86rem;
   font-weight: 700;
+  color: var(--text-primary);
 }
 .wd-player-meta {
   display: flex;
@@ -75,26 +79,28 @@
   min-width: 210px;
   padding: 6px 22px;
   border-radius: 999px;
-  background: rgba(13, 17, 36, 0.88);
-  border: 2px solid var(--border);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-hv);
+  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--mono);
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--text-primary);
-  transition: border-color var(--transition), box-shadow var(--transition), color var(--transition);
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
 }
 .wd-preview-pill.valid {
-  border-color: #10b981;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.32);
-  color: #6ee7b7;
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
 }
 .wd-preview-pill.error {
-  border-color: #ef4444;
-  color: #fca5a5;
+  border-color: var(--error);
+  background: var(--error-soft);
+  color: var(--error);
 }
 
 .wd-board-wrap {
@@ -117,25 +123,26 @@
 
 .wd-tile {
   position: relative;
-  background: #f8fafc;
-  color: #0f172a;
-  border: none;
-  border-radius: 14px;
+  background: #ffffff;
+  color: var(--text-primary);
+  border: 1px solid var(--border-hv);
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.7rem;
-  font-weight: 800;
-  box-shadow: 0 5px 0 #94a3b8, 0 10px 22px rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--border-hv), var(--shadow-sm);
   cursor: pointer;
   transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
 }
 .wd-tile.active {
-  background: #38bdf8;
+  background: var(--accent);
   color: #ffffff;
-  transform: scale(0.94);
-  box-shadow: 0 2px 0 #0284c7;
+  border-color: var(--accent-hv);
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--accent-hv);
 }
 .wd-tile-pts {
   position: absolute;
@@ -144,20 +151,21 @@
   font-family: var(--mono);
   font-size: 0.68rem;
   font-weight: 700;
-  opacity: 0.72;
+  opacity: 0.7;
 }
 .wd-tile-bonus {
   position: absolute;
   top: 5px;
   left: 6px;
+  font-family: var(--font);
   font-size: 0.6rem;
-  font-weight: 800;
+  font-weight: 700;
   padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: 4px;
   color: #fff;
 }
-.wd-tile-bonus.b-2L { background: #f59e0b; }
-.wd-tile-bonus.b-2W { background: #ec4899; }
+.wd-tile-bonus.b-2L { background: var(--warning); }
+.wd-tile-bonus.b-2W { background: var(--accent); }
 
 .wd-connector-svg {
   position: absolute;
@@ -184,9 +192,9 @@
   min-height: 30px;
 }
 .wd-word-chip {
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #a7f3d0;
+  background: var(--success-soft);
+  border: 1px solid rgba(47, 122, 90, 0.35);
+  color: var(--success);
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 0.78rem;
@@ -204,9 +212,9 @@
   overflow-y: auto;
 }
 .wd-res-col {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px;
   font-size: 0.78rem;
 }
@@ -223,15 +231,15 @@
 }
 .wd-res-word.dup {
   text-decoration: line-through;
-  color: #f87171;
-  opacity: 0.6;
+  color: var(--error);
+  opacity: 0.65;
 }
 .wd-res-word.uniq {
-  color: #34d399;
+  color: var(--success);
   font-weight: 700;
 }
 
 @media (max-width: 400px) {
   .wd-board-wrap { width: 300px; height: 300px; }
-  .wd-tile { font-size: 1.45rem; border-radius: 11px; }
+  .wd-tile { font-size: 1.45rem; border-radius: var(--radius-sm); }
 }

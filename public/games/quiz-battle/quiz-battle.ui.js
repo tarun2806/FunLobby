@@ -191,8 +191,12 @@ export function renderQb() {
       catTag.className = 'badge-pill';
       catTag.textContent = `${gs.question.category} · ${gs.question.difficulty}`;
       const phaseTag = document.createElement('span');
-      phaseTag.className = 'badge-pill';
-      phaseTag.textContent = gs.phase === 'READING' ? 'Read Question...' : gs.phase === 'ANSWERING' ? 'Select Answer!' : 'Round Results';
+      phaseTag.className = `badge-pill ${gs.phase === 'ANSWERING' ? 'ready' : gs.phase === 'READING' ? 'host' : ''}`.trim();
+      phaseTag.textContent = gs.phase === 'READING'
+        ? 'Read Question — Options unlock shortly…'
+        : gs.phase === 'ANSWERING'
+          ? 'Answer Now!'
+          : 'Round Results';
       qHead.append(catTag, phaseTag);
 
       const qText = document.createElement('h2');

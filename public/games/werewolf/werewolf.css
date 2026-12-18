@@ -1,4 +1,6 @@
-/* ── WEREWOLF / MAFIA ARENA ── */
+/* =============================================
+   WEREWOLF — EDITORIAL SOCIAL DEDUCTION
+   ============================================= */
 .ww-shell {
   width: 100%;
   max-width: 1180px;
@@ -14,35 +16,39 @@
   align-items: center;
   gap: 14px;
   padding: 14px 20px;
-  border-radius: 16px;
-  background: #161b22;
-  border: 1px solid #30363d;
-  border-bottom: 3px solid #4f46e5;
+  border-radius: var(--radius-lg);
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-bottom: 4px solid #52525b;
+  color: #faf7f2;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-md);
 }
 
 .ww-banner.day-mode {
-  border-bottom-color: #d97706;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-bottom: 4px solid var(--warning);
+  color: var(--text-primary);
 }
 
 .ww-phase-title {
+  font-family: var(--font-display);
   font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #f3f4f6;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .ww-alive-meta {
   font-size: 0.85rem;
-  color: #9ca3af;
+  opacity: 0.78;
 }
 
 .ww-timer {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.4rem;
+  font-size: 1.38rem;
   font-weight: 700;
-  color: #f3f4f6;
 }
 
 .ww-main-grid {
@@ -61,26 +67,27 @@
 .ww-player-card {
   position: relative;
   padding: 16px 12px;
-  border-radius: 12px;
-  background: #161b22;
-  border: 2px solid #30363d;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-sm);
   text-align: center;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .ww-player-card:hover:not(.dead) {
   transform: translateY(-2px);
-  border-color: #6366f1;
+  border-color: var(--border-strong);
 }
 
 .ww-player-card.selected {
-  border-color: #d97706;
-  background: #262018;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .ww-player-card.dead {
-  opacity: 0.45;
+  opacity: 0.48;
   filter: grayscale(1);
   cursor: default;
 }
@@ -91,41 +98,43 @@
 
 .ww-player-name {
   font-weight: 700;
-  font-size: 0.95rem;
-  color: #f3f4f6;
+  font-size: 0.94rem;
+  color: var(--text-primary);
 }
 
 .ww-role-tag {
   display: inline-block;
   margin-top: 8px;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 0.72rem;
   font-weight: 700;
-  background: #21262d;
-  color: #9ca3af;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
-.ww-role-tag.TOWN { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-.ww-role-tag.MAFIA { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-.ww-role-tag.NEUTRAL { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+.ww-role-tag.TOWN { background: var(--success-soft); color: var(--success); }
+.ww-role-tag.MAFIA { background: var(--error-soft); color: var(--error); }
+.ww-role-tag.NEUTRAL { background: var(--warning-soft); color: #8c5a12; }
 
 .ww-vote-pill {
   position: absolute;
   top: -8px;
   right: -8px;
-  background: #d97706;
-  color: #0d1117;
-  font-weight: 800;
-  font-size: 0.78rem;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.76rem;
   padding: 2px 8px;
   border-radius: 999px;
+  box-shadow: var(--shadow-sm);
 }
 
 .ww-sidebar {
-  background: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -134,30 +143,33 @@
 
 .ww-secret-card {
   padding: 12px;
-  border-radius: 10px;
-  background: #21262d;
-  border: 1px dashed #64748b;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px dashed var(--border-strong);
   text-align: center;
   cursor: pointer;
   user-select: none;
+  color: var(--text-primary);
 }
 
 .ww-log-box,
 .ww-chat-box {
   height: 150px;
   overflow-y: auto;
-  background: #0d1117;
-  border: 1px solid #30363d;
-  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
   padding: 10px;
   font-size: 0.84rem;
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
 .ww-wolf-msg {
-  color: #f87171;
+  color: var(--error);
+  font-weight: 600;
 }
 
 .ww-action-drawer {
@@ -166,9 +178,10 @@
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  border-radius: 14px;
-  background: #21262d;
-  border: 1px solid #30363d;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
 }
 
