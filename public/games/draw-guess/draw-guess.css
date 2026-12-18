@@ -128,7 +128,7 @@
 .dg-word-modal {
   position: absolute;
   inset: 0;
-  background: rgba(250, 247, 242, 0.94);
+  background: rgba(13, 16, 23, 0.86);
   backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;

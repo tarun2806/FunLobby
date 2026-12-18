@@ -290,6 +290,14 @@ async function handleSquareClick(r, c) {
 function renderScHistory(gs) {
   historyEl.innerHTML = '';
   const hist = gs.history || [];
+  if (hist.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'sc-history-empty';
+    empty.style.cssText = 'padding:18px 12px;text-align:center;color:var(--text-muted);font-size:0.84rem;';
+    empty.textContent = 'White to move — select a piece to start the clock.';
+    historyEl.appendChild(empty);
+    return;
+  }
   for (let i = 0; i < hist.length; i += 2) {
     const row = document.createElement('div');
     row.className = 'sc-move-row';

@@ -1,6 +1,16 @@
 /* =============================================
    TIC TAC TOE — EDITORIAL TABLETOP ARENA
    ============================================= */
+#ttt-view {
+  width: 100%;
+  max-width: 560px;
+  padding: 22px 24px 26px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
 .ttt-topbar {
   width: 100%;
   max-width: 520px;
@@ -329,7 +339,7 @@
   align-items: center;
   justify-content: center;
   z-index: 20;
-  background: rgba(250, 247, 242, 0.88);
+  background: rgba(13, 16, 23, 0.82);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border-radius: var(--radius-xl);

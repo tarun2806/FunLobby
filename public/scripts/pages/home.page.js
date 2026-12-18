@@ -1,6 +1,7 @@
 import { $, setButtonLabel } from '../core/dom.js';
 import { validateClientName, normalizeCodeValue } from '../core/validation.js';
 import { State, ClientIdentity } from '../state/store.js';
+import { renderSessionStatsStrip } from '../state/session-stats.js';
 import { socket, emitWithAck } from '../services/socket.service.js';
 
 const yourNameInput = $('your-name');
@@ -353,6 +354,7 @@ export function initHomePage() {
   });
 
   loadGameBotMetadata();
+  renderSessionStatsStrip();
 }
 
 async function sendCreate(gameId, triggerBtn, extraConfig = {}) {

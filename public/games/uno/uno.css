@@ -4,6 +4,9 @@
 .uno-shell {
   width: 100%;
   max-width: 1200px;
+  padding: 18px 20px 22px;
+  border-radius: var(--radius-xl);
+  background: radial-gradient(ellipse at 50% 42%, rgba(25, 71, 55, 0.08), transparent 72%);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -456,7 +459,7 @@
 }
 .uno-hand .uno-card:first-child { margin-left: 0; }
 .uno-hand .uno-card.playable {
-  box-shadow: 0 0 0 2.5px #18181b, 0 12px 24px rgba(24, 24, 27, 0.28);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 24px rgba(0, 0, 0, 0.45);
   transform: rotate(var(--fan-angle, 0deg)) translateY(calc(var(--fan-drop, 0px) - 14px));
   z-index: 2;
 }
@@ -475,7 +478,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(250, 247, 242, 0.88);
+  background: rgba(13, 16, 23, 0.82);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;

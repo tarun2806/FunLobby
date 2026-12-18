@@ -126,8 +126,9 @@ export function renderLobby() {
     lobbyPlayersEl.appendChild(row);
   }
 
-  const emptySeats = Math.max(0, (State.maxPlayers || 2) - State.players.length);
-  for (let i = 0; i < emptySeats; i += 1) {
+  const totalEmpty = Math.max(0, (State.maxPlayers || 2) - State.players.length);
+  const shownEmpty = Math.min(2, totalEmpty);
+  for (let i = 0; i < shownEmpty; i += 1) {
     const seatNumber = State.players.length + i + 1;
     const row = document.createElement('div');
     row.className = 'lobby-player-row empty-slot';
@@ -142,7 +143,9 @@ export function renderLobby() {
 
     const nameEl = document.createElement('span');
     nameEl.className = 'lobby-player-name';
-    nameEl.textContent = `Waiting for Player ${seatNumber}…`;
+    nameEl.textContent = i === 1 && totalEmpty > 2
+      ? `Waiting for Player ${seatNumber}… (+${totalEmpty - 1} more open seats)`
+      : `Waiting for Player ${seatNumber}…`;
 
     identity.append(avatar, nameEl);
 

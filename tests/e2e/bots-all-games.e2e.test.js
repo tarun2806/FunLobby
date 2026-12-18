@@ -82,9 +82,9 @@ test('Complete Browser Automation & Bot Testing across all 12 games + 390x844 mo
   const { page, errors } = await openPlayerPage(ctx);
 
   try {
-    // 1. Verify Warm Ivory background & Bot Mode setup
+    // 1. Verify Obsidian Gaming Universe background & Bot Mode setup
     const bgColor = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bgColor, 'rgb(250, 247, 242)');
+    assert.equal(bgColor, 'rgb(13, 16, 23)');
 
     await page.fill('#your-name', 'BotTester');
     await page.click('#mode-bots-btn');

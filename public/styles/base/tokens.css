@@ -1,73 +1,63 @@
 /* =============================================
-   FUNLOBBY — EDITORIAL ARCADE DESIGN TOKENS
-   Direction A: Warm Paper & Terracotta
+   FUNLOBBY — OBSIDIAN GAMING UNIVERSE TOKENS
    ============================================= */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Surfaces */
-  --bg:           #faf7f2;
-  --bg-secondary: #f2ece1;
-  --bg-card:      #ffffff;
-  --bg-card-hv:   #fffdf9;
-  --bg-elevated:  #fffdf9;
-  --bg-inset:     #f5f0e6;
+  /* Obsidian & Graphite Surfaces */
+  --bg:           #0d1017;
+  --bg-secondary: #151a24;
+  --bg-card:      #151a24;
+  --bg-card-hv:   #1b212e;
+  --bg-elevated:  #1c2230;
+  --bg-inset:     #10141d;
 
-  /* Borders & Elevation */
-  --border:       #e4ddd0;
-  --border-hv:    #cfc5b4;
-  --border-strong:#b8ac99;
-  --specular:     inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --shadow-sm:    0 1px 2px rgba(24, 24, 27, 0.05);
-  --shadow-md:    0 8px 24px rgba(24, 24, 27, 0.06);
-  --shadow-lg:    0 18px 44px rgba(24, 24, 27, 0.09);
+  /* Borders & Specular Lighting */
+  --border:       rgba(255, 255, 255, 0.08);
+  --border-hv:    rgba(255, 255, 255, 0.16);
+  --border-strong:rgba(255, 255, 255, 0.24);
+  --specular:     inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-sm:    0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-md:    0 10px 28px rgba(0, 0, 0, 0.36);
+  --shadow-lg:    0 20px 48px rgba(0, 0, 0, 0.5);
 
-  /* Typography */
-  --text-primary:   #18181b;
-  --text-secondary: #52525b;
-  --text-muted:     #71717a;
+  /* Typography Hierarchy */
+  --text-primary:   #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted:     #64748b;
 
-  /* Editorial Accent & Semantic Palette */
-  --accent:        #c85a32;
-  --accent-hv:     #b04b26;
-  --accent-soft:   #fdf0eb;
-  --accent-border: rgba(200, 90, 50, 0.35);
+  /* Controlled Gaming Accents */
+  --accent:        #e06338;
+  --accent-hv:     #c95229;
+  --accent-soft:   rgba(224, 99, 56, 0.14);
+  --accent-border: rgba(224, 99, 56, 0.42);
 
-  --success:       #2f7a5a;
-  --success-soft:  #eaf5ef;
-  --warning:       #b7791f;
-  --warning-soft:  #fef7e6;
-  --error:         #b93829;
-  --error-soft:    #fdeeed;
-  --disabled-bg:   #ebe6dc;
-  --disabled-text: #8c857b;
-
-  /* Semantic Aliases (for gradual per-game compatibility) */
-  --brand-cyan:   #2f7a5a;
-  --brand-indigo: #18181b;
-  --brand-violet: #c85a32;
-  --brand-pink:   #c85a32;
-  --brand-amber:  #b7791f;
-  --brand-green:  #2f7a5a;
-  --brand-red:    #b93829;
+  --success:       #22c55e;
+  --success-soft:  rgba(34, 197, 94, 0.14);
+  --warning:       #eab308;
+  --warning-soft:  rgba(234, 179, 8, 0.14);
+  --error:         #ef4444;
+  --error-soft:    rgba(239, 68, 68, 0.14);
+  --disabled-bg:   #1e2432;
+  --disabled-text: #475569;
 
   /* Game Accents */
-  --x-color:  #18181b;
-  --x-glow:   rgba(24, 24, 27, 0.14);
-  --o-color:  #c85a32;
-  --o-glow:   rgba(200, 90, 50, 0.18);
+  --x-color:  #38bdf8;
+  --x-glow:   rgba(56, 189, 248, 0.2);
+  --o-color:  #e06338;
+  --o-glow:   rgba(224, 99, 56, 0.24);
 
-  --uno-red:    #c93b2b;
-  --uno-blue:   #265c96;
-  --uno-green:  #2b7a56;
-  --uno-yellow: #d19419;
+  --uno-red:    #dc2626;
+  --uno-blue:   #2563eb;
+  --uno-green:  #16a34a;
+  --uno-yellow: #eab308;
   --uno-wild:   #18181b;
 
   /* Button Tokens */
-  --btn-grad:    #c85a32;
-  --btn-grad-hv: #b04b26;
-  --btn-sec:     #f2ece1;
-  --accent-grad: #c85a32;
+  --btn-grad:    #e06338;
+  --btn-grad-hv: #c95229;
+  --btn-sec:     #1c2230;
+  --accent-grad: #e06338;
 
   /* Radii */
   --radius-xs: 6px;
@@ -95,7 +85,7 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light;
+  color-scheme: dark;
   scrollbar-gutter: stable;
 }
 
@@ -103,8 +93,8 @@ body {
   font-family: var(--font);
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(200, 90, 50, 0.06), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 10%, rgba(47, 122, 90, 0.05), transparent 55%);
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(224, 99, 56, 0.08), transparent 60%),
+    radial-gradient(ellipse 65% 40% at 88% 8%, rgba(56, 189, 248, 0.06), transparent 55%);
   color: var(--text-primary);
   min-height: 100dvh;
   display: flex;

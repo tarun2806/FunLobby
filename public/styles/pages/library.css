@@ -14,14 +14,14 @@
 /* ─── Hero Editorial Spread ──────────────── */
 .hub-hero {
   display: grid;
-  grid-template-columns: 1.12fr 0.96fr;
-  gap: 32px;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 0;
   align-items: stretch;
-  padding: 32px 36px;
   border-radius: var(--radius-xl);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
 }
 
 .brand-header {
@@ -29,13 +29,20 @@
   flex-direction: column;
   justify-content: center;
   text-align: left;
+  padding: 36px 40px;
+  background:
+    radial-gradient(circle at 85% 18%, rgba(200, 90, 50, 0.24), transparent 46%),
+    radial-gradient(circle at 12% 88%, rgba(47, 122, 90, 0.22), transparent 50%),
+    linear-gradient(140deg, #161822 0%, #231d30 55%, #192420 100%);
+  color: #faf7f2;
+  position: relative;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .brand-mark {
@@ -45,8 +52,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--text-primary);
-  border: 1px solid var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: var(--shadow-sm);
 }
 .brand-mark svg {
@@ -55,30 +62,30 @@
 }
 
 .game-title {
-  font-family: var(--font-display);
+  font-family: var(--font-arcade);
   font-size: 2.35rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--text-primary);
+  color: #ffffff;
   line-height: 1;
 }
 
 .hero-headline {
   font-family: var(--font-display);
-  font-size: 1.65rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #faf7f2;
   letter-spacing: -0.02em;
-  line-height: 1.22;
-  margin-bottom: 10px;
+  line-height: 1.18;
+  margin-bottom: 12px;
 }
 
 .game-subtitle {
-  color: var(--text-secondary);
+  color: rgba(250, 247, 242, 0.78);
   font-size: 0.96rem;
   font-weight: 400;
   line-height: 1.6;
-  max-width: 48ch;
+  max-width: 46ch;
 }
 
 .brand-highlights {
@@ -86,17 +93,22 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 18px;
+  margin-top: 22px;
+}
+.brand-highlights .badge-pill {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #faf7f2;
 }
 
 /* ─── Player Profile & Party Actions Rail ── */
 .identity-join-panel {
-  padding: 22px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  padding: 28px 30px;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 14px;
 }
 
@@ -167,16 +179,16 @@
 .btn-party {
   width: 100%;
   min-height: 44px;
-  background: var(--text-primary);
-  border: 1px solid var(--text-primary);
-  color: var(--bg-card);
+  background: linear-gradient(135deg, #252d3d, #1c2230);
+  border: 1px solid var(--border-hv);
+  color: var(--text-primary);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: var(--shadow-sm);
 }
 .btn-party:hover:not(:disabled) {
-  background: #27272a;
-  border-color: #27272a;
+  background: linear-gradient(135deg, #2d374b, #232a3b);
+  border-color: var(--accent-border);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
@@ -441,28 +453,65 @@
   border-bottom: 1px solid var(--border);
   overflow: hidden;
 }
-/* Per-Game Art-Directed Card Banners */
-.game-card[data-game-id="tic-tac-toe"] .game-card-banner { background: linear-gradient(135deg, #f3ede2, #e8dfd0); }
-.game-card[data-game-id="uno"] .game-card-banner         { background: linear-gradient(135deg, #fef2f2, #fde68a); }
-.game-card[data-game-id="connect-4"] .game-card-banner   { background: linear-gradient(135deg, #eff6ff, #dbeafe); }
-.game-card[data-game-id="word-duel"] .game-card-banner   { background: linear-gradient(135deg, #fefce8, #f3e8d2); }
-.game-card[data-game-id="speed-chess"] .game-card-banner { background: linear-gradient(135deg, #efe4d2, #d8c2a3); }
-.game-card[data-game-id="quiz-battle"] .game-card-banner { background: linear-gradient(135deg, #eef2ff, #e0e7ff); }
-.game-card[data-game-id="ludo"] .game-card-banner        { background: linear-gradient(135deg, #ecfdf5, #fef3c7); }
-.game-card[data-game-id="draw-guess"] .game-card-banner  { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); }
-.game-card[data-game-id="werewolf"] .game-card-banner    { background: linear-gradient(135deg, #1e1b2e, #2d2645); }
-.game-card[data-game-id="werewolf"] .game-card-banner .badge-pill { background: rgba(255,255,255,0.14); color: #f8fafc; border-color: rgba(255,255,255,0.22); }
-.game-card[data-game-id="battleship"] .game-card-banner  { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
-.game-card[data-game-id="checkers"] .game-card-banner    { background: linear-gradient(135deg, #f5ebe0, #e6ccb2); }
-.game-card[data-game-id="eight-ball-pool"] .game-card-banner { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+/* Per-Game Art-Directed Obsidian Card Banners */
+.game-card[data-game-id="tic-tac-toe"] .game-card-banner     { background: linear-gradient(135deg, #161d2b, #1e293b); }
+.game-card[data-game-id="uno"] .game-card-banner             { background: linear-gradient(135deg, #2c1418, #3d2210); }
+.game-card[data-game-id="connect-4"] .game-card-banner       { background: linear-gradient(135deg, #101e36, #172e54); }
+.game-card[data-game-id="word-duel"] .game-card-banner       { background: linear-gradient(135deg, #221d15, #332919); }
+.game-card[data-game-id="speed-chess"] .game-card-banner     { background: linear-gradient(135deg, #211912, #36271a); }
+.game-card[data-game-id="quiz-battle"] .game-card-banner     { background: linear-gradient(135deg, #171a33, #232852); }
+.game-card[data-game-id="ludo"] .game-card-banner            { background: linear-gradient(135deg, #12261e, #2b2312); }
+.game-card[data-game-id="draw-guess"] .game-card-banner      { background: linear-gradient(135deg, #11222e, #183142); }
+.game-card[data-game-id="werewolf"] .game-card-banner        { background: linear-gradient(135deg, #181429, #2b2147); }
+.game-card[data-game-id="battleship"] .game-card-banner      { background: linear-gradient(135deg, #0e223d, #15355e); }
+.game-card[data-game-id="checkers"] .game-card-banner        { background: linear-gradient(135deg, #241812, #3b261b); }
+.game-card[data-game-id="eight-ball-pool"] .game-card-banner { background: linear-gradient(135deg, #0d261c, #133b2b); }
 .game-card-banner .badge-pill {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: var(--bg-card);
-  border-color: var(--border);
-  color: var(--text-secondary);
+  background: rgba(13, 16, 23, 0.78);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
   font-size: 0.65rem;
+}
+
+/* ─── Session Stats & Activity Strip ──────── */
+.session-activity-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.session-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+}
+.session-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.session-stat-value {
+  font-family: var(--font-arcade);
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.session-stat-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
 }
 .game-card-artwork {
   width: 100%;
@@ -597,8 +646,14 @@
 @media (max-width: 1024px) {
   .hub-hero {
     grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px;
+    gap: 0;
+    padding: 0;
+  }
+  .brand-header {
+    padding: 28px 26px;
+  }
+  .identity-join-panel {
+    padding: 24px 26px;
   }
   .game-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -626,11 +681,14 @@
 
 @media (max-width: 480px) {
   .hub-hero {
-    padding: 18px 16px;
-    gap: 18px;
+    padding: 0;
+    gap: 0;
+  }
+  .brand-header {
+    padding: 22px 18px;
   }
   .identity-join-panel {
-    padding: 16px;
+    padding: 18px 16px;
   }
   .join-group {
     flex-direction: column;

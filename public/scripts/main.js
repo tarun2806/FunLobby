@@ -2,6 +2,7 @@ import { $ } from './core/dom.js';
 import { stopConfetti } from './core/confetti.js';
 import { createGameLifecycleManager } from './core/game-lifecycle.js';
 import { State, saveGameSession, restoreSavedSession, resetState } from './state/store.js';
+import { recordGamePlayed, recordRoomHosted, recordMatchOutcome } from './state/session-stats.js';
 import { socket, emitWithAck } from './services/socket.service.js';
 import { initVoiceService, leaveVoice, syncVoiceHudVisibility } from './services/voice.service.js';
 import { setConnectionStatus } from './components/status-pill.js';
@@ -661,6 +662,7 @@ socket.io.on('reconnect_attempt', () => {
 
 // ── Room & Lobby Events ─────────────────────────
 socket.on('room-created', (payload) => {
+  recordRoomHosted();
   applySnapshot(payload);
   focusLobbyCopy();
 });
@@ -670,7 +672,10 @@ socket.on('room-updated', (payload) => applySnapshot(payload));
 socket.on('ready-check-requested', () => {
   renderLobby();
 });
-socket.on('game-started', (payload) => applySnapshot(payload));
+socket.on('game-started', (payload) => {
+  recordGamePlayed(payload?.gameId);
+  applySnapshot(payload);
+});
 socket.on('session-recovered', (payload) => applySnapshot(payload));
 socket.on('game-restarted', (payload) => applySnapshot(payload, { isRestart: true }));
 
@@ -735,6 +740,12 @@ socket.on('game-over', (payload) => {
   }
 
   gameLifecycle.updateActiveGame(activeGameId, payload, 'game-over');
+  const won = Boolean(
+    (payload.winnerPlayerId && payload.winnerPlayerId === State.playerId) ||
+    (payload.gameState?.winnerPlayerId && payload.gameState.winnerPlayerId === State.playerId) ||
+    (payload.winner && payload.winner === State.myMark)
+  );
+  recordMatchOutcome({ gameId: activeGameId, won });
 });
 
 socket.on('move-error', ({ message }) => {
