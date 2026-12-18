@@ -2,12 +2,9 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
-import { createCk3DController } from './checkers.3d.js';
 
 const ckView = $('ck-view');
 const ckBoard = $('ck-board');
-const ckBoardFrame = ckBoard?.parentElement;
-const ckStage3d = $('ck-3d-stage');
 const ckTurnDot = $('ck-turn-dot');
 const ckTurnLabel = $('ck-turn-label');
 const ckAlertWrap = $('ck-alert-wrap');
@@ -39,41 +36,12 @@ const ckLeaveBtnDisc = $('ck-leave-btn-disc');
 
 let selectedPos = null;
 let lastWinVersion = -1;
-let ck3d = null;
-let use3d = false;
 
 export function showCkView(visible) {
   if (!ckView) return;
   ckView.classList.toggle('hidden', !visible);
-  if (visible) {
-    ensureCk3D();
-    ck3d?.start();
-  } else {
-    ck3d?.stop();
-  }
-}
-
-async function ensureCk3D() {
-  if (!ckStage3d) return;
-  if (!ck3d) {
-    ck3d = createCk3DController({
-      container: ckStage3d,
-      onSquareSelect: (r, c) => handleCkSquareClick(r, c),
-      onFallback: () => {
-        use3d = false;
-        ckStage3d.classList.add('hidden');
-        ckBoardFrame?.classList.remove('has-3d');
-      },
-    });
-  }
-  if (!ck3d.isReady()) {
-    await ck3d.init();
-    if (ck3d.isReady()) {
-      use3d = true;
-      ckStage3d.classList.remove('hidden');
-      ckBoardFrame?.classList.add('has-3d');
-      renderCk();
-    }
+  if (!visible) {
+    selectedPos = null;
   }
 }
 
@@ -210,10 +178,6 @@ export function renderCk() {
         ckBoard.appendChild(sq);
       }
     }
-  }
-
-  if (use3d && ck3d?.isReady()) {
-    ck3d.syncBoard(gs.board, { selectedPos, activeTargets });
   }
 
   if (ckHistory) {

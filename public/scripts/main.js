@@ -1,5 +1,6 @@
 import { $ } from './core/dom.js';
 import { stopConfetti } from './core/confetti.js';
+import { createGameLifecycleManager } from './core/game-lifecycle.js';
 import { State, saveGameSession, restoreSavedSession, resetState } from './state/store.js';
 import { socket, emitWithAck } from './services/socket.service.js';
 import { initVoiceService, leaveVoice, syncVoiceHudVisibility } from './services/voice.service.js';
@@ -59,6 +60,7 @@ import {
   showScClosedOverlay,
   setScFeedback,
   hideScResult,
+  disposeSc3D,
 } from '../games/speed-chess/speed-chess.ui.js';
 import {
   initQbUI,
@@ -75,6 +77,7 @@ import {
   syncLudoRestartOverlay,
   showLudoClosedOverlay,
   setLudoFeedback,
+  disposeLudo3D,
 } from '../games/ludo/ludo.ui.js';
 import {
   initDgUI,
@@ -99,6 +102,7 @@ import {
   syncBsRestartOverlay,
   showBsClosedOverlay,
   setBsFeedback,
+  disposeBs3D,
 } from '../games/battleship/battleship.ui.js';
 import {
   initCkUI,
@@ -115,7 +119,242 @@ import {
   syncPoolRestartOverlay,
   showPoolClosedOverlay,
   setPoolFeedback,
+  disposePool3D,
 } from '../games/eight-ball-pool/eight-ball-pool.ui.js';
+
+const gameLifecycle = createGameLifecycleManager();
+
+gameLifecycle.register('tic-tac-toe', {
+  viewId: 'ttt-view',
+  activate(payload, { isRestart } = {}) {
+    showTttView(true);
+    renderTttFull(payload, { isRestart });
+  },
+  update(payload, eventType) {
+    if (eventType === 'game-over') renderTttGameOver(payload);
+    else renderTttUpdate(payload);
+  },
+  deactivate() {
+    showTttView(false);
+  },
+  dispose() {
+    showTttView(false);
+    resetTttControls();
+  },
+});
+
+gameLifecycle.register('uno', {
+  viewId: 'uno-view',
+  activate(_payload, { isRestart } = {}) {
+    showUnoView(true);
+    if (isRestart) stopConfetti();
+    renderUno();
+  },
+  update() {
+    renderUno();
+  },
+  deactivate() {
+    hideUnoResult();
+    showUnoView(false);
+  },
+  dispose() {
+    hideUnoResult();
+    showUnoView(false);
+  },
+});
+
+gameLifecycle.register('connect-4', {
+  viewId: 'c4-view',
+  activate(payload, { isRestart } = {}) {
+    showC4View(true);
+    renderC4Full(payload, { isRestart });
+  },
+  update(payload, eventType) {
+    if (eventType === 'game-over') renderC4GameOver(payload);
+    else renderC4Update(payload);
+  },
+  deactivate() {
+    hideC4Result();
+    showC4View(false);
+  },
+  dispose() {
+    hideC4Result();
+    showC4View(false);
+    resetC4Controls();
+  },
+});
+
+gameLifecycle.register('word-duel', {
+  viewId: 'wd-view',
+  activate(_payload, { isRestart } = {}) {
+    showWdView(true);
+    if (isRestart) stopConfetti();
+    renderWd();
+  },
+  update() {
+    renderWd();
+  },
+  deactivate() {
+    hideWdResult();
+    showWdView(false);
+  },
+  dispose() {
+    hideWdResult();
+    showWdView(false);
+  },
+});
+
+gameLifecycle.register('speed-chess', {
+  viewId: 'sc-view',
+  activate(_payload, { isRestart } = {}) {
+    showScView(true);
+    if (isRestart) stopConfetti();
+    renderSc();
+  },
+  update() {
+    renderSc();
+  },
+  deactivate() {
+    hideScResult();
+    showScView(false);
+  },
+  dispose() {
+    hideScResult();
+    showScView(false);
+    disposeSc3D();
+  },
+});
+
+gameLifecycle.register('quiz-battle', {
+  viewId: 'qb-view',
+  activate(_payload, { isRestart } = {}) {
+    showQbView(true);
+    if (isRestart) stopConfetti();
+    renderQb();
+  },
+  update() {
+    renderQb();
+  },
+  deactivate() {
+    showQbView(false);
+  },
+  dispose() {
+    showQbView(false);
+  },
+});
+
+gameLifecycle.register('ludo', {
+  viewId: 'ludo-view',
+  activate(_payload, { isRestart } = {}) {
+    showLudoView(true);
+    if (isRestart) stopConfetti();
+    renderLudo();
+  },
+  update() {
+    renderLudo();
+  },
+  deactivate() {
+    showLudoView(false);
+  },
+  dispose() {
+    showLudoView(false);
+    disposeLudo3D();
+  },
+});
+
+gameLifecycle.register('draw-guess', {
+  viewId: 'dg-view',
+  activate(_payload, { isRestart } = {}) {
+    showDgView(true);
+    if (isRestart) stopConfetti();
+    renderDg();
+  },
+  update() {
+    renderDg();
+  },
+  deactivate() {
+    showDgView(false);
+  },
+  dispose() {
+    showDgView(false);
+  },
+});
+
+gameLifecycle.register('werewolf', {
+  viewId: 'ww-view',
+  activate(_payload, { isRestart } = {}) {
+    showWwView(true);
+    if (isRestart) stopConfetti();
+    renderWw();
+  },
+  update() {
+    renderWw();
+  },
+  deactivate() {
+    showWwView(false);
+  },
+  dispose() {
+    showWwView(false);
+  },
+});
+
+gameLifecycle.register('battleship', {
+  viewId: 'bs-view',
+  activate(_payload, { isRestart } = {}) {
+    showBsView(true);
+    if (isRestart) stopConfetti();
+    renderBs();
+  },
+  update() {
+    renderBs();
+  },
+  deactivate() {
+    showBsView(false);
+  },
+  dispose() {
+    showBsView(false);
+    disposeBs3D();
+  },
+});
+
+gameLifecycle.register('checkers', {
+  viewId: 'ck-view',
+  activate(_payload, { isRestart } = {}) {
+    showCkView(true);
+    if (isRestart) stopConfetti();
+    renderCk();
+  },
+  update() {
+    renderCk();
+  },
+  deactivate() {
+    showCkView(false);
+  },
+  dispose() {
+    showCkView(false);
+  },
+});
+
+gameLifecycle.register('eight-ball-pool', {
+  viewId: 'pool-view',
+  activate(_payload, { isRestart } = {}) {
+    showPoolView(true);
+    if (isRestart) stopConfetti();
+    renderPool(State.gameState);
+    syncPoolRestartOverlay(State.gameState, State.iAskedRestart ? [State.playerId] : []);
+  },
+  update(_payload, eventType) {
+    renderPool(State.gameState);
+    if (eventType === 'game-over') syncPoolRestartOverlay(State.gameState, []);
+  },
+  deactivate() {
+    showPoolView(false);
+  },
+  dispose() {
+    showPoolView(false);
+    disposePool3D();
+  },
+});
 
 const screens = {
   home: $('home-screen'),
@@ -126,6 +365,9 @@ const topbarBrand = $('topbar-brand');
 
 function showScreen(name) {
   State.activeScreen = name;
+  if (name !== 'game') {
+    gameLifecycle.deactivateAll();
+  }
   if (topbarBrand) {
     topbarBrand.classList.toggle('visible', name !== 'home');
   }
@@ -205,174 +447,14 @@ function applySnapshot(payload, { isRestart = false } = {}) {
 
   if (State.roomStatus === 'WAITING' || State.roomStatus === 'READY' || State.status === 'WAITING') {
     stopConfetti();
-    hideTttResult();
-    hideUnoResult();
-    hideC4Result();
-    hideWdResult();
-    hideScResult();
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showWwView(false);
-    showBsView(false);
-    showCkView(false);
-    showPoolView(false);
+    gameLifecycle.deactivateAll();
     renderLobby();
     showScreen('lobby');
     syncBotStatusBanner();
     return;
   }
 
-  if (State.gameId === 'uno') {
-    showTttView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showUnoView(true);
-    if (isRestart) stopConfetti();
-    renderUno();
-  } else if (State.gameId === 'connect-4') {
-    showTttView(false);
-    showUnoView(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showC4View(true);
-    renderC4Full(payload, { isRestart });
-  } else if (State.gameId === 'word-duel') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showWdView(true);
-    if (isRestart) stopConfetti();
-    renderWd();
-  } else if (State.gameId === 'speed-chess') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showQbView(false);
-    showLudoView(false);
-    showScView(true);
-    if (isRestart) stopConfetti();
-    renderSc();
-  } else if (State.gameId === 'quiz-battle') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showLudoView(false);
-    showQbView(true);
-    if (isRestart) stopConfetti();
-    renderQb();
-  } else if (State.gameId === 'ludo') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showDgView(false);
-    showLudoView(true);
-    if (isRestart) stopConfetti();
-    renderLudo();
-  } else if (State.gameId === 'draw-guess') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showWwView(false);
-    showDgView(true);
-    if (isRestart) stopConfetti();
-    renderDg();
-  } else if (State.gameId === 'werewolf') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showBsView(false);
-    showWwView(true);
-    if (isRestart) stopConfetti();
-    renderWw();
-  } else if (State.gameId === 'battleship') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showWwView(false);
-    showCkView(false);
-    showBsView(true);
-    if (isRestart) stopConfetti();
-    renderBs();
-  } else if (State.gameId === 'checkers') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showWwView(false);
-    showBsView(false);
-    showCkView(true);
-    showPoolView(false);
-    if (isRestart) stopConfetti();
-    renderCk();
-  } else if (State.gameId === 'eight-ball-pool') {
-    showTttView(false);
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showWwView(false);
-    showBsView(false);
-    showCkView(false);
-    showPoolView(true);
-    if (isRestart) stopConfetti();
-    renderPool(State.gameState);
-    syncPoolRestartOverlay(State.gameState, State.iAskedRestart ? [State.playerId] : []);
-  } else {
-    showUnoView(false);
-    showC4View(false);
-    showWdView(false);
-    showScView(false);
-    showQbView(false);
-    showLudoView(false);
-    showDgView(false);
-    showWwView(false);
-    showBsView(false);
-    showCkView(false);
-    showPoolView(false);
-    showTttView(true);
-    renderTttFull(payload, { isRestart });
-  }
+  gameLifecycle.activateGame(State.gameId || 'tic-tac-toe', payload, { isRestart });
   showScreen('game');
   syncBotStatusBanner();
 }
@@ -409,11 +491,7 @@ function syncBotStatusBanner(overrideText = null, { thinking = false, avatar = n
 function handleSessionLost(message) {
   leaveVoice({ silent: true });
   stopConfetti();
-  resetTttControls();
-  resetC4Controls();
-  hideUnoResult();
-  hideWdResult();
-  hideScResult();
+  gameLifecycle.disposeAll();
   resetState();
   setHomeError(message || '');
   showScreen('home');
@@ -537,66 +615,22 @@ socket.on('session-superseded', ({ message }) => {
 // ── Gameplay Events ─────────────────────────────
 socket.on('game-update', (payload) => {
   State.pendingMove = false;
+  if (State.activeScreen !== 'game') return;
+  if (payload.gameId && payload.gameId !== State.gameId) return;
   State.version = Number.isInteger(payload.version) ? payload.version : State.version;
 
-  if (State.gameId === 'uno') {
+  const activeGameId = State.gameId || 'tic-tac-toe';
+  if (activeGameId === 'tic-tac-toe' || activeGameId === 'connect-4') {
+    State.board = payload.board;
+    State.currentTurn = payload.currentTurn;
+    if (payload.scores) {
+      State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
+    }
+  } else {
     State.gameState = payload.gameState || State.gameState;
-    renderUno();
-    return;
-  }
-  if (State.gameId === 'word-duel') {
-    State.gameState = payload.gameState || State.gameState;
-    renderWd();
-    return;
-  }
-  if (State.gameId === 'speed-chess') {
-    State.gameState = payload.gameState || State.gameState;
-    renderSc();
-    return;
-  }
-  if (State.gameId === 'quiz-battle') {
-    State.gameState = payload.gameState || State.gameState;
-    renderQb();
-    return;
-  }
-  if (State.gameId === 'ludo') {
-    State.gameState = payload.gameState || State.gameState;
-    renderLudo();
-    return;
-  }
-  if (State.gameId === 'draw-guess') {
-    State.gameState = payload.gameState || State.gameState;
-    renderDg();
-    return;
-  }
-  if (State.gameId === 'werewolf') {
-    State.gameState = payload.gameState || State.gameState;
-    renderWw();
-    return;
-  }
-  if (State.gameId === 'battleship') {
-    State.gameState = payload.gameState || State.gameState;
-    renderBs();
-    return;
-  }
-  if (State.gameId === 'checkers') {
-    State.gameState = payload.gameState || State.gameState;
-    renderCk();
-    return;
-  }
-  if (State.gameId === 'eight-ball-pool') {
-    State.gameState = payload.gameState || State.gameState;
-    renderPool(State.gameState);
-    return;
   }
 
-  State.board = payload.board;
-  State.currentTurn = payload.currentTurn;
-  if (payload.scores) {
-    State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
-  }
-  if (State.gameId === 'connect-4') renderC4Update(payload);
-  else renderTttUpdate(payload);
+  gameLifecycle.updateActiveGame(activeGameId, payload, 'game-update');
 });
 
 socket.on('game-over', (payload) => {
@@ -605,67 +639,22 @@ socket.on('game-over', (payload) => {
   State.iAskedRestart = false;
   State.restartPending = false;
   State.restartRequestedBy = '';
+  if (State.activeScreen !== 'game') return;
+  if (payload.gameId && payload.gameId !== State.gameId) return;
   State.version = Number.isInteger(payload.version) ? payload.version : State.version;
 
-  if (State.gameId === 'uno') {
+  const activeGameId = State.gameId || 'tic-tac-toe';
+  if (activeGameId === 'tic-tac-toe' || activeGameId === 'connect-4') {
+    State.board = payload.board;
+    State.winCells = payload.winCells || [];
+    if (payload.scores) {
+      State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
+    }
+  } else {
     State.gameState = payload.gameState || State.gameState;
-    renderUno();
-    return;
-  }
-  if (State.gameId === 'word-duel') {
-    State.gameState = payload.gameState || State.gameState;
-    renderWd();
-    return;
-  }
-  if (State.gameId === 'speed-chess') {
-    State.gameState = payload.gameState || State.gameState;
-    renderSc();
-    return;
-  }
-  if (State.gameId === 'quiz-battle') {
-    State.gameState = payload.gameState || State.gameState;
-    renderQb();
-    return;
-  }
-  if (State.gameId === 'ludo') {
-    State.gameState = payload.gameState || State.gameState;
-    renderLudo();
-    return;
-  }
-  if (State.gameId === 'draw-guess') {
-    State.gameState = payload.gameState || State.gameState;
-    renderDg();
-    return;
-  }
-  if (State.gameId === 'werewolf') {
-    State.gameState = payload.gameState || State.gameState;
-    renderWw();
-    return;
-  }
-  if (State.gameId === 'battleship') {
-    State.gameState = payload.gameState || State.gameState;
-    renderBs();
-    return;
-  }
-  if (State.gameId === 'checkers') {
-    State.gameState = payload.gameState || State.gameState;
-    renderCk();
-    return;
-  }
-  if (State.gameId === 'eight-ball-pool') {
-    State.gameState = payload.gameState || State.gameState;
-    renderPool(State.gameState);
-    syncPoolRestartOverlay(State.gameState, []);
-    return;
   }
 
-  State.board = payload.board;
-  State.winCells = payload.winCells || [];
-  if (payload.scores) {
-    State.scores = { my: payload.scores.my ?? 0, opp: payload.scores.opp ?? 0, draw: payload.scores.draw ?? 0 };
-  }
-  if (State.gameId === 'connect-4') renderC4GameOver(payload);
-  else renderTttGameOver(payload);
+  gameLifecycle.updateActiveGame(activeGameId, payload, 'game-over');
 });
 
 socket.on('move-error', ({ message }) => {

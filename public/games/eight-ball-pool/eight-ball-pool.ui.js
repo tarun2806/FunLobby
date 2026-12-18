@@ -2,6 +2,7 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
+import { createPool3DController } from './eight-ball-pool.3d.js';
 
 const TABLE_WIDTH = 1040;
 const TABLE_HEIGHT = 560;
@@ -47,6 +48,8 @@ const BALL_COLORS = {
 
 const poolView = $('pool-view');
 const poolCanvas = $('pool-canvas');
+const poolTableFrame = poolCanvas?.parentElement;
+const poolStage3d = $('pool-3d-stage');
 const ctx = poolCanvas ? poolCanvas.getContext('2d') : null;
 
 const poolRoomBadge = $('pool-room-badge');
@@ -103,13 +106,124 @@ let animFramesLeft = 0;
 let animSpinX = 0;
 let animSpinY = 0;
 let latestGameState = null;
+let pool3d = null;
+let poolUse3d = false;
+let poolEpoch = 0;
+
+export function disposePool3D() {
+  poolEpoch += 1;
+  if (pool3d) {
+    pool3d.dispose();
+    pool3d = null;
+  }
+  poolUse3d = false;
+  poolStage3d?.classList.add('hidden');
+  poolTableFrame?.classList.remove('has-3d');
+}
+
+async function ensurePool3D(myEpoch) {
+  if (!poolStage3d) return;
+  if (!pool3d) {
+    pool3d = createPool3DController({
+      container: poolStage3d,
+      onAimMove: (pt) => {
+        if (!latestGameState || !isMyTurn(latestGameState) || animBalls) return;
+        const cue = latestGameState.balls.find((b) => b.id === 0);
+        if (!cue) return;
+        if (isPlacingCue) {
+          submitCuePlace(pt.x, pt.y);
+          return;
+        }
+        if (isDraggingAim) {
+          dragPullDistance = Math.min(140, Math.hypot(pt.x - cue.x, pt.y - cue.y));
+          const power = Math.max(MIN_POWER, Math.min(MAX_POWER, (dragPullDistance / 140) * MAX_POWER));
+          shotPower = Math.round(power * 10) / 10;
+          if (poolPowerSlider) poolPowerSlider.value = String(shotPower);
+          if (poolPowerReadout) poolPowerReadout.textContent = `${Math.round((shotPower / MAX_POWER) * 100)}%`;
+          drawTable(latestGameState);
+        } else {
+          aimAngle = Math.atan2(pt.y - cue.y, pt.x - cue.x);
+          drawTable(latestGameState);
+        }
+      },
+      onTableDown: (pt) => {
+        if (!latestGameState || !isMyTurn(latestGameState) || animBalls) return;
+        const cue = latestGameState.balls.find((b) => b.id === 0);
+        if (!cue) return;
+        const canPlace = latestGameState.phase === 'BREAK_HAND' || latestGameState.phase === 'BALL_IN_HAND';
+        if (canPlace && Math.hypot(pt.x - cue.x, pt.y - cue.y) <= BALL_RADIUS * 2.4) {
+          isPlacingCue = true;
+          return;
+        }
+        aimAngle = Math.atan2(pt.y - cue.y, pt.x - cue.x);
+        isDraggingAim = true;
+        dragPullDistance = 0;
+        drawTable(latestGameState);
+      },
+      onTableUp: () => {
+        if (isPlacingCue) {
+          isPlacingCue = false;
+          return;
+        }
+        if (isDraggingAim) {
+          isDraggingAim = false;
+          if (dragPullDistance >= 14) submitShot(shotPower);
+          dragPullDistance = 0;
+          drawTable(latestGameState);
+        }
+      },
+      onFallback: () => {
+        poolUse3d = false;
+        poolStage3d.classList.add('hidden');
+        poolTableFrame?.classList.remove('has-3d');
+      },
+    });
+  }
+  if (!pool3d.isReady()) {
+    await pool3d.init();
+    if (myEpoch !== poolEpoch) {
+      pool3d?.stop();
+      return;
+    }
+    if (pool3d.isReady()) {
+      poolUse3d = true;
+      poolStage3d.classList.remove('hidden');
+      poolTableFrame?.classList.add('has-3d');
+      if (latestGameState) drawTable(latestGameState);
+    }
+  } else if (myEpoch === poolEpoch) {
+    poolUse3d = true;
+    poolStage3d.classList.remove('hidden');
+    poolTableFrame?.classList.add('has-3d');
+    pool3d.start();
+  }
+}
 
 export function showPoolView(visible) {
   if (!poolView) return;
+  const wasHidden = poolView.classList.contains('hidden');
   poolView.classList.toggle('hidden', !visible);
-  if (!visible && animRafId) {
-    cancelAnimationFrame(animRafId);
-    animRafId = null;
+  if (visible) {
+    if (wasHidden || !pool3d) {
+      const myEpoch = ++poolEpoch;
+      ensurePool3D(myEpoch);
+    } else if (pool3d.isReady()) {
+      poolUse3d = true;
+      poolStage3d?.classList.remove('hidden');
+      poolTableFrame?.classList.add('has-3d');
+      pool3d.start();
+    }
+  } else {
+    poolEpoch += 1;
+    pool3d?.stop();
+    isDraggingAim = false;
+    isPlacingCue = false;
+    isSettingSpin = false;
+    animBalls = null;
+    if (animRafId) {
+      cancelAnimationFrame(animRafId);
+      animRafId = null;
+    }
   }
 }
 
@@ -581,6 +695,15 @@ function drawTable(gs, overrideBalls = null) {
 
   // Aim guide & cue stick
   drawAimGuide(gs, balls);
+
+  if (poolUse3d && pool3d?.isReady()) {
+    const pullback = isDraggingAim ? 0.15 + (dragPullDistance / 140) * 0.65 : 0.15 + (shotPower / MAX_POWER) * 0.35;
+    pool3d.syncBalls(balls, {
+      canAim: Boolean(gs && isMyTurn(gs) && !animBalls),
+      aimAngle,
+      pullback,
+    });
+  }
 }
 
 export function renderPool(gs) {

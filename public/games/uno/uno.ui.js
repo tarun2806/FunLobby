@@ -2,10 +2,8 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
-import { createUno3DController } from './uno.3d.js';
 
 const viewEl = $('uno-view');
-const unoStage3d = $('uno-3d-stage');
 const roomBadge = $('uno-room-badge');
 const turnBanner = $('uno-turn-banner');
 const opponentsEl = $('uno-opponents');
@@ -52,32 +50,6 @@ let returnToLobbyCallback = () => {};
 let lastTopCardId = null;
 let lastDirection = null;
 let seenHandCardIds = new Set();
-let uno3d = null;
-let unoUse3d = false;
-
-async function ensureUno3D() {
-  if (!unoStage3d) return;
-  if (!uno3d) {
-    uno3d = createUno3DController({
-      container: unoStage3d,
-      onDrawClick: () => drawBtn?.click(),
-      onFallback: () => {
-        unoUse3d = false;
-        unoStage3d.classList.add('hidden');
-        unoTable?.classList.remove('has-3d');
-      },
-    });
-  }
-  if (!uno3d.isReady()) {
-    await uno3d.init();
-    if (uno3d.isReady()) {
-      unoUse3d = true;
-      unoStage3d.classList.remove('hidden');
-      unoTable?.classList.add('has-3d');
-      if (State.gameState) uno3d.syncTable(State.gameState);
-    }
-  }
-}
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -126,14 +98,12 @@ function createCardElement(card, { interactive = false, playable = false } = {})
 
 export function showUnoView(visible) {
   viewEl.classList.toggle('hidden', !visible);
-  if (visible) {
-    ensureUno3D();
-    uno3d?.start();
-  } else {
-    uno3d?.stop();
+  if (!visible) {
+    pendingWildCardId = null;
     lastTopCardId = null;
     lastDirection = null;
     seenHandCardIds = new Set();
+    colorModal?.classList.add('hidden');
   }
 }
 
@@ -190,9 +160,6 @@ export function renderUno() {
 
   actionFeedEl.textContent = gs.lastAction?.message || '';
   setUnoError('');
-  if (unoUse3d && uno3d?.isReady()) {
-    uno3d.syncTable(gs);
-  }
 
   // Render opponents around the table based on player count (supports 2-6 players)
   opponentsEl.innerHTML = '';

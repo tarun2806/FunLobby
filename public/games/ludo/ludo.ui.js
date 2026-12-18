@@ -94,8 +94,20 @@ function ensurePulseLoop() {
 
 let ludo3d = null;
 let ludoUse3d = false;
+let ludoEpoch = 0;
 
-async function ensureLudo3D(gs) {
+export function disposeLudo3D() {
+  ludoEpoch += 1;
+  if (ludo3d) {
+    ludo3d.dispose();
+    ludo3d = null;
+  }
+  ludoUse3d = false;
+  ludoStage3d?.classList.add('hidden');
+  ludoBoardWrap?.classList.remove('has-3d');
+}
+
+async function ensureLudo3D(gs, myEpoch = ludoEpoch) {
   if (!ludoStage3d) return;
   if (!ludo3d) {
     ludo3d = createLudo3DController({
@@ -109,13 +121,22 @@ async function ensureLudo3D(gs) {
   }
   if (!ludo3d.isReady()) {
     await ludo3d.init();
+    if (myEpoch !== ludoEpoch) {
+      ludo3d?.stop();
+      return;
+    }
     if (ludo3d.isReady()) {
       ludoUse3d = true;
       ludoStage3d.classList.remove('hidden');
       ludoBoardWrap?.classList.add('has-3d');
     }
+  } else if (myEpoch === ludoEpoch) {
+    ludoUse3d = true;
+    ludoStage3d.classList.remove('hidden');
+    ludoBoardWrap?.classList.add('has-3d');
+    ludo3d.start();
   }
-  if (ludoUse3d && ludo3d?.isReady() && gs) {
+  if (myEpoch === ludoEpoch && ludoUse3d && ludo3d?.isReady() && gs) {
     ludo3d.syncBoard(gs, (p, step, tIdx) => {
       const [gx, gy] = getTokenCoords(p, tIdx);
       return { r: gy, c: gx };
@@ -125,12 +146,21 @@ async function ensureLudo3D(gs) {
 
 export function showLudoView(visible) {
   if (!ludoView) return;
+  const wasHidden = ludoView.classList.contains('hidden');
   ludoView.classList.toggle('hidden', !visible);
   if (visible) {
     ensurePulseLoop();
-    if (State.gameState) ensureLudo3D(State.gameState);
-    ludo3d?.start();
+    if (wasHidden || !ludo3d) {
+      const myEpoch = ++ludoEpoch;
+      if (State.gameState) ensureLudo3D(State.gameState, myEpoch);
+    } else if (ludo3d.isReady()) {
+      ludoUse3d = true;
+      ludoStage3d?.classList.remove('hidden');
+      ludoBoardWrap?.classList.add('has-3d');
+      ludo3d.start();
+    }
   } else {
+    ludoEpoch += 1;
     ludo3d?.stop();
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);

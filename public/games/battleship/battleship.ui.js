@@ -54,8 +54,19 @@ let bsTimerInterval = null;
 let lastWinVersion = -1;
 let bs3d = null;
 let bsUse3d = false;
+let bsEpoch = 0;
 
-async function ensureBs3D() {
+export function disposeBs3D() {
+  bsEpoch += 1;
+  if (bs3d) {
+    bs3d.dispose();
+    bs3d = null;
+  }
+  bsUse3d = false;
+  bsStage3d?.classList.add('hidden');
+}
+
+async function ensureBs3D(myEpoch) {
   if (!bsStage3d) return;
   if (!bs3d) {
     bs3d = createBs3DController({
@@ -68,22 +79,39 @@ async function ensureBs3D() {
   }
   if (!bs3d.isReady()) {
     await bs3d.init();
+    if (myEpoch !== bsEpoch) {
+      bs3d?.stop();
+      return;
+    }
     if (bs3d.isReady()) {
       bsUse3d = true;
       bsStage3d.classList.remove('hidden');
       if (State.gameState) bs3d.syncState(State.gameState);
     }
+  } else if (myEpoch === bsEpoch) {
+    bsUse3d = true;
+    bsStage3d.classList.remove('hidden');
+    bs3d.start();
   }
 }
 
 export function showBsView(visible) {
   if (!bsView) return;
+  const wasHidden = bsView.classList.contains('hidden');
   bsView.classList.toggle('hidden', !visible);
   if (visible) {
-    ensureBs3D();
-    bs3d?.start();
+    if (wasHidden || !bs3d) {
+      const myEpoch = ++bsEpoch;
+      ensureBs3D(myEpoch);
+    } else if (bs3d.isReady()) {
+      bsUse3d = true;
+      bsStage3d?.classList.remove('hidden');
+      bs3d.start();
+    }
   } else {
+    bsEpoch += 1;
     bs3d?.stop();
+    hoverCoord = null;
     if (bsTimerInterval) {
       clearInterval(bsTimerInterval);
       bsTimerInterval = null;

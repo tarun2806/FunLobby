@@ -2,10 +2,8 @@ import { State } from '../../scripts/state/store.js';
 import { emitWithAck } from '../../scripts/services/socket.service.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { $ } from '../../scripts/core/dom.js';
-import { createQb3DController } from './quiz-battle.3d.js';
 
 const qbView = $('qb-view');
-const qbStage3d = $('qb-3d-stage');
 const qbRoundPill = $('qb-round-pill');
 const qbTimerFill = $('qb-timer-fill');
 const qbTimerText = $('qb-timer-text');
@@ -35,42 +33,13 @@ const qbLeaveBtnDisc = $('qb-leave-btn-disc');
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 let qbTimerInterval = null;
 let lastConfettiRound = -1;
-let qb3d = null;
-let qbUse3d = false;
-
-async function ensureQb3D() {
-  if (!qbStage3d) return;
-  if (!qb3d) {
-    qb3d = createQb3DController({
-      container: qbStage3d,
-      onFallback: () => {
-        qbUse3d = false;
-        qbStage3d.classList.add('hidden');
-      },
-    });
-  }
-  if (!qb3d.isReady()) {
-    await qb3d.init();
-    if (qb3d.isReady()) {
-      qbUse3d = true;
-      qbStage3d.classList.remove('hidden');
-      if (State.gameState) qb3d.syncState(State.gameState);
-    }
-  }
-}
 
 export function showQbView(visible) {
   if (!qbView) return;
   qbView.classList.toggle('hidden', !visible);
-  if (visible) {
-    ensureQb3D();
-    qb3d?.start();
-  } else {
-    qb3d?.stop();
-    if (qbTimerInterval) {
-      clearInterval(qbTimerInterval);
-      qbTimerInterval = null;
-    }
+  if (!visible && qbTimerInterval) {
+    clearInterval(qbTimerInterval);
+    qbTimerInterval = null;
   }
 }
 
@@ -164,7 +133,6 @@ export function renderQb() {
   if (qbReturnLobbyBtn) {
     qbReturnLobbyBtn.classList.toggle('hidden', !State.isHost);
   }
-  if (qbUse3d && qb3d?.isReady()) qb3d.syncState(gs);
 
   const me = gs.players.find(p => p.isYou) || gs.players[0];
   if (qbRoundPill) {

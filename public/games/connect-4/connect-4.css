@@ -151,26 +151,6 @@
   .c4-preview-row { padding: 0 10px; gap: 6px; }
 }
 
-.c4-3d-stage {
-  width: 520px;
-  max-width: 94vw;
-  height: 390px;
-}
-
-.c4-board-stage.has-3d .c4-preview-row,
-.c4-board-stage.has-3d .c4-board {
-  position: absolute;
-  inset: 0;
-  opacity: 0.001;
-  z-index: 2;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-@media (max-width: 560px) {
-  .c4-3d-stage {
-    width: 340px;
-    height: 290px;
-  }
+.c4-board {
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }

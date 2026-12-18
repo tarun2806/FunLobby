@@ -822,7 +822,7 @@ test('Play with Bots E2E: solo player launches Tic Tac Toe vs Hard AI Bot, plays
   }
 });
 
-test('3D Rendering & Lazy-Loading E2E: homepage skips 3D assets, Tic Tac Toe mounts Three.js canvas & cleans up on lobby return', async () => {
+test('Selective 3D & Discovery E2E: homepage search/filter works, Tic Tac Toe stays 2D, and 8-Ball Pool renders 3D', async () => {
   appCtx.resetStateForTests();
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -832,28 +832,123 @@ test('3D Rendering & Lazy-Loading E2E: homepage skips 3D assets, Tic Tac Toe mou
     // Homepage should not have mounted any 3D canvas yet
     assert.equal(await page.locator('canvas.three-canvas').count(), 0);
 
-    await page.fill('#your-name', 'ThreePlayer');
+    // Test Game Discovery Search & Empty-State Reset
+    await page.fill('#game-search-input', 'Pool');
+    await page.waitForFunction(() => document.getElementById('library-visible-count')?.textContent.includes('1 Live Arena'));
+    await page.fill('#game-search-input', 'zzzzz');
+    await page.waitForSelector('#reset-filters-btn');
+    await page.click('#reset-filters-btn');
+    await page.waitForFunction(() => document.getElementById('library-visible-count')?.textContent.includes('12 Live Arenas'));
+
+    // Launch Tic Tac Toe vs Bot and verify it stays 2D (no Three.js canvas)
+    await page.fill('#your-name', 'Selective2D');
     await page.click('#mode-bots-btn');
     await page.click('#create-btn');
     await page.waitForSelector('#game-screen.active');
-
-    // Wait briefly for lazy Three.js init (or graceful fallback if headless WebGL disabled)
-    await page.waitForTimeout(450);
-    const has3d = (await page.locator('#ttt-3d-stage canvas.three-canvas').count()) > 0;
-    if (has3d) {
-      await page.click('#ttt-3d-stage .three-cam-btn');
-    }
-
-    await page.locator('#board .cell[data-row="1"][data-col="1"]').click();
-    await page.waitForFunction(() => {
-      const cells = Array.from(document.querySelectorAll('#board .cell'));
-      return cells.filter((c) => c.textContent.trim().length > 0).length >= 2;
-    });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#ttt-view canvas.three-canvas').count(), 0);
 
     await page.click('#ttt-return-lobby-btn');
     await page.waitForSelector('#lobby-screen.active');
+    await page.click('#cancel-lobby-btn');
+    await page.waitForSelector('#home-screen.active');
+
+    // Launch 8-Ball Pool vs Bot and verify 3D stage mounts (or falls back cleanly)
+    await page.click('#mode-bots-btn');
+    await page.click('#create-pool-btn');
+    await page.waitForSelector('#pool-view:not(.hidden)');
+    await page.waitForTimeout(450);
+    const has3dPool = (await page.locator('#pool-3d-stage canvas.three-canvas').count()) > 0;
+    if (has3dPool) {
+      await page.click('#pool-3d-stage .three-cam-btn');
+    }
+
     assert.deepEqual(errors, []);
   } finally {
     await ctx.close();
+  }
+});
+
+test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 0 in lobby/home', async () => {
+  appCtx.resetStateForTests();
+
+  const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { page: leader, errors: e1 } = await openPlayerPage(ctx1);
+  const { page: guest, errors: e2 } = await openPlayerPage(ctx2);
+
+  const assertNoGameViewsVisible = async (p) => {
+    assert.equal(await p.locator('.game-view:not(.hidden)').count(), 0);
+  };
+
+  const assertSingleGameViewVisible = async (p, viewSelector) => {
+    await p.waitForSelector(`${viewSelector}:not(.hidden)`);
+    assert.equal(await p.locator('.game-view:not(.hidden)').count(), 1);
+    assert.equal(await p.locator(`${viewSelector}:not(.hidden)`).count(), 1);
+  };
+
+  try {
+    await leader.fill('#your-name', 'LifecycleHost');
+    await leader.click('#create-party-btn');
+    await leader.waitForSelector('#lobby-screen.active');
+    await assertNoGameViewsVisible(leader);
+
+    const roomCode = (await leader.textContent('#room-code-text')).trim();
+    await guest.fill('#your-name', 'LifecycleGuest');
+    await guest.fill('#room-code-input', roomCode);
+    await guest.click('#join-btn');
+    await guest.waitForSelector('#lobby-screen.active');
+    await assertNoGameViewsVisible(guest);
+
+    const transitions = [
+      { btn: '#leader-game-ttt', badge: 'Tic Tac Toe', view: '#ttt-view', returnBtn: '#ttt-return-lobby-btn' },
+      { btn: '#leader-game-uno', badge: 'UNO', view: '#uno-view', returnBtn: '#uno-return-lobby-btn' },
+      { btn: '#leader-game-c4', badge: 'Connect 4', view: '#c4-view', returnBtn: '#c4-return-lobby-btn' },
+      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn' },
+      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn' },
+    ];
+
+    for (const step of transitions) {
+      await leader.click(step.btn);
+      await guest.waitForFunction(
+        (expected) => document.getElementById('lobby-game-badge')?.textContent.includes(expected),
+        step.badge,
+      );
+      await guest.click('#ready-btn');
+      await leader.waitForFunction(() => !document.getElementById('start-game-btn')?.disabled);
+      await leader.click('#start-game-btn');
+
+      await Promise.all([
+        assertSingleGameViewVisible(leader, step.view),
+        assertSingleGameViewVisible(guest, step.view),
+      ]);
+
+      // Give 3D stages a brief moment to mount/start async init before returning to lobby
+      await leader.waitForTimeout(200);
+      await leader.click(step.returnBtn);
+      try {
+        await Promise.all([
+          leader.waitForSelector('#lobby-screen.active', { timeout: 8000 }),
+          guest.waitForSelector('#lobby-screen.active', { timeout: 8000 }),
+        ]);
+      } catch (err) {
+        throw new Error(`Failed returning to lobby from ${step.badge}: ${err.message}; e1=${JSON.stringify(e1)}; e2=${JSON.stringify(e2)}`);
+      }
+      await Promise.all([
+        assertNoGameViewsVisible(leader),
+        assertNoGameViewsVisible(guest),
+      ]);
+    }
+
+    // Leave lobby back to home and verify 0 game views remain visible
+    await leader.click('#cancel-lobby-btn');
+    await leader.waitForSelector('#home-screen.active');
+    await assertNoGameViewsVisible(leader);
+
+    assert.deepEqual(e1, []);
+    assert.deepEqual(e2, []);
+  } finally {
+    await ctx1.close();
+    await ctx2.close();
   }
 });

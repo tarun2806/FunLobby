@@ -232,6 +232,10 @@
   .sc-history { height: 140px; }
 }
 
+.sc-board-wrap {
+  position: relative;
+}
+
 .sc-3d-stage {
   width: 480px;
   max-width: 92vw;

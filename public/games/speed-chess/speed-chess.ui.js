@@ -52,8 +52,20 @@ let clockSnapshot = null;
 let flagSentForVersion = -1;
 let sc3d = null;
 let use3d = false;
+let scEpoch = 0;
 
-async function ensureSc3D() {
+export function disposeSc3D() {
+  scEpoch += 1;
+  if (sc3d) {
+    sc3d.dispose();
+    sc3d = null;
+  }
+  use3d = false;
+  scStage3d?.classList.add('hidden');
+  boardWrapEl?.classList.remove('has-3d');
+}
+
+async function ensureSc3D(myEpoch) {
   if (!scStage3d) return;
   if (!sc3d) {
     sc3d = createSc3DController({
@@ -68,12 +80,21 @@ async function ensureSc3D() {
   }
   if (!sc3d.isReady()) {
     await sc3d.init();
+    if (myEpoch !== scEpoch) {
+      sc3d?.stop();
+      return;
+    }
     if (sc3d.isReady()) {
       use3d = true;
       scStage3d.classList.remove('hidden');
       boardWrapEl?.classList.add('has-3d');
       renderSc();
     }
+  } else if (myEpoch === scEpoch) {
+    use3d = true;
+    scStage3d.classList.remove('hidden');
+    boardWrapEl?.classList.add('has-3d');
+    sc3d.start();
   }
 }
 
@@ -126,11 +147,20 @@ function tickClock() {
 }
 
 export function showScView(visible) {
+  const wasHidden = viewEl.classList.contains('hidden');
   viewEl.classList.toggle('hidden', !visible);
   if (visible) {
-    ensureSc3D();
-    sc3d?.start();
+    if (wasHidden || !sc3d) {
+      const myEpoch = ++scEpoch;
+      ensureSc3D(myEpoch);
+    } else if (sc3d.isReady()) {
+      use3d = true;
+      scStage3d?.classList.remove('hidden');
+      boardWrapEl?.classList.add('has-3d');
+      sc3d.start();
+    }
   } else {
+    scEpoch += 1;
     sc3d?.stop();
     stopClockLoop();
     selectedSquare = null;

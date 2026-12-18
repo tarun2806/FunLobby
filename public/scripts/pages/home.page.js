@@ -38,11 +38,42 @@ const gameMetaMap = new Map([
   ['tic-tac-toe', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
   ['connect-4', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
   ['checkers', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['speed-chess', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['battleship', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['eight-ball-pool', { minPlayers: 2, maxPlayers: 2, botSupported: true, supportsMultipleBots: false }],
+  ['uno', { minPlayers: 2, maxPlayers: 6, botSupported: true, supportsMultipleBots: true }],
+  ['ludo', { minPlayers: 2, maxPlayers: 4, botSupported: true, supportsMultipleBots: true }],
+  ['word-duel', { minPlayers: 2, maxPlayers: 4, botSupported: true, supportsMultipleBots: true }],
+  ['quiz-battle', { minPlayers: 2, maxPlayers: 8, botSupported: true, supportsMultipleBots: true }],
+  ['werewolf', { minPlayers: 5, maxPlayers: 12, botSupported: true, supportsMultipleBots: true }],
+  ['draw-guess', { minPlayers: 3, maxPlayers: 8, botSupported: false, supportsMultipleBots: false }],
 ]);
 const originalBtnLabels = new Map();
 
+let selectedAvatar = '';
+let activeFilter = 'all';
+
+const GAME_GROUPS = {
+  'tic-tac-toe': ['strategy'],
+  'connect-4': ['strategy'],
+  checkers: ['strategy'],
+  'speed-chess': ['strategy', '3d'],
+  battleship: ['strategy', '3d'],
+  uno: ['board-card'],
+  ludo: ['board-card', '3d'],
+  'word-duel': ['party'],
+  'quiz-battle': ['party'],
+  'draw-guess': ['party'],
+  werewolf: ['party'],
+  'eight-ball-pool': ['3d'],
+};
+
 function updateAvatarPreview() {
   if (!playerAvatarPreview) return;
+  if (selectedAvatar) {
+    playerAvatarPreview.textContent = selectedAvatar;
+    return;
+  }
   const raw = yourNameInput.value.trim();
   if (!raw) {
     playerAvatarPreview.textContent = 'P1';
@@ -253,12 +284,73 @@ export function initHomePage() {
   modeBotsBtn?.addEventListener('click', () => {
     botMode = true;
     syncPlayModeUI();
+    loadGameBotMetadata();
   });
   botCountSelect?.addEventListener('change', () => {
     if (botMode) syncPlayModeUI();
   });
 
-  loadGameBotMetadata();
+  // Avatar Picker
+  const avatarPicker = $('avatar-picker');
+  avatarPicker?.addEventListener('click', (e) => {
+    const chip = e.target.closest('.avatar-chip');
+    if (!chip) return;
+    selectedAvatar = chip.dataset.avatar || '';
+    avatarPicker.querySelectorAll('.avatar-chip').forEach((c) => c.classList.toggle('active', c === chip));
+    updateAvatarPreview();
+  });
+
+  // Launcher topbar shortcuts
+  $('nav-friends-link')?.addEventListener('click', () => {
+    botMode = false;
+    syncPlayModeUI();
+    $('game-library-grid')?.scrollIntoView({ behavior: 'smooth' });
+  });
+  $('nav-bots-link')?.addEventListener('click', () => {
+    botMode = true;
+    syncPlayModeUI();
+    loadGameBotMetadata();
+    $('game-library-grid')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // Game Search & Category Filtering
+  const searchInput = $('game-search-input');
+  const filterPills = $('category-filter-pills');
+  const emptyState = $('library-empty-state');
+  const countBadge = $('library-visible-count');
+
+  function applyLibraryFilters() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+    document.querySelectorAll('.game-card[data-game-id]').forEach((card) => {
+      const id = card.dataset.gameId;
+      const title = (card.querySelector('.game-card-title')?.textContent || '').toLowerCase();
+      const desc = (card.querySelector('.game-card-desc')?.textContent || '').toLowerCase();
+      const groups = GAME_GROUPS[id] || [];
+      const matchesFilter = activeFilter === 'all' || groups.includes(activeFilter);
+      const matchesQuery = !query || title.includes(query) || desc.includes(query) || id.includes(query);
+      const show = matchesFilter && matchesQuery;
+      card.classList.toggle('hidden', !show);
+      if (show) visibleCount += 1;
+    });
+    if (emptyState) emptyState.classList.toggle('hidden', visibleCount > 0);
+    if (countBadge) countBadge.textContent = `${visibleCount} Live Arena${visibleCount === 1 ? '' : 's'}`;
+  }
+
+  searchInput?.addEventListener('input', applyLibraryFilters);
+  filterPills?.addEventListener('click', (e) => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeFilter = pill.dataset.filter || 'all';
+    filterPills.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+    applyLibraryFilters();
+  });
+  $('reset-filters-btn')?.addEventListener('click', () => {
+    activeFilter = 'all';
+    if (searchInput) searchInput.value = '';
+    filterPills?.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p.dataset.filter === 'all'));
+    applyLibraryFilters();
+  });
 }
 
 async function sendCreate(gameId, triggerBtn, extraConfig = {}) {

@@ -2,15 +2,12 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
-import { createC43DController } from './connect-4.3d.js';
 
 const ROWS = 6;
 const COLS = 7;
 
 const viewEl = $('c4-view');
 const boardEl = $('c4-board');
-const stageWrapEl = boardEl?.parentElement;
-const stage3dEl = $('c4-3d-stage');
 const previewRowEl = $('c4-preview-row');
 const turnBadge = $('c4-turn-badge');
 const turnText = $('c4-turn-text');
@@ -45,8 +42,6 @@ let resultTimers = [];
 let leaveCallback = () => {};
 let returnToLobbyCallback = () => {};
 let hoveredCol = -1;
-let c43d = null;
-let use3d = false;
 
 function clearTimers() {
   resultTimers.forEach(t => clearTimeout(t));
@@ -63,37 +58,10 @@ function getAvailableRow(board, col) {
 
 export function showC4View(visible) {
   viewEl.classList.toggle('hidden', !visible);
-  if (visible) {
-    ensureC43D();
-    c43d?.start();
-  } else {
-    c43d?.stop();
-  }
-}
-
-async function ensureC43D() {
-  if (!stage3dEl) return;
-  if (!c43d) {
-    c43d = createC43DController({
-      container: stage3dEl,
-      onColumnSelect: (col) => handleDrop(col),
-      onFallback: () => {
-        use3d = false;
-        stage3dEl.classList.add('hidden');
-        stageWrapEl?.classList.remove('has-3d');
-      },
-    });
-  }
-  if (!c43d.isReady()) {
-    await c43d.init();
-    if (c43d.isReady()) {
-      use3d = true;
-      stage3dEl.classList.remove('hidden');
-      stageWrapEl?.classList.add('has-3d');
-      const isMyTurn = socket.connected && !State.pendingMove &&
-        State.currentTurn === State.myMark && State.status === 'PLAYING';
-      c43d.syncBoard(State.board, { canPlay: isMyTurn, myMark: State.myMark, winCells: State.winCells });
-    }
+  if (!visible) {
+    clearTimers();
+    hoveredCol = -1;
+    hideC4Result();
   }
 }
 
@@ -167,9 +135,6 @@ export function renderC4Board(lastMove = null) {
   }
 
   updateHoverPreview();
-  if (use3d && c43d?.isReady()) {
-    c43d.syncBoard(State.board, { canPlay: isMyTurn, myMark: State.myMark, winCells: State.winCells });
-  }
 }
 
 export function updateC4TurnUI() {
@@ -194,9 +159,6 @@ function highlightWinners(winCells) {
     const disc = boardEl.querySelector(`.c4-cell[data-row="${r}"][data-col="${c}"] .c4-disc`);
     disc?.classList.add('win');
   });
-  if (use3d && c43d?.isReady()) {
-    c43d.syncBoard(State.board, { canPlay: false, myMark: State.myMark, winCells });
-  }
 }
 
 export function renderC4Full(payload, { isRestart = false } = {}) {

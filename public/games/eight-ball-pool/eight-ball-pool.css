@@ -395,3 +395,12 @@
     min-width: 140px;
   }
 }
+
+.pool-3d-stage {
+  width: 100%;
+  aspect-ratio: 1040 / 560;
+}
+
+.pool-table-frame.has-3d #pool-canvas {
+  display: none;
+}

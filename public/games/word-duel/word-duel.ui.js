@@ -2,10 +2,8 @@ import { $, setButtonLabel } from '../../scripts/core/dom.js';
 import { launchConfetti, stopConfetti } from '../../scripts/core/confetti.js';
 import { State } from '../../scripts/state/store.js';
 import { socket, emitWithAck } from '../../scripts/services/socket.service.js';
-import { createWd3DController } from './word-duel.3d.js';
 
 const viewEl = $('wd-view');
-const wdStage3d = $('wd-3d-stage');
 const roomBadge = $('wd-room-badge');
 const roundBadge = $('wd-round-badge');
 const timerEl = $('wd-timer');
@@ -43,38 +41,15 @@ let isDragging = false;
 let roundEndTs = 0;
 let countdownTimer = null;
 let flashTimer = null;
-let wd3d = null;
-let wdUse3d = false;
-
-async function ensureWd3D() {
-  if (!wdStage3d) return;
-  if (!wd3d) {
-    wd3d = createWd3DController({
-      container: wdStage3d,
-      onFallback: () => {
-        wdUse3d = false;
-        wdStage3d.classList.add('hidden');
-      },
-    });
-  }
-  if (!wd3d.isReady()) {
-    await wd3d.init();
-    if (wd3d.isReady()) {
-      wdUse3d = true;
-      wdStage3d.classList.remove('hidden');
-      if (State.gameState?.board) wd3d.syncBoard(State.gameState.board, activePath);
-    }
-  }
-}
 
 export function showWdView(visible) {
   viewEl.classList.toggle('hidden', !visible);
-  if (visible) {
-    ensureWd3D();
-    wd3d?.start();
-  } else {
-    wd3d?.stop();
+  if (!visible) {
     stopCountdown();
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
     activePath = [];
     isDragging = false;
   }
@@ -193,7 +168,6 @@ export function renderWd() {
   roundBadge.textContent = `Round ${gs.round} / ${gs.maxRounds}`;
   if (returnLobbyBtn) returnLobbyBtn.classList.toggle('hidden', !State.isHost);
   if (resultLobbyBtn) resultLobbyBtn.classList.toggle('hidden', !State.isHost);
-  if (wdUse3d && wd3d?.isReady() && gs.board) wd3d.syncBoard(gs.board, activePath);
 
   if (gs.phase === 'active-round') {
     startCountdown(gs.timeLeftMs);

@@ -204,22 +204,6 @@
   }
 }
 
-.ck-3d-stage {
-  width: 480px;
-  max-width: 92vw;
-  height: 460px;
-}
-
-.ck-board-frame.has-3d .ck-board {
-  position: absolute;
-  inset: 0;
-  opacity: 0.001;
-  z-index: 2;
-}
-
-@media (max-width: 560px) {
-  .ck-3d-stage {
-    width: 330px;
-    height: 330px;
-  }
+.ck-board {
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
 }

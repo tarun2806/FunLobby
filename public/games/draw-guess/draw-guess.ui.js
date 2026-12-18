@@ -58,9 +58,13 @@ export function showDgView(visible) {
   dgView.classList.toggle('hidden', !visible);
   if (visible) {
     resizeCanvas();
-  } else if (dgTimerInterval) {
-    clearInterval(dgTimerInterval);
-    dgTimerInterval = null;
+  } else {
+    isDrawing = false;
+    currentStroke = null;
+    if (dgTimerInterval) {
+      clearInterval(dgTimerInterval);
+      dgTimerInterval = null;
+    }
   }
 }
 

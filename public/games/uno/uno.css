@@ -525,19 +525,6 @@
   .uno-hand-panel { padding: 12px 14px; }
 }
 
-.uno-3d-stage {
-  width: 100%;
-  height: 220px;
-  margin-bottom: 10px;
-}
-
-.uno-table.has-3d .uno-piles {
-  position: relative;
-  z-index: 2;
-}
-
-@media (max-width: 560px) {
-  .uno-3d-stage {
-    height: 170px;
-  }
+.uno-table {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
