@@ -80,7 +80,7 @@ function evaluateWinCondition(players) {
   for (const p of players) {
     if (!p.isAlive) continue;
     if (p.faction === 'MAFIA') wolves += 1;
-    else villagers += 1;
+    else if (p.faction === 'TOWN') villagers += 1;
   }
   if (wolves === 0) {
     return { faction: 'TOWN', message: 'All Werewolves have been eliminated! The Village wins!' };
