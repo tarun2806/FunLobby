@@ -905,12 +905,12 @@ test('Lifecycle E2E: multi-game switching leaves exactly 1 active game-view and 
       { btn: '#leader-game-uno', badge: 'UNO', view: '#uno-view', returnBtn: '#uno-return-lobby-btn', waitMs: 50 },
       { btn: '#leader-game-c4', badge: 'Connect 4', view: '#c4-view', returnBtn: '#c4-return-lobby-btn', waitMs: 50 },
       { btn: '#leader-game-wd', badge: 'Word Duel', view: '#wd-view', returnBtn: '#wd-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn', waitMs: 120 },
+      { btn: '#leader-game-sc', badge: 'Speed Chess', view: '#sc-view', returnBtn: '#sc-return-lobby-btn', waitMs: 360 },
       { btn: '#leader-game-qb', badge: 'Quiz Battle', view: '#qb-view', returnBtn: '#qb-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-ludo', badge: 'Ludo', view: '#ludo-view', returnBtn: '#ludo-return-lobby-btn', waitMs: 120 },
-      { btn: '#leader-game-bs', badge: 'Battleship', view: '#bs-view', returnBtn: '#bs-return-lobby-btn', waitMs: 120 },
+      { btn: '#leader-game-ludo', badge: 'Ludo', view: '#ludo-view', returnBtn: '#ludo-return-lobby-btn', waitMs: 360 },
+      { btn: '#leader-game-bs', badge: 'Battleship', view: '#bs-view', returnBtn: '#bs-return-lobby-btn', waitMs: 360 },
       { btn: '#leader-game-ck', badge: 'Checkers', view: '#ck-view', returnBtn: '#ck-return-lobby-btn', waitMs: 50 },
-      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn', waitMs: 120 },
+      { btn: '#leader-game-pool', badge: '8-Ball Pool', view: '#pool-view', returnBtn: '#pool-return-lobby-btn', waitMs: 360 },
     ];
 
     for (const step of transitions) {

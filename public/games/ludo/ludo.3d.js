@@ -92,23 +92,12 @@ export function createLudo3DController({ container, onFallback }) {
     diceMesh.castShadow = true;
     scene.add(diceMesh);
 
-    const toolbar = document.createElement('div');
-    toolbar.className = 'three-toolbar';
-    const camBtn = document.createElement('button');
-    camBtn.type = 'button';
-    camBtn.className = 'three-cam-btn';
-    camBtn.textContent = 'Top View';
-    camBtn.addEventListener('click', () => {
-      isTop = !isTop;
-      camBtn.textContent = isTop ? 'Isometric' : 'Top View';
-      stage?.setCameraTarget(
-        isTop ? [0, 14.5, 0.6] : [8.4, 11.2, 8.8],
-        [0, 0, 0],
-        480
-      );
-    });
-    toolbar.appendChild(camBtn);
-    container.appendChild(toolbar);
+    stage.attachCameraPresets([
+      { label: 'Isometric', pos: [8.4, 11.2, 8.8] },
+      { label: 'Low Table', pos: [0, 6.8, 12.2] },
+      { label: 'Top View', pos: [0, 14.8, 0.5] },
+    ], 0);
+    stage.introFlyIn([12.5, 15.5, 12.5], 740);
 
     initialized = true;
     initializing = false;

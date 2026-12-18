@@ -8,6 +8,7 @@ export function createBs3DController({ container, onFallback }) {
   let dynamicMeshes = [];
   let initialized = false;
   let initializing = false;
+  let lastShotCount = 0;
 
   async function init() {
     if (initialized || initializing) return;
@@ -52,6 +53,13 @@ export function createBs3DController({ container, onFallback }) {
       grid.position.set(offsetX, 0.03, 0);
       scene.add(grid);
     }
+
+    stage.attachCameraPresets([
+      { label: 'Fleet 3D', pos: [0, 7.2, 7.6] },
+      { label: 'Battle Cam', pos: [2.8, 5.4, 6.8] },
+      { label: 'Overhead', pos: [0, 10.4, 0.5] },
+    ], 0);
+    stage.introFlyIn([0, 11.5, 10.5], 740);
 
     initialized = true;
     initializing = false;
@@ -116,6 +124,18 @@ export function createBs3DController({ container, onFallback }) {
         dynamicMeshes.push(mesh);
       }
     }
+
+    const totalShots = (me?.shotsReceived?.length || 0) + (opp?.shotsReceived?.length || 0);
+    if (totalShots > lastShotCount) {
+      const latestOpp = opp?.shotsReceived?.[opp.shotsReceived.length - 1];
+      if (latestOpp && (latestOpp.result === 'HIT' || latestOpp.result === 'SUNK')) {
+        const bx = (latestOpp.x - 4.5) * CELL + 3.1;
+        const bz = (latestOpp.y - 4.5) * CELL;
+        stage.spawnBurst({ position: [bx, 0.2, bz], color: 0xef4444, count: 16 });
+        stage.shake(latestOpp.result === 'SUNK' ? 0.1 : 0.055, 220);
+      }
+    }
+    lastShotCount = totalShots;
 
     // Render shot pegs on both grids
     const renderPegs = (shots, offsetX) => {

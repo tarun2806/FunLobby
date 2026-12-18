@@ -2,11 +2,11 @@
 .three-stage-wrap {
   position: relative;
   width: 100%;
-  border-radius: 18px;
+  border-radius: var(--radius-lg, 16px);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.9), rgba(7, 11, 22, 0.98));
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  border: 1px solid var(--border, #e4ddd0);
+  background: radial-gradient(circle at center, #26262a, #16161a);
+  box-shadow: var(--shadow-lg, 0 18px 44px rgba(24, 24, 27, 0.14));
 }
 
 .three-canvas {
@@ -23,25 +23,34 @@
   right: 10px;
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
   z-index: 5;
 }
 
 .three-cam-btn {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(250, 247, 242, 0.22);
+  background: rgba(24, 24, 27, 0.78);
   backdrop-filter: blur(8px);
-  color: #e2e8f0;
+  -webkit-backdrop-filter: blur(8px);
+  color: #faf7f2;
+  font-family: var(--font, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .three-cam-btn:hover {
-  background: rgba(30, 41, 59, 0.92);
-  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(39, 39, 42, 0.94);
+  border-color: rgba(200, 90, 50, 0.7);
+}
+
+.three-cam-btn.active {
+  background: #c85a32;
+  border-color: #c85a32;
+  color: #ffffff;
 }
 
 .sr-only-grid {

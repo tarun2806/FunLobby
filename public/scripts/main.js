@@ -424,6 +424,9 @@ function showScreen(name) {
       el.removeAttribute('inert');
       el.removeAttribute('aria-hidden');
     } else {
+      if (document.activeElement && el.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
       el.setAttribute('inert', '');
       el.setAttribute('aria-hidden', 'true');
     }

@@ -52,7 +52,7 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
   let ghostRing = null;
   let initialized = false;
   let initializing = false;
-  let topView = false;
+  const pocketedSet = new Set();
 
   function makeBallTexture(THREE, id) {
     const canvas = document.createElement('canvas');
@@ -246,24 +246,12 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
     ghostRing.position.y = 0.03;
     scene.add(ghostRing);
 
-    // Camera toggle
-    const toolbar = document.createElement('div');
-    toolbar.className = 'three-toolbar';
-    const camBtn = document.createElement('button');
-    camBtn.type = 'button';
-    camBtn.className = 'three-cam-btn';
-    camBtn.textContent = 'Top View';
-    camBtn.addEventListener('click', () => {
-      topView = !topView;
-      camBtn.textContent = topView ? '3D Angle' : 'Top View';
-      stage?.setCameraTarget(
-        topView ? [0, 10.4, 0.5] : [0, 6.8, 6.2],
-        [0, 0, 0],
-        450
-      );
-    });
-    toolbar.appendChild(camBtn);
-    container.appendChild(toolbar);
+    stage.attachCameraPresets([
+      { label: 'Cinematic', pos: [0, 6.2, 6.6] },
+      { label: 'Player POV', pos: [-5.6, 3.8, 4.8] },
+      { label: 'Top View', pos: [0, 10.6, 0.4] },
+    ], 0);
+    stage.introFlyIn([0, 10.5, 9.5], 760);
 
     initialized = true;
     initializing = false;
@@ -279,6 +267,15 @@ export function createPool3DController({ container, onAimMove, onTableDown, onTa
       if (b.id === 0) cue = b;
       const mesh = ballMeshes.get(b.id);
       if (!mesh) continue;
+      if (b.pocketed && !pocketedSet.has(b.id)) {
+        pocketedSet.add(b.id);
+        if (b.id !== 0) {
+          stage.spawnBurst({ position: [toWorldX(b.x), r + 0.1, toWorldZ(b.y)], color: 0xf59e0b, count: 14 });
+          stage.shake(0.055, 180);
+        }
+      } else if (!b.pocketed && pocketedSet.has(b.id)) {
+        pocketedSet.delete(b.id);
+      }
       mesh.visible = !b.pocketed;
       if (!b.pocketed) {
         mesh.position.set(toWorldX(b.x), r, toWorldZ(b.y));

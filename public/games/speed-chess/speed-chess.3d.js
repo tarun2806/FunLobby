@@ -11,8 +11,9 @@ export function createSc3DController({ container, onSquareSelect, onFallback }) 
   let highlightMeshes = [];
   let initialized = false;
   let initializing = false;
-  let topView = false;
   let currentPerspective = 'w';
+  let lastMoveKey = '';
+  let lastPieceCount = 32;
 
   async function init() {
     if (initialized || initializing) return;
@@ -66,24 +67,12 @@ export function createSc3DController({ container, onSquareSelect, onFallback }) 
       }
     }
 
-    const toolbar = document.createElement('div');
-    toolbar.className = 'three-toolbar';
-    const camBtn = document.createElement('button');
-    camBtn.type = 'button';
-    camBtn.className = 'three-cam-btn';
-    camBtn.textContent = 'Top View';
-    camBtn.addEventListener('click', () => {
-      topView = !topView;
-      camBtn.textContent = topView ? '3D Angle' : 'Top View';
-      const zSign = currentPerspective === 'b' ? -1 : 1;
-      stage?.setCameraTarget(
-        topView ? [0, 10.8, 0.8 * zSign] : [0, 8.4, 8.0 * zSign],
-        [0, 0, 0],
-        450
-      );
-    });
-    toolbar.appendChild(camBtn);
-    container.appendChild(toolbar);
+    stage.attachCameraPresets([
+      { label: '3D Arena', pos: [0, 7.6, 8.2] },
+      { label: 'Player POV', pos: [0, 5.2, 9.6] },
+      { label: 'Overhead', pos: [0, 10.8, 0.8] },
+    ], 0);
+    stage.introFlyIn([0, 12.2, 11.2], 720);
 
     initialized = true;
     initializing = false;
@@ -170,11 +159,12 @@ export function createSc3DController({ container, onSquareSelect, onFallback }) 
     if (perspective !== currentPerspective) {
       currentPerspective = perspective;
       const zSign = currentPerspective === 'b' ? -1 : 1;
-      stage.setCameraTarget(
-        topView ? [0, 10.8, 0.8 * zSign] : [0, 8.4, 8.0 * zSign],
-        [0, 0, 0],
-        450
-      );
+      stage.attachCameraPresets([
+        { label: '3D Arena', pos: [0, 7.6, 8.2 * zSign] },
+        { label: 'Player POV', pos: [0, 5.2, 9.6 * zSign] },
+        { label: 'Overhead', pos: [0, 10.8, 0.8 * zSign] },
+      ], 0);
+      stage.setCameraTarget([0, 7.6, 8.2 * zSign], [0, 0, 0], 520);
     }
 
     for (const hm of highlightMeshes) {
@@ -225,16 +215,51 @@ export function createSc3DController({ container, onSquareSelect, onFallback }) 
     }
     pieceGroupMap.clear();
 
+    let pieceCount = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (board[r]?.[c]) pieceCount += 1;
+      }
+    }
+    const moveKey = lastMove ? `${lastMove.from?.r},${lastMove.from?.c}->${lastMove.to?.r},${lastMove.to?.c}` : '';
+    const isNewMove = Boolean(moveKey && moveKey !== lastMoveKey);
+    const wasCapture = isNewMove && pieceCount < lastPieceCount;
+    lastMoveKey = moveKey;
+    lastPieceCount = pieceCount;
+
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const piece = board[r]?.[c];
         if (!piece) continue;
         const grp = createChessPiece(THREE, piece.type, piece.color);
         const isSel = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
-        grp.position.set((c - 3.5) * SQ_SIZE, isSel ? 0.22 : 0.05, (r - 3.5) * SQ_SIZE);
+        const isMovedTarget = isNewMove && lastMove.to?.r === r && lastMove.to?.c === c;
+        const destX = (c - 3.5) * SQ_SIZE;
+        const destZ = (r - 3.5) * SQ_SIZE;
+        grp.position.set(destX, isSel ? 0.22 : 0.05, destZ);
         scene.add(grp);
         pieceGroupMap.set(`${r},${c}`, grp);
-        if (isSel) {
+
+        if (isMovedTarget) {
+          const fromX = (lastMove.from.c - 3.5) * SQ_SIZE;
+          const fromZ = (lastMove.from.r - 3.5) * SQ_SIZE;
+          grp.position.set(fromX, 0.05, fromZ);
+          tweens.animate({
+            from: 0,
+            to: 1,
+            duration: 280,
+            ease: Easing.easeOutCubic,
+            onUpdate: (t) => {
+              grp.position.x = fromX + (destX - fromX) * t;
+              grp.position.z = fromZ + (destZ - fromZ) * t;
+              grp.position.y = 0.05 + Math.sin(t * Math.PI) * 0.52;
+            },
+          });
+          if (wasCapture) {
+            stage.spawnBurst({ position: [destX, 0.25, destZ], color: 0xc85a32, count: 14 });
+            stage.shake(0.07, 200);
+          }
+        } else if (isSel) {
           tweens.animate({
             from: 0.05,
             to: 0.22,
