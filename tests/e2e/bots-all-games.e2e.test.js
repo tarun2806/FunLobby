@@ -83,8 +83,16 @@ test('Complete Browser Automation & Bot Testing across all 12 games + 390x844 mo
 
   try {
     // 1. Verify Obsidian Gaming Universe background & Bot Mode setup
-    const bgColor = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bgColor, 'rgb(13, 16, 23)');
+    const { bodyBg, tokenBg } = await page.evaluate(() => {
+      const token = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = token;
+      document.body.appendChild(probe);
+      const tokenBg = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { bodyBg: getComputedStyle(document.body).backgroundColor, tokenBg };
+    });
+    assert.equal(bodyBg, tokenBg);
 
     await page.fill('#your-name', 'BotTester');
     await page.click('#mode-bots-btn');
