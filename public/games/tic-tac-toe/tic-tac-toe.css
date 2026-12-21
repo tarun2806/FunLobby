@@ -1,5 +1,5 @@
 /* =============================================
-   TIC TAC TOE — EDITORIAL TABLETOP ARENA
+   TIC TAC TOE — OBSIDIAN TABLETOP ARENA
    ============================================= */
 #ttt-view {
   width: 100%;
@@ -7,9 +7,9 @@
   margin: 0 auto;
   padding: 22px 24px 26px;
   border-radius: var(--radius-xl);
-  background: var(--bg-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 30%), var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), var(--specular);
 }
 
 .ttt-topbar {
@@ -58,7 +58,7 @@
 }
 .score-card-right { flex-direction: row-reverse; text-align: right; }
 .score-card.active-turn {
-  background: var(--bg);
+  background: var(--bg-inset);
   border-color: var(--border-hv);
 }
 .score-card:first-child { border-left: 3px solid transparent; }
@@ -140,7 +140,7 @@
   padding: 7px 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow-sm);
   font-size: 0.88rem;
   font-weight: 600;
@@ -180,10 +180,12 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   padding: 18px;
-  background: var(--bg-card);
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(76, 195, 247, 0.05), transparent 60%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), var(--specular);
 }
 .board-row { display: contents; }
 
@@ -220,7 +222,7 @@
 .ttt-history:empty { display: none; }
 .ttt-history-pill {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -228,13 +230,13 @@
   background: var(--bg-secondary);
   color: var(--text-secondary);
 }
-.ttt-history-pill.win  { border-color: rgba(47, 122, 90, 0.35); color: var(--success); background: var(--success-soft); }
-.ttt-history-pill.loss { border-color: rgba(185, 56, 41, 0.35); color: var(--error); background: var(--error-soft); }
+.ttt-history-pill.win  { border-color: rgba(52, 209, 123, 0.38); color: var(--success); background: var(--success-soft); }
+.ttt-history-pill.loss { border-color: rgba(242, 85, 77, 0.38); color: var(--error); background: var(--error-soft); }
 
 .cell {
   width: 112px;
   height: 112px;
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -255,22 +257,22 @@
   touch-action: manipulation;
 }
 .cell.hoverable:hover {
-  border-color: var(--border-strong);
+  border-color: var(--x-color);
   transform: translateY(-2px);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  background: var(--bg-secondary);
+  box-shadow: 0 6px 16px rgba(76, 195, 247, 0.12), var(--shadow-sm);
 }
 .cell.hoverable:active { transform: scale(0.97); }
 .cell.x {
   color: var(--x-color);
   border-color: var(--border-hv);
-  background: var(--bg-secondary);
+  background: linear-gradient(160deg, rgba(76, 195, 247, 0.1), rgba(76, 195, 247, 0.04));
   cursor: default;
 }
 .cell.o {
   color: var(--o-color);
   border-color: var(--accent-border);
-  background: var(--accent-soft);
+  background: linear-gradient(160deg, rgba(224, 101, 58, 0.12), rgba(224, 101, 58, 0.05));
   cursor: default;
 }
 .cell.taken:not(.winner) { cursor: not-allowed; }
@@ -319,84 +321,20 @@
 
 .cell.winner { animation: winner-pulse 0.45s ease forwards; }
 .cell.x.winner {
-  background: rgba(56, 189, 248, 0.16);
+  background: rgba(76, 195, 247, 0.16);
   border-color: var(--x-color);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 18px rgba(76, 195, 247, 0.28);
 }
 .cell.o.winner {
-  background: rgba(244, 114, 182, 0.16);
+  background: rgba(240, 118, 79, 0.18);
   border-color: var(--o-color);
-  box-shadow: 0 0 18px rgba(244, 114, 182, 0.22);
+  box-shadow: 0 0 18px rgba(240, 118, 79, 0.3);
 }
 @keyframes winner-pulse {
   0%   { transform: scale(1); }
   50%  { transform: scale(1.04); }
   100% { transform: scale(1.02); }
 }
-
-/* ─── Shared Result & Rematch Overlay ────── */
-.result-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20;
-  background: rgba(13, 16, 23, 0.82);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border-radius: var(--radius-xl);
-  padding: 20px;
-  animation: overlay-in 0.22s ease forwards;
-}
-.result-overlay.hidden { display: none; }
-@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
-
-.result-card {
-  padding: 28px 24px;
-  text-align: center;
-  animation: card-spring var(--spring) forwards;
-  width: 100%;
-  max-width: 340px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-}
-@keyframes card-spring {
-  0%   { transform: scale(0.92) translateY(10px); opacity: 0; }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
-}
-.result-emoji { font-size: 2.6rem; margin-bottom: 8px; }
-.result-title {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-}
-.result-subtitle {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  margin-bottom: 20px;
-  line-height: 1.5;
-}
-.result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.result-actions .btn-primary { width: auto; }
-.restart-waiting {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  margin-top: 12px;
-}
-.restart-waiting.hidden { display: none; }
-
-.game-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.room-info { font-size: 0.8rem; color: var(--text-secondary); }
-.room-info strong { font-family: var(--mono); color: var(--text-primary); letter-spacing: 0.08em; }
 
 @media (max-width: 520px) {
   #ttt-view { padding: 14px 12px 18px; }
@@ -420,4 +358,25 @@
 }
 @media (max-height: 640px) {
   .cell { width: 78px; height: 78px; font-size: 2rem; }
+}
+
+/* ─── Fluid board on phones ─── */
+@media (max-width: 560px) {
+  .board-wrap { width: 100%; max-width: 400px; }
+  .board {
+    width: 100%;
+    max-width: 400px;
+    gap: 8px;
+    padding: 10px;
+  }
+  .cell {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    font-size: clamp(1.7rem, 9vw, 2.3rem);
+  }
+}
+@media (max-width: 380px) {
+  .board-wrap, .board { max-width: 340px; }
+  .board { gap: 6px; padding: 8px; }
 }

@@ -269,6 +269,14 @@
                     <option value="6">6 Players</option>
                   </select>
                 </div>
+                <div class="player-limit-row">
+                  <label for="uno-target-score">Target Score</label>
+                  <select id="uno-target-score">
+                    <option value="100">100 pts · Quick</option>
+                    <option value="200">200 pts</option>
+                    <option value="500" selected>500 pts · Classic</option>
+                  </select>
+                </div>
                 <button type="button" id="create-uno-btn" class="btn btn-primary create-game-btn" data-game-id="uno">
                   <span class="btn-label">Create UNO Room</span>
                 </button>
@@ -345,6 +353,31 @@
                 </div>
               </div>
               <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="wd-max-players">Max Players</label>
+                  <select id="wd-max-players">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                  </select>
+                </div>
+                <div class="player-limit-row">
+                  <label for="wd-rounds-select">Rounds</label>
+                  <select id="wd-rounds-select">
+                    <option value="3">3 Rounds</option>
+                    <option value="5" selected>5 Rounds</option>
+                    <option value="8">8 Rounds</option>
+                  </select>
+                </div>
+                <div class="player-limit-row">
+                  <label for="wd-round-time">Round Time</label>
+                  <select id="wd-round-time">
+                    <option value="30000">30s · Blitz</option>
+                    <option value="45000" selected>45s · Standard</option>
+                    <option value="60000">60s · Relaxed</option>
+                    <option value="90000">90s · Marathon</option>
+                  </select>
+                </div>
                 <button type="button" id="create-wd-btn" class="btn btn-primary create-game-btn" data-game-id="word-duel">
                   <span class="btn-label">Create Word Duel</span>
                 </button>
@@ -420,6 +453,15 @@
                 </div>
               </div>
               <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="qb-max-players">Max Players</label>
+                  <select id="qb-max-players">
+                    <option value="2">2 Players</option>
+                    <option value="4">4 Players</option>
+                    <option value="6">6 Players</option>
+                    <option value="8" selected>8 Players</option>
+                  </select>
+                </div>
                 <div class="player-limit-row">
                   <label for="qb-rounds-select">Match Length</label>
                   <select id="qb-rounds-select">
@@ -506,6 +548,14 @@
                     <option value="8" selected>8 Players</option>
                   </select>
                 </div>
+                <div class="player-limit-row">
+                  <label for="dg-rounds-select">Rounds</label>
+                  <select id="dg-rounds-select">
+                    <option value="3" selected>3 Rounds</option>
+                    <option value="5">5 Rounds</option>
+                    <option value="8">8 Rounds</option>
+                  </select>
+                </div>
                 <button type="button" id="create-dg-btn" class="btn btn-primary create-game-btn" data-game-id="draw-guess">
                   <span class="btn-label">Create Draw &amp; Guess</span>
                 </button>
@@ -545,6 +595,14 @@
                     <option value="12" selected>12 Players</option>
                   </select>
                 </div>
+                <div class="player-limit-row">
+                  <label for="ww-pace-select">Game Pace</label>
+                  <select id="ww-pace-select">
+                    <option value="relaxed">Relaxed · Longer phases</option>
+                    <option value="standard" selected>Standard</option>
+                    <option value="blitz">Blitz · Fast phases</option>
+                  </select>
+                </div>
                 <button type="button" id="create-ww-btn" class="btn btn-primary create-game-btn" data-game-id="werewolf">
                   <span class="btn-label">Create Werewolf Room</span>
                 </button>
@@ -576,6 +634,24 @@
                 </div>
               </div>
               <div class="game-card-controls">
+                <div class="player-limit-row">
+                  <label for="bs-turn-timer">Turn Timer</label>
+                  <select id="bs-turn-timer">
+                    <option value="90000">90s · Relaxed</option>
+                    <option value="60000">60s per turn</option>
+                    <option value="45000" selected>45s · Standard</option>
+                    <option value="30000">30s · Pressure</option>
+                  </select>
+                </div>
+                <div class="player-limit-row">
+                  <label for="bs-rules-select">Ruleset</label>
+                  <select id="bs-rules-select">
+                    <option value="standard" selected>Standard</option>
+                    <option value="streak">Streak Mode</option>
+                    <option value="notouch">No-Touch Rule</option>
+                    <option value="marathon">Marathon (Both)</option>
+                  </select>
+                </div>
                 <button type="button" id="create-bs-btn" class="btn btn-primary create-game-btn" data-game-id="battleship">
                   <span class="btn-label">Create Battleship</span>
                 </button>

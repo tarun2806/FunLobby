@@ -23,7 +23,7 @@
   border-bottom: 4px solid #6366f1;
   color: #faf7f2;
   flex-wrap: wrap;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .ww-banner.day-mode {
@@ -82,14 +82,14 @@
   border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  transition: transform 0.18s var(--transition), border-color 0.18s var(--transition), background 0.18s var(--transition), box-shadow 0.18s var(--transition);
 }
 
 .ww-player-avatar {
@@ -143,13 +143,15 @@
 }
 
 .ww-player-card:hover:not(.dead) {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--border-strong);
+  box-shadow: var(--shadow-md), var(--specular);
 }
 
 .ww-player-card.selected {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm);
 }
 
 .ww-player-card.dead {
@@ -197,10 +199,12 @@
 }
 
 .ww-sidebar {
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -257,8 +261,9 @@
   transition: background var(--transition), color var(--transition);
 }
 .ww-tab-btn.active {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 .ww-tab-panel {
   display: flex;
@@ -270,7 +275,7 @@
 .ww-chat-box {
   height: 220px;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   padding: 10px;
@@ -279,6 +284,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  scrollbar-width: thin;
 }
 
 .ww-wolf-msg {
@@ -323,4 +329,16 @@
   .ww-panel { padding: 10px 12px; gap: 8px; }
   .ww-chat-log { max-height: 140px; }
   .ww-event-log { max-height: 120px; }
+}
+
+@media (max-width: 400px) {
+  .ww-shell { gap: 8px; }
+  .ww-banner { padding: 10px 12px; }
+  .ww-phase-title { font-size: 1.05rem; }
+  .ww-timer { font-size: 1.05rem; }
+  .ww-players-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ww-player-card { padding: 8px 8px; gap: 4px; }
+  .ww-player-name { font-size: 0.82rem; }
+  .ww-sidebar { padding: 10px; }
+  .ww-log-box, .ww-chat-box { height: 160px; }
 }

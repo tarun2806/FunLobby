@@ -1,5 +1,5 @@
 /* =============================================
-   QUIZ BATTLE — EDITORIAL TRIVIA STAGE
+   QUIZ BATTLE — OBSIDIAN TRIVIA STAGE
    ============================================= */
 :root {
   --qb-canvas: var(--bg);
@@ -28,11 +28,13 @@
   align-items: center;
   gap: 16px;
   padding: 14px 20px;
-  background: linear-gradient(135deg, #161b2e, #232a47);
-  border: 1px solid #333c63;
+  background:
+    radial-gradient(ellipse 80% 120% at 0% 0%, rgba(99, 102, 241, 0.14), transparent 60%),
+    linear-gradient(135deg, #171c33, #222a4d);
+  border: 1px solid rgba(129, 140, 248, 0.3);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  color: #f8fafc;
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: #f4f1ea;
 }
 
 .qb-round-pill,
@@ -42,16 +44,16 @@
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
   padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
   white-space: nowrap;
 }
 
 .qb-streak-pill {
-  background: rgba(245, 158, 11, 0.2);
-  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 192, 68, 0.18);
+  border-color: rgba(245, 192, 68, 0.5);
   color: #fde68a;
 }
 
@@ -64,17 +66,17 @@
 .qb-timer-track {
   flex: 1;
   height: 10px;
-  background: var(--bg-secondary);
-  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  border: 1px solid var(--qb-border);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .qb-timer-fill {
   height: 100%;
   width: 100%;
-  background: var(--qb-primary);
-  border-radius: 999px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
   transition: width 0.1s linear, background-color 0.2s ease;
 }
 
@@ -89,7 +91,7 @@
   font-size: 0.94rem;
   min-width: 38px;
   text-align: right;
-  color: #f8fafc;
+  color: #f4f1ea;
 }
 
 /* Live Avatar Rail (2-8 Players) */
@@ -162,10 +164,12 @@
 /* Main Stage */
 .qb-stage {
   position: relative;
-  background: var(--qb-surface);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(129, 140, 248, 0.07), transparent 60%),
+    var(--qb-surface);
   border: 1px solid var(--qb-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), var(--specular);
   padding: 26px;
   min-height: 340px;
   display: flex;
@@ -184,7 +188,7 @@
   padding: 20px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--qb-border);
-  background: var(--bg);
+  background: var(--bg-inset);
   color: var(--qb-text);
   cursor: pointer;
   display: flex;
@@ -223,9 +227,9 @@
 
 .qb-mult-badge {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--warning-soft);
-  border: 1px solid rgba(234, 179, 8, 0.42);
+  border: 1px solid rgba(245, 192, 68, 0.45);
   color: #facc15;
   font-weight: 700;
   font-size: 0.88rem;
@@ -258,7 +262,7 @@
   padding: 14px 18px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-hv);
-  background: var(--bg);
+  background: var(--bg-inset);
   color: var(--qb-text);
   font-family: var(--font);
   font-size: 0.98rem;
@@ -326,7 +330,7 @@
   padding: 12px 16px;
   border-radius: var(--radius-sm);
   background: var(--success-soft);
-  border: 1px solid rgba(34, 197, 94, 0.35);
+  border: 1px solid rgba(52, 209, 123, 0.4);
   color: #bbf7d0;
   font-size: 0.92rem;
 }
@@ -340,12 +344,12 @@
 }
 .qb-result-banner.is-correct {
   background: var(--success-soft);
-  border: 1px solid rgba(34, 197, 94, 0.4);
+  border: 1px solid rgba(52, 209, 123, 0.45);
   color: #86efac;
 }
 .qb-result-banner.is-wrong {
   background: var(--error-soft);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  border: 1px solid rgba(242, 85, 77, 0.45);
   color: #fca5a5;
 }
 .qb-result-banner.is-locked {
@@ -367,7 +371,7 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--qb-border);
   font-variant-numeric: tabular-nums;
 }
@@ -407,4 +411,12 @@
     padding: 10px 12px;
     font-size: 0.88rem;
   }
+}
+
+@media (max-width: 400px) {
+  .qb-stage { padding: 14px 12px; min-height: 0; }
+  .qb-hud { padding: 10px 12px; }
+  .qb-avatar-chip { padding: 6px 8px; }
+  .qb-avatar-badge { width: 24px; height: 24px; font-size: 0.72rem; }
+  .qb-option-btn { min-height: 42px; padding: 8px 10px; font-size: 0.84rem; }
 }

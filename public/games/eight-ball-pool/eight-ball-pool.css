@@ -66,15 +66,17 @@
 }
 
 .pool-player-card {
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .pool-player-card.active {
@@ -163,10 +165,12 @@
 }
 
 .pool-center-status {
-  background: var(--bg-card);
+  background:
+    radial-gradient(ellipse 80% 140% at 50% 0%, rgba(224, 101, 58, 0.07), transparent 65%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 10px 18px;
   display: flex;
   flex-direction: column;
@@ -231,10 +235,12 @@
 
 /* Control Rail (Spin + Power + Strike Cue) */
 .pool-controls-panel {
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -294,12 +300,19 @@
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1ede4 68%, #cfc5b4 100%);
   border: 2px solid var(--border-hv);
-  box-shadow: inset 0 -4px 10px rgba(24, 24, 27, 0.14), var(--shadow-sm);
+  box-shadow: inset 0 -4px 10px rgba(24, 24, 27, 0.14), var(--shadow-sm), var(--specular);
   position: relative;
   cursor: pointer;
   touch-action: none;
   flex-shrink: 0;
-  transition: opacity var(--transition);
+  transition: opacity var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+.pool-spin-pad:hover:not(.is-disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 -4px 10px rgba(24, 24, 27, 0.14), var(--shadow-md), var(--specular);
+}
+.pool-spin-pad:active:not(.is-disabled) {
+  transform: translateY(0) scale(0.98);
 }
 .pool-spin-pad.is-disabled {
   opacity: 0.45;
@@ -385,18 +398,20 @@
   padding: 12px 18px;
   border-radius: var(--radius-sm);
   border: none;
-  background: var(--success);
+  background: linear-gradient(180deg, #2fbf71, var(--success));
   color: #ffffff;
   font-weight: 700;
   font-size: 0.94rem;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pool-shoot-btn:hover:not(:disabled) {
   background: #16a34a;
   transform: translateY(-1px);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .pool-shoot-btn:disabled {
@@ -486,6 +501,18 @@
   .pool-control-spin {
     min-width: 0;
   }
+}
+
+@media (max-width: 400px) {
+  .pool-shell { gap: 8px; }
+  .pool-hud { grid-template-columns: 1fr; }
+  .pool-player-card { padding: 7px 10px; }
+  .pool-ball-tray { min-height: 20px; }
+  .pool-mini-ball { width: 18px; height: 18px; font-size: 0.58rem; }
+  .pool-table-frame { padding: 4px; }
+  .pool-spin-pad { width: 64px; height: 64px; }
+  .pool-controls-panel { padding: 10px; gap: 10px; }
+  .pool-shoot-btn { min-height: 42px; }
 }
 
 .pool-3d-stage,

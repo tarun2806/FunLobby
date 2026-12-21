@@ -17,17 +17,26 @@ const createScBtn = $('create-sc-btn');
 const scTimeControlSelect = $('sc-time-control');
 const createQbBtn = $('create-qb-btn');
 const qbRoundsSelect = $('qb-rounds-select');
+const qbMaxPlayersSelect = $('qb-max-players');
 const createLudoBtn = $('create-ludo-btn');
 const ludoMaxPlayersSelect = $('ludo-max-players');
 const createDgBtn = $('create-dg-btn');
 const dgMaxPlayersSelect = $('dg-max-players');
+const dgRoundsSelect = $('dg-rounds-select');
 const createWwBtn = $('create-ww-btn');
 const wwMaxPlayersSelect = $('ww-max-players');
+const wwPaceSelect = $('ww-pace-select');
 const createBsBtn = $('create-bs-btn');
+const bsTurnTimerSelect = $('bs-turn-timer');
+const bsRulesSelect = $('bs-rules-select');
 const createCkBtn = $('create-ck-btn');
 const createPoolBtn = $('create-pool-btn');
 const createPartyBtn = $('create-party-btn');
 const unoMaxPlayersSelect = $('uno-max-players');
+const unoTargetScoreSelect = $('uno-target-score');
+const wdMaxPlayersSelect = $('wd-max-players');
+const wdRoundsSelect = $('wd-rounds-select');
+const wdRoundTimeSelect = $('wd-round-time');
 const modeFriendsBtn = $('mode-friends-btn');
 const modeBotsBtn = $('mode-bots-btn');
 const botSetupBar = $('bot-setup-bar');
@@ -224,12 +233,18 @@ export function initHomePage() {
   });
 
   createTttBtn.addEventListener('click', () => sendCreate('tic-tac-toe', createTttBtn));
-  createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn));
+  createUnoBtn.addEventListener('click', () => sendCreate('uno', createUnoBtn, {
+    targetScore: Number(unoTargetScoreSelect?.value) || 500,
+  }));
   if (createC4Btn) {
     createC4Btn.addEventListener('click', () => sendCreate('connect-4', createC4Btn));
   }
   if (createWdBtn) {
-    createWdBtn.addEventListener('click', () => sendCreate('word-duel', createWdBtn));
+    createWdBtn.addEventListener('click', () => sendCreate('word-duel', createWdBtn, {
+      maxPlayers: Number(wdMaxPlayersSelect?.value) || 4,
+      maxRounds: Number(wdRoundsSelect?.value) || 5,
+      roundDurationMs: Number(wdRoundTimeSelect?.value) || 45_000,
+    }));
   }
   if (createScBtn) {
     createScBtn.addEventListener('click', () => sendCreate('speed-chess', createScBtn, {
@@ -239,7 +254,7 @@ export function initHomePage() {
   if (createQbBtn) {
     createQbBtn.addEventListener('click', () => sendCreate('quiz-battle', createQbBtn, {
       totalRounds: Number(qbRoundsSelect?.value) || 10,
-      maxPlayers: 8,
+      maxPlayers: Number(qbMaxPlayersSelect?.value) || 8,
     }));
   }
   if (createLudoBtn) {
@@ -250,15 +265,20 @@ export function initHomePage() {
   if (createDgBtn) {
     createDgBtn.addEventListener('click', () => sendCreate('draw-guess', createDgBtn, {
       maxPlayers: Number(dgMaxPlayersSelect?.value) || 8,
+      maxRounds: Number(dgRoundsSelect?.value) || 3,
     }));
   }
   if (createWwBtn) {
     createWwBtn.addEventListener('click', () => sendCreate('werewolf', createWwBtn, {
       maxPlayers: Number(wwMaxPlayersSelect?.value) || 12,
+      ...(WW_PACE_PRESETS[wwPaceSelect?.value] || {}),
     }));
   }
   if (createBsBtn) {
-    createBsBtn.addEventListener('click', () => sendCreate('battleship', createBsBtn));
+    createBsBtn.addEventListener('click', () => sendCreate('battleship', createBsBtn, {
+      turnDurationMs: Number(bsTurnTimerSelect?.value) || 45_000,
+      ...(BS_RULESET_PRESETS[bsRulesSelect?.value] || {}),
+    }));
   }
   if (createCkBtn) {
     createCkBtn.addEventListener('click', () => sendCreate('checkers', createCkBtn));
@@ -357,6 +377,30 @@ export function initHomePage() {
   renderSessionStatsStrip();
 }
 
+const WW_PACE_PRESETS = {
+  relaxed: { nightDurationMs: 45_000, dayDurationMs: 150_000, voteDurationMs: 45_000, hunterDurationMs: 30_000 },
+  standard: {},
+  blitz: { nightDurationMs: 20_000, dayDurationMs: 60_000, voteDurationMs: 15_000, hunterDurationMs: 15_000 },
+};
+
+const BS_RULESET_PRESETS = {
+  standard: {},
+  streak: { streakMode: true },
+  notouch: { noTouchRule: true },
+  marathon: { streakMode: true, noTouchRule: true },
+};
+
+const CONFIG_RESERVED_KEYS = new Set(['maxPlayers', 'isPartyRoom', 'autoStart']);
+
+function buildGameConfig(extraConfig) {
+  const gameConfig = {};
+  for (const [key, value] of Object.entries(extraConfig)) {
+    if (CONFIG_RESERVED_KEYS.has(key) || value === undefined || value === null || value === '') continue;
+    gameConfig[key] = value;
+  }
+  return gameConfig;
+}
+
 function formatJoinError(res) {
   if (!res) return 'Could not join room. Check the code and try again.';
   if (res.code === 'ROOM_NOT_FOUND') return 'Room not found or expired. Double-check the 6-character code or create a new room.';
@@ -412,13 +456,7 @@ async function sendCreate(gameId, triggerBtn, extraConfig = {}) {
   if (extraConfig.autoStart !== undefined) {
     payload.autoStart = extraConfig.autoStart;
   }
-  const gameConfig = {};
-  if (extraConfig.timeControl) {
-    gameConfig.timeControl = extraConfig.timeControl;
-  }
-  if (extraConfig.totalRounds !== undefined) {
-    gameConfig.totalRounds = Number(extraConfig.totalRounds);
-  }
+  const gameConfig = buildGameConfig(extraConfig);
   if (Object.keys(gameConfig).length > 0) {
     payload.config = gameConfig;
   }

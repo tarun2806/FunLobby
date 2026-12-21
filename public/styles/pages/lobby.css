@@ -1,6 +1,5 @@
 /* =============================================
-   LOBBY PAGE — PRIVATE EDITORIAL GAMING ROOM
-   Direction A: Warm Paper & Terracotta
+   LOBBY PAGE — PRIVATE OBSIDIAN GAMING ROOM
    ============================================= */
 .lobby-card {
   width: 100%;
@@ -20,9 +19,11 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 24px 22px;
+  padding: 26px 22px;
   border-radius: var(--radius-lg);
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(224, 101, 58, 0.1), transparent 65%),
+    var(--bg-inset);
   border: 1px solid var(--border);
   gap: 12px;
 }
@@ -34,8 +35,8 @@
 }
 
 .lobby-emblem {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -44,6 +45,7 @@
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent);
+  box-shadow: var(--glow-accent);
 }
 .lobby-emblem svg {
   width: 24px;
@@ -66,16 +68,19 @@
   font-size: 0.74rem;
   color: var(--text-secondary);
 }
-.lobby-game-meta:empty {
-  display: none;
-}
+.lobby-game-meta:empty { display: none; }
 .lobby-meta-chip {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-weight: 600;
+}
+.lobby-meta-chip-rule {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
 }
 
 .lobby-title {
@@ -97,7 +102,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: var(--bg-inset);
+  background: var(--bg-card);
   border: 2px dashed var(--accent-border);
   border-radius: var(--radius-md);
   padding: 14px 16px;
@@ -174,7 +179,7 @@
   padding: 9px 10px;
   min-height: 38px;
   border-radius: var(--radius-xs);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-family: var(--font);
@@ -209,7 +214,7 @@
   color: var(--text-secondary);
 }
 .leader-uno-row select {
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border-hv);
   border-radius: var(--radius-xs);
   color: var(--text-primary);
@@ -224,7 +229,7 @@
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
-  border: 1px solid rgba(234, 179, 8, 0.35);
+  border: 1px solid rgba(245, 192, 68, 0.4);
   color: #fde68a;
   font-size: 0.84rem;
   font-weight: 600;
@@ -282,7 +287,7 @@
 }
 
 .lobby-player-row.empty-slot {
-  background: var(--bg);
+  background: var(--bg-inset);
   border-style: dashed;
   border-color: var(--border-hv);
   color: var(--text-muted);
@@ -305,7 +310,7 @@
 .lobby-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -313,7 +318,8 @@
   font-size: 0.92rem;
   font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #27272a, #18181b);
+  background: linear-gradient(135deg, #2a3044, #1a1f30);
+  border: 1px solid var(--border-hv);
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
 }
@@ -334,7 +340,7 @@
 }
 .lobby-conn-dot.online {
   background: var(--success);
-  box-shadow: 0 0 6px rgba(47, 122, 90, 0.55);
+  box-shadow: 0 0 6px rgba(52, 209, 123, 0.6);
 }
 .lobby-conn-dot.offline {
   background: var(--error);
@@ -342,7 +348,7 @@
 .lobby-start-hint {
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 0.82rem;
@@ -350,7 +356,7 @@
   text-align: left;
 }
 .lobby-start-hint.is-ready {
-  border-color: rgba(47, 122, 90, 0.4);
+  border-color: rgba(52, 209, 123, 0.42);
   background: var(--success-soft);
   color: var(--success);
 }

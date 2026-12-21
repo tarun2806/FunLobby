@@ -22,14 +22,18 @@
   width: 100%;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
+    var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-weight: 700;
   color: var(--text-primary);
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .ck-turn-indicator {
@@ -131,7 +135,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.2s var(--transition), box-shadow 0.2s var(--transition);
 }
 .ck-piece.red {
   background: radial-gradient(circle at 35% 30%, #e55343, #c0392b 65%, #781f16);
@@ -152,6 +156,9 @@
   border: 1.5px solid rgba(255, 255, 255, 0.22);
 }
 .ck-piece.movable { cursor: pointer; }
+.ck-piece.movable:hover {
+  transform: scale(1.07);
+}
 .ck-piece.forced {
   box-shadow: 0 0 0 3px #e69d1a, 0 6px 12px rgba(0, 0, 0, 0.4);
 }
@@ -167,10 +174,12 @@
 }
 
 .ck-sidebar {
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -186,12 +195,13 @@
 .ck-score-card {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
 }
 .ck-score-card.active {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .ck-history {
@@ -199,7 +209,7 @@
   overflow-y: auto;
   padding: 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   font-family: var(--mono);
   font-size: 0.8rem;
@@ -207,6 +217,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  scrollbar-width: thin;
 }
 
 @media (max-width: 840px) {
@@ -214,4 +225,12 @@
     grid-template-columns: 1fr;
     max-width: 520px;
   }
+}
+
+@media (max-width: 400px) {
+  .ck-stage { gap: 8px; }
+  .ck-board-frame { padding: 8px; border-radius: 10px; }
+  .ck-sidebar { padding: 12px; gap: 10px; }
+  .ck-history { height: 130px; }
+  .ck-banner { padding: 8px 12px; font-size: 0.88rem; }
 }

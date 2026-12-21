@@ -440,6 +440,7 @@ function applySnapshot(payload, { isRestart = false } = {}) {
   State.gameName = payload.gameName || State.gameName;
   State.minPlayers = payload.minPlayers ?? State.minPlayers;
   State.maxPlayers = payload.maxPlayers ?? State.maxPlayers;
+  State.gameConfig = payload.gameConfig && typeof payload.gameConfig === 'object' ? payload.gameConfig : {};
   State.isHost = Boolean(payload.isHost);
   State.hasBots = Boolean(payload.hasBots || (payload.players || []).some((p) => p.isBot));
   State.ready = payload.ready !== false;

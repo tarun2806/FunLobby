@@ -30,10 +30,12 @@
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
-  background: var(--bg-card);
+  background:
+    radial-gradient(ellipse 70% 140% at 0% 0%, rgba(29, 111, 184, 0.14), transparent 60%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   flex-wrap: wrap;
 }
 
@@ -72,11 +74,13 @@
 
 .bs-radar-card {
   position: relative;
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 14px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), var(--specular);
 }
 
 .bs-radar-card.active-target {
@@ -130,7 +134,11 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.bs-cell.interactive:active {
+  transform: scale(0.92);
 }
 
 .bs-cell:disabled {
@@ -195,11 +203,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 14px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
 }
 
 .bs-fleet-list {
@@ -214,13 +224,18 @@
   align-items: center;
   padding: 7px 10px;
   border-radius: var(--radius-xs);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   color: var(--text-primary);
   font-family: var(--font);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+
+.bs-ship-btn:hover {
+  border-color: var(--border-hv);
 }
 
 .bs-ship-btn.selected {
@@ -253,7 +268,7 @@
 .bs-log {
   height: 140px;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   padding: 8px 10px;
@@ -263,6 +278,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  scrollbar-width: thin;
 }
 
 .bs-actions-row {
@@ -291,6 +307,15 @@
     order: -1;
   }
   :root {
-    --bs-cell: clamp(27px, 7.6vw, 35px);
+    --bs-cell: clamp(24px, 7.2vw, 34px);
   }
+}
+
+@media (max-width: 400px) {
+  .bs-shell { gap: 8px; }
+  .bs-topbar { padding: 8px 12px; }
+  .bs-radar-card { padding: 10px; }
+  :root { --bs-cell: clamp(19px, 6.6vw, 26px); }
+  .bs-sidebar { padding: 10px; }
+  .bs-log { height: 110px; }
 }

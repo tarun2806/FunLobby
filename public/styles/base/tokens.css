@@ -1,66 +1,68 @@
 /* =============================================
    FUNLOBBY — OBSIDIAN GAMING UNIVERSE TOKENS
+   Midnight editorial redesign
    ============================================= */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Obsidian & Graphite Surfaces */
-  --bg:           #0d1017;
-  --bg-secondary: #151a24;
-  --bg-card:      #151a24;
-  --bg-card-hv:   #1b212e;
-  --bg-elevated:  #1c2230;
-  --bg-inset:     #10141d;
+  /* ── Surfaces ────────────────────────────── */
+  --bg:           #0a0c11;
+  --bg-secondary: #11141d;
+  --bg-card:      #141824;
+  --bg-card-hv:   #1a1f2e;
+  --bg-elevated:  #1d2334;
+  --bg-inset:     #0d1017;
 
-  /* Borders & Specular Lighting */
-  --border:       rgba(255, 255, 255, 0.08);
-  --border-hv:    rgba(255, 255, 255, 0.16);
-  --border-strong:rgba(255, 255, 255, 0.24);
-  --specular:     inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-sm:    0 2px 6px rgba(0, 0, 0, 0.28);
-  --shadow-md:    0 10px 28px rgba(0, 0, 0, 0.36);
-  --shadow-lg:    0 20px 48px rgba(0, 0, 0, 0.5);
+  /* ── Borders & Depth ─────────────────────── */
+  --border:        rgba(255, 255, 255, 0.075);
+  --border-hv:     rgba(255, 255, 255, 0.15);
+  --border-strong: rgba(255, 255, 255, 0.26);
+  --specular:      inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-md:     0 12px 30px rgba(0, 0, 0, 0.4);
+  --shadow-lg:     0 24px 56px rgba(0, 0, 0, 0.52);
+  --glow-accent:   0 0 0 1px rgba(224, 99, 56, 0.25), 0 10px 30px rgba(224, 99, 56, 0.14);
 
-  /* Typography Hierarchy */
-  --text-primary:   #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted:     #8594aa;
+  /* ── Typography ──────────────────────────── */
+  --text-primary:   #f4f1ea;
+  --text-secondary: #9aa3b5;
+  --text-muted:     #6f7889;
 
-  /* Controlled Gaming Accents */
-  --accent:        #e06338;
-  --accent-hv:     #c95229;
-  --accent-soft:   rgba(224, 99, 56, 0.14);
-  --accent-border: rgba(224, 99, 56, 0.42);
-  --focus-ring:    0 0 0 3px rgba(224, 99, 56, 0.28);
+  /* ── Accent (Terracotta Ember) ────────────── */
+  --accent:        #e0653a;
+  --accent-hv:     #c94f26;
+  --accent-soft:   rgba(224, 101, 58, 0.13);
+  --accent-border: rgba(224, 101, 58, 0.42);
+  --focus-ring:    0 0 0 3px rgba(224, 101, 58, 0.3);
 
-  --success:       #22c55e;
-  --success-soft:  rgba(34, 197, 94, 0.14);
-  --warning:       #eab308;
-  --warning-soft:  rgba(234, 179, 8, 0.14);
-  --error:         #ef4444;
-  --error-soft:    rgba(239, 68, 68, 0.14);
-  --disabled-bg:   #1e2432;
-  --disabled-text: #738299;
+  --success:       #34d17b;
+  --success-soft:  rgba(52, 209, 123, 0.13);
+  --warning:       #f5c044;
+  --warning-soft:  rgba(245, 192, 68, 0.13);
+  --error:         #f2554d;
+  --error-soft:    rgba(242, 85, 77, 0.13);
+  --disabled-bg:   #1b2030;
+  --disabled-text: #5f6578;
 
-  /* Game Accents */
-  --x-color:  #38bdf8;
-  --x-glow:   rgba(56, 189, 248, 0.2);
-  --o-color:  #e06338;
-  --o-glow:   rgba(224, 99, 56, 0.24);
+  /* ── Game Accents ────────────────────────── */
+  --x-color:  #4cc3f7;
+  --x-glow:   rgba(76, 195, 247, 0.2);
+  --o-color:  #f0764f;
+  --o-glow:   rgba(240, 118, 79, 0.24);
 
-  --uno-red:    #dc2626;
-  --uno-blue:   #2563eb;
-  --uno-green:  #16a34a;
-  --uno-yellow: #eab308;
+  --uno-red:    #e5484d;
+  --uno-blue:   #3b82f6;
+  --uno-green:  #30a46c;
+  --uno-yellow: #f5b83d;
   --uno-wild:   #18181b;
 
-  /* Button Tokens */
-  --btn-grad:    #e06338;
-  --btn-grad-hv: #c95229;
-  --btn-sec:     #1c2230;
-  --accent-grad: #e06338;
+  /* ── Button Tokens ───────────────────────── */
+  --btn-grad:    linear-gradient(180deg, #f0703f 0%, #d8542a 100%);
+  --btn-grad-hv: linear-gradient(180deg, #f47f50 0%, #c94f26 100%);
+  --btn-sec:     #1c2233;
+  --accent-grad: #e0653a;
 
-  /* Spacing Scale */
+  /* ── Spacing Scale ───────────────────────── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -71,7 +73,7 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Typography Scale */
+  /* ── Typography Scale ────────────────────── */
   --text-xs:   0.75rem;
   --text-sm:   0.85rem;
   --text-base: 0.95rem;
@@ -80,7 +82,7 @@
   --text-2xl:  1.75rem;
   --text-3xl:  2.25rem;
 
-  /* Z-Index Layers */
+  /* ── Z-Index Layers ──────────────────────── */
   --z-base:     1;
   --z-hud:      50;
   --z-sticky:   200;
@@ -88,24 +90,25 @@
   --z-toast:    700;
   --z-confetti: 900;
 
-  /* Radii */
+  /* ── Radii ───────────────────────────────── */
   --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 9px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
 
-  /* Motion */
+  /* ── Motion ──────────────────────────────── */
   --transition:    0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  --spring:        0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --spring:        0.34s cubic-bezier(0.22, 1, 0.36, 1);
   --arcade-bounce: 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Competitive Arena Surface Tokens */
+  /* ── Arena Surface Tokens ────────────────── */
   --arena-obsidian: #141821;
   --arena-slate:    #1e2433;
-  --arena-gold:     #f59e0b;
+  --arena-gold:     #f5c044;
 
-  /* Font Families */
+  /* ── Font Families ───────────────────────── */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-arcade:  'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font:         'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -122,8 +125,10 @@ body {
   font-family: var(--font);
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(224, 99, 56, 0.08), transparent 60%),
-    radial-gradient(ellipse 65% 40% at 88% 8%, rgba(56, 189, 248, 0.06), transparent 55%);
+    radial-gradient(ellipse 70% 42% at 12% -4%, rgba(224, 101, 58, 0.09), transparent 62%),
+    radial-gradient(ellipse 60% 38% at 90% 4%, rgba(76, 195, 247, 0.05), transparent 58%),
+    radial-gradient(ellipse 90% 60% at 50% 115%, rgba(99, 102, 241, 0.05), transparent 60%);
+  background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100dvh;
   display: flex;
@@ -135,6 +140,26 @@ body {
   position: relative;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Refined scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+::selection {
+  background: rgba(224, 101, 58, 0.35);
+  color: #fff;
 }
 
 .visually-hidden {
@@ -163,4 +188,14 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ─── Mobile compaction ─────────────────────── */
+@media (max-width: 768px) {
+  html { font-size: 15px; }
+  /* Keep form controls at 16px so iOS doesn't auto-zoom on focus */
+  input, select, textarea { font-size: 16px; }
+}
+@media (max-width: 430px) {
+  html { font-size: 14px; }
 }

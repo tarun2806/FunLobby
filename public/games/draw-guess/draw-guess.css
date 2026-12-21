@@ -12,10 +12,12 @@
 }
 
 .dg-panel {
-  background: var(--bg-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--specular);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -43,11 +45,12 @@
   gap: 8px;
   padding: 9px 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   font-size: 0.84rem;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  transition: border-color var(--transition), background var(--transition);
 }
 
 .dg-player-row.guessed {
@@ -112,7 +115,8 @@
   aspect-ratio: 16 / 9;
   background: #ffffff;
   border-radius: var(--radius-lg);
-  border: 2px solid var(--text-primary);
+  border: 1px solid var(--border-hv);
+  outline: 1px solid rgba(0, 0, 0, 0.4);
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
@@ -128,17 +132,30 @@
 .dg-word-modal {
   position: absolute;
   inset: 0;
-  background: rgba(13, 16, 23, 0.86);
-  backdrop-filter: blur(6px);
+  background: rgba(10, 12, 17, 0.82);
+  backdrop-filter: blur(10px) saturate(1.2);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   padding: 20px;
   z-index: 6;
   text-align: center;
   color: var(--text-primary);
+}
+
+.dg-word-modal h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.dg-word-choices .btn {
+  min-width: 140px;
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .dg-word-choices {
@@ -168,19 +185,23 @@
 }
 
 .dg-swatch {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 2px solid var(--border-hv);
   cursor: pointer;
   padding: 0;
-  transition: transform 0.12s ease;
+  transition: transform 0.15s var(--transition), box-shadow 0.15s var(--transition);
+}
+
+.dg-swatch:hover {
+  transform: scale(1.1);
 }
 
 .dg-swatch.active {
-  transform: scale(1.18);
+  transform: scale(1.16);
   border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px #ffffff inset;
+  box-shadow: 0 0 0 2px #ffffff inset, 0 0 0 3px var(--text-primary);
 }
 
 .dg-tools-actions {
@@ -215,24 +236,41 @@
   gap: 6px;
   padding: 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   font-size: 0.84rem;
+}
+
+.dg-feed-item {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  animation: dg-feed-in 0.22s ease;
+}
+@keyframes dg-feed-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .dg-feed-item.correct {
   color: var(--success);
   font-weight: 700;
+  background: var(--success-soft);
+  border-left: 3px solid var(--success);
 }
 
 .dg-feed-item.reveal {
   color: var(--warning);
   font-weight: 700;
+  background: var(--warning-soft);
+  border-left: 3px solid var(--warning);
 }
 
 .dg-feed-item.system {
   color: var(--text-muted);
   font-style: italic;
+  background: transparent;
 }
 
 .dg-guess-form {
@@ -273,4 +311,14 @@
     letter-spacing: 0.14em;
     font-size: 1rem;
   }
+  .dg-shell { gap: 8px; }
+  .dg-panel { padding: 10px; }
+  .dg-feed { height: 140px; }
+  .dg-topbar { padding: 8px 12px; }
+}
+@media (max-width: 400px) {
+  .dg-canvas-stage { border-radius: var(--radius-md); }
+  .dg-toolbar { padding: 6px; gap: 6px; }
+  .dg-swatch { width: 26px; height: 26px; }
+  .dg-guess-form input { font-size: 16px; }
 }

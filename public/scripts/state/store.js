@@ -29,6 +29,7 @@ export function createInitialState() {
     roomStatus: 'IDLE',
     minPlayers: 2,
     maxPlayers: 2,
+    gameConfig: {},
     isHost: false,
     hasBots: false,
     ready: true,

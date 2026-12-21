@@ -55,6 +55,54 @@ const LOBBY_GAME_DETAILS = {
   'eight-ball-pool': { icon: '🎱', players: '2 Players', bots: 'Bots Supported', max: 2 },
 };
 
+const SPEED_CHESS_TC_LABELS = {
+  '1+0': '1+0 Bullet',
+  '3+0': '3+0 Blitz',
+  '3+2': '3+2 Blitz',
+  '5+0': '5+0 Rapid',
+};
+
+function formatGameRulesChips(gameId, cfg = {}) {
+  const chips = [];
+  const push = (label) => { if (label) chips.push(label); };
+  switch (gameId) {
+    case 'uno':
+      if (cfg.targetScore) push(`${cfg.targetScore} pts Target`);
+      break;
+    case 'word-duel':
+      if (cfg.maxRounds) push(`${cfg.maxRounds} Rounds`);
+      if (cfg.roundDurationMs) push(`${Math.round(cfg.roundDurationMs / 1000)}s Rounds`);
+      break;
+    case 'speed-chess':
+      if (cfg.timeControl) push(SPEED_CHESS_TC_LABELS[cfg.timeControl] || cfg.timeControl);
+      break;
+    case 'quiz-battle':
+      if (cfg.totalRounds) push(`${cfg.totalRounds} Rounds`);
+      break;
+    case 'draw-guess':
+      if (cfg.maxRounds) push(`${cfg.maxRounds} Rounds`);
+      break;
+    case 'werewolf': {
+      const night = cfg.nightDurationMs;
+      if (night === 20_000) push('Blitz Pace');
+      else if (night === 45_000) push('Relaxed Pace');
+      else if (night) push('Custom Pace');
+      break;
+    }
+    case 'battleship': {
+      if (cfg.turnDurationMs) push(`${Math.round(cfg.turnDurationMs / 1000)}s Turns`);
+      const rules = [];
+      if (cfg.streakMode) rules.push('Streak');
+      if (cfg.noTouchRule) rules.push('No-Touch');
+      if (rules.length) push(rules.join(' + '));
+      break;
+    }
+    default:
+      break;
+  }
+  return chips;
+}
+
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -84,11 +132,18 @@ export function renderLobby() {
       bChip.className = 'lobby-meta-chip';
       bChip.textContent = details.bots;
       lobbyGameMeta.append(pChip, bChip);
-      if (State.gameId === 'uno') {
-        const cfgChip = document.createElement('span');
-        cfgChip.className = 'lobby-meta-chip';
-        cfgChip.textContent = `Max ${State.maxPlayers || 4} Seats`;
-        lobbyGameMeta.appendChild(cfgChip);
+      const variableSeats = ['uno', 'word-duel', 'quiz-battle', 'ludo', 'draw-guess', 'werewolf'];
+      if (variableSeats.includes(State.gameId) && State.maxPlayers) {
+        const seatsChip = document.createElement('span');
+        seatsChip.className = 'lobby-meta-chip';
+        seatsChip.textContent = `Up to ${State.maxPlayers} Seats`;
+        lobbyGameMeta.appendChild(seatsChip);
+      }
+      for (const ruleLabel of formatGameRulesChips(State.gameId, State.gameConfig)) {
+        const ruleChip = document.createElement('span');
+        ruleChip.className = 'lobby-meta-chip lobby-meta-chip-rule';
+        ruleChip.textContent = ruleLabel;
+        lobbyGameMeta.appendChild(ruleChip);
       }
     }
   }

@@ -1,5 +1,5 @@
 /* =============================================
-   LUDO — EDITORIAL TABLETOP ARENA
+   LUDO — OBSIDIAN TABLETOP ARENA
    ============================================= */
 .ludo-shell {
   width: 100%;
@@ -18,9 +18,11 @@
   padding: 12px;
   border-radius: 14px;
   overflow: hidden;
-  border: 2px solid #28160a;
-  background: linear-gradient(145deg, #6e4527 0%, #4b2d18 58%, #382010 100%);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 224, 178, 0.22);
+  border: 2px solid #1f1208;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 224, 178, 0.12), transparent 60%),
+    linear-gradient(145deg, #5d3a22 0%, #3d2716 58%, #2a180c 100%);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 224, 178, 0.24);
 }
 
 #ludo-board {
@@ -28,7 +30,7 @@
   height: 100%;
   display: block;
   border-radius: 4px;
-  background: #faf7f2;
+  background: #f6f1e6;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -47,9 +49,9 @@
   font-weight: 700;
   font-size: 0.96rem;
   letter-spacing: 0.04em;
-  color: #18181b;
+  color: #f4f1ea;
   text-transform: uppercase;
-  border: 1px solid rgba(24, 24, 27, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .ludo-dice-box {
@@ -59,7 +61,7 @@
   gap: 12px;
   padding: 16px;
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
 }
 
@@ -67,15 +69,15 @@
   width: 64px;
   height: 64px;
   border-radius: var(--radius-md);
-  background: #ffffff;
-  color: #18181b;
+  background: #f6f1e6;
+  color: #1a1f2e;
   border: 1px solid var(--border-hv);
   display: grid;
   place-items: center;
   font-family: var(--mono);
   font-size: 2rem;
   font-weight: 700;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), inset 0 2px 0 rgba(255, 255, 255, 0.6);
   user-select: none;
 }
 
@@ -91,7 +93,7 @@
   align-items: center;
   padding: 8px 12px;
   border-radius: var(--radius-xs);
-  background: var(--bg);
+  background: var(--bg-inset);
   border: 1px solid var(--border);
   color: var(--text-primary);
   font-size: 0.88rem;
@@ -173,4 +175,12 @@
     height: 52px;
     font-size: 1.6rem;
   }
+}
+
+@media (max-width: 400px) {
+  .ludo-shell { gap: 8px; }
+  .ludo-board-wrap { padding: 8px; }
+  .ludo-side-panel { padding: 10px 12px; }
+  .ludo-token-btn { min-height: 34px; font-size: 0.72rem; }
+  .ludo-event-pill { min-height: 36px; font-size: 0.78rem; }
 }

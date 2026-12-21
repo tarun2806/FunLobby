@@ -7,24 +7,24 @@
   margin: 0 auto;
   padding: 22px 24px 26px;
   border-radius: var(--radius-xl);
-  background: var(--bg-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 30%), var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), var(--specular);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
 }
 
-.c4-score-card.mark-r .score-mark { color: #c93b2b; }
-.c4-score-card.mark-y .score-mark { color: #b7791f; }
+.c4-score-card.mark-r .score-mark { color: #f07163; }
+.c4-score-card.mark-y .score-mark { color: #f5c044; }
 .c4-score-card.mark-r.active-turn {
-  border-left-color: #c93b2b;
-  border-right-color: #c93b2b;
+  border-left-color: #f07163;
+  border-right-color: #f07163;
 }
 .c4-score-card.mark-y.active-turn {
-  border-left-color: #d99b1c;
-  border-right-color: #d99b1c;
+  border-left-color: #f5c044;
+  border-right-color: #f5c044;
 }
 
 .c4-disc-badge {
@@ -35,11 +35,11 @@
   flex-shrink: 0;
 }
 .c4-disc-badge.r {
-  background: radial-gradient(circle at 30% 30%, #f07163, #c93b2b 65%, #9b2619);
+  background: radial-gradient(circle at 30% 30%, #f07163, #c93b2b 65%, #8c2015);
   border: 1px solid #8c2015;
 }
 .c4-disc-badge.y {
-  background: radial-gradient(circle at 30% 30%, #fde68a, #eab308 65%, #b7791f);
+  background: radial-gradient(circle at 30% 30%, #fde68a, #eab308 65%, #9c6514);
   border: 1px solid #9c6514;
 }
 
@@ -96,20 +96,22 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 10px;
-  background: linear-gradient(160deg, #2b3f63, #1e2d48);
-  border: 2px solid #172338;
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.08), transparent 55%),
+    linear-gradient(160deg, #1c2c50, #14203a);
+  border: 2px solid #0f1a30;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .c4-cell {
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--bg-secondary);
+  background: var(--bg-inset);
   border: none;
   padding: 0;
   cursor: pointer;
   position: relative;
-  box-shadow: inset 0 4px 8px rgba(24, 24, 27, 0.35);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
   touch-action: manipulation;
   transition: background 0.14s ease, box-shadow 0.14s ease;
@@ -118,15 +120,15 @@
   cursor: default;
 }
 .c4-cell.col-hover {
-  box-shadow: inset 0 4px 8px rgba(24, 24, 27, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .c4-cell.col-hover-target.r {
-  background: rgba(201, 59, 43, 0.22);
-  box-shadow: inset 0 0 0 2px rgba(240, 113, 99, 0.65), inset 0 4px 8px rgba(24, 24, 27, 0.35);
+  background: rgba(201, 59, 43, 0.25);
+  box-shadow: inset 0 0 0 2px rgba(240, 113, 99, 0.7), inset 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 .c4-cell.col-hover-target.y {
-  background: rgba(234, 179, 8, 0.22);
-  box-shadow: inset 0 0 0 2px rgba(253, 230, 138, 0.7), inset 0 4px 8px rgba(24, 24, 27, 0.35);
+  background: rgba(245, 184, 61, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(253, 230, 138, 0.75), inset 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 
 .c4-disc {
@@ -144,7 +146,7 @@
   background: radial-gradient(circle at 30% 30%, #f07163, #c93b2b 62%, #8c2015);
 }
 .c4-disc.y {
-  background: radial-gradient(circle at 30% 30%, #fde68a, #eab308 62%, #a16207);
+  background: radial-gradient(circle at 30% 30%, #fde68a, #eab308 62%, #9c6514);
 }
 .c4-disc.drop {
   animation: c4-drop var(--drop-duration, 0.34s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -157,7 +159,7 @@
 }
 
 .c4-disc.win {
-  box-shadow: inset 0 0 0 3px #ffffff, 0 0 14px rgba(250, 204, 21, 0.7);
+  box-shadow: inset 0 0 0 3px #ffffff, 0 0 14px rgba(245, 192, 68, 0.75);
   animation: c4-win-pulse 0.85s ease-in-out infinite alternate;
 }
 @keyframes c4-win-pulse {
@@ -169,4 +171,11 @@
   .c4-shell { padding: 14px 12px 18px; }
   .c4-board { padding: 10px; gap: 6px; border-radius: var(--radius-lg); }
   .c4-preview-row { padding: 0 10px; gap: 6px; }
+}
+
+@media (max-width: 400px) {
+  .c4-shell { padding: 10px 8px 14px; gap: 8px; }
+  .c4-board { padding: 8px; gap: 5px; }
+  .c4-preview-row { padding: 0 8px; gap: 5px; }
+  .c4-board-stage { max-width: 100%; }
 }
